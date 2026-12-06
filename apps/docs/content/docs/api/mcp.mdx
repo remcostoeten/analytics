@@ -43,6 +43,9 @@ Which tools a client sees follows the token's scope. A `read` token gets the rea
 | `timeseries` | read | One metric per hour, day, week or month, optionally against the previous period |
 | `breakdown` | read | Top values of a dimension such as `page`, `referrer_domain` or `country` |
 | `speed` | read | Core Web Vitals and the Real Experience Score |
+| `releases` | read | The releases seen in the period with traffic, error rate, new issues and the Real Experience Score per release |
+| `compare_releases` | read | Two releases side by side; without `base`, the release before `head` |
+| `anomalies` | read | Days with unusual visitors or pageviews, with the values that explain each change and the bot share |
 | `issues` | read | Grouped JavaScript errors |
 | `realtime` | read | Visitors in the last five minutes |
 | `event_catalog` | read | Event names with counts and the value types of their props |

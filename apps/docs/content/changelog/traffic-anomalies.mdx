@@ -1,0 +1,15 @@
+---
+title: Traffic anomalies, explained
+description: Spoar flags days with unusual visitors or pageviews and names the referrer, campaign, country, page or release behind the change.
+date: 2026-12-06
+label: feature
+docs: /docs/guides/anomalies
+---
+
+The daily rollup job now checks the previous UTC day's human, production visitors and pageviews of each project against the previous 7 days and the same weekday in the 4 weeks before. A day far outside that range, and at least 30 visitors or 100 pageviews away from the median, is saved as a traffic anomaly. Detection starts 14 days after a project's first event.
+
+Each anomaly says what moved. Spoar compares each referrer domain, UTM source and campaign, channel, country, page, device, browser and release on the day with its baseline, and lists the 3 values that account for the most of the change with their share. When they explain less than half, the anomaly is marked broad. The bot share before and on the day is stored next to it, so a drop caused by bot scoring is visible as one.
+
+The visitors and pageviews charts draw open anomalies as markers. Click one for the explanation panel, where a contributor filters the view and admins can dismiss or restore the anomaly. The project list on the home page links to an anomaly from the last 7 days. The same data is on `GET /v2/projects/:project/anomalies`, on `anomalies()` in `@spoar/client` and on the `anomalies` MCP tool.
+
+Add `traffic.anomaly` to a target's `on` list to get an alert for each new anomaly. `POST /v2/admin/jobs/anomalies?day=` checks one past day again with the cron secret.
