@@ -5,6 +5,7 @@
   ],
   "ignore": [
     ".agents/**",
+    "packages/cli/__tests__/fixtures/**",
     "tools/oxlint/anti-slop/**"
   ],
   "workspaces": {

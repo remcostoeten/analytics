@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "baseUrl": ".",
+    "paths": { "@spoar/sdk": ["./sdk.d.ts"] }
+  },
+  "include": ["src"]
+}
