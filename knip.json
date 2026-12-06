@@ -5,8 +5,6 @@
   ],
   "ignore": [
     ".agents/**",
-    "e2e/cli/fixtures/**",
-    "packages/cli/__tests__/fixtures/**",
     "tools/oxlint/anti-slop/**"
   ],
   "workspaces": {
@@ -26,7 +24,6 @@
       "entry": [
         "tests/*.spec.ts",
         "parity/*.test.ts",
-        "cli/*.test.ts",
         "site/app.ts"
       ]
     },
