@@ -38,6 +38,10 @@
 		"./admin": {
 			"types": "./src/admin/index.ts",
 			"default": "./src/admin/index.ts"
+		},
+		"./vue": {
+			"types": "./src/vue/index.ts",
+			"default": "./src/vue/index.ts"
 		}
 	},
 	"files": [
@@ -72,6 +76,10 @@
 			"./admin": {
 				"types": "./dist/admin.d.mts",
 				"default": "./dist/admin.mjs"
+			},
+			"./vue": {
+				"types": "./dist/vue.d.mts",
+				"default": "./dist/vue.mjs"
 			}
 		}
 	},
@@ -87,7 +95,8 @@
 	"peerDependencies": {
 		"@types/react": ">=19",
 		"next": ">=15",
-		"react": ">=19"
+		"react": ">=19",
+		"vue": ">=3.4"
 	},
 	"peerDependenciesMeta": {
 		"@types/react": {
@@ -97,6 +106,9 @@
 			"optional": true
 		},
 		"react": {
+			"optional": true
+		},
+		"vue": {
 			"optional": true
 		}
 	},
@@ -111,6 +123,8 @@
 		"next": "16.4.0-canary.59",
 		"react": "19.3.0",
 		"react-dom": "19.3.0",
-		"tsdown": "catalog:tsdown"
+		"tsdown": "catalog:tsdown",
+		"vue": "3.5.47",
+		"vue-router": "5.6.1"
 	}
 }

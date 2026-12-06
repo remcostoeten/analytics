@@ -17,7 +17,7 @@ export type Recorder = Transport & {
  * @example
  * const transport = recorder();
  */
-function recorder(): Recorder {
+export function recorder(): Recorder {
   const envelopes: Envelope[] = [];
   let next: SendResult | null = null;
   return {
