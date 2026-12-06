@@ -143,6 +143,21 @@
         "@types/react-dom": "19.2.3",
       },
     },
+    "packages/cli": {
+      "name": "@spoar/cli",
+      "version": "0.1.0",
+      "bin": {
+        "spoar": "./dist/bin.mjs",
+      },
+      "devDependencies": {
+        "@spoar/contract": "workspace:*",
+        "@spoar/shared": "workspace:*",
+        "tsdown": "catalog:tsdown",
+      },
+      "peerDependencies": {
+        "typescript": ">=5.5",
+      },
+    },
     "packages/client": {
       "name": "@spoar/client",
       "version": "2.1.0",
@@ -1180,6 +1195,8 @@
     "@speed-highlight/core": ["@speed-highlight/core@1.2.24", "", {}, "sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw=="],
 
     "@spoar/api": ["@spoar/api@workspace:apps/api"],
+
+    "@spoar/cli": ["@spoar/cli@workspace:packages/cli"],
 
     "@spoar/client": ["@spoar/client@workspace:packages/client"],
 
