@@ -119,6 +119,7 @@ describe("vue", () => {
 describe("patternRoute", () => {
   test("maps router patterns to route templates", () => {
     expect(patternRoute("/")).toBe("/");
+    expect(patternRoute("")).toBe("/");
     expect(patternRoute("/blog/:slug")).toBe("/blog/[slug]");
     expect(patternRoute("/users/:id(\\d+)/:tab?")).toBe("/users/[id]/[tab]");
     expect(patternRoute("/:path(.*)*")).toBe("/[...path]");

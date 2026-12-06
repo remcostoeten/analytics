@@ -31,4 +31,5 @@ export default defineConfig([
   { ...shared, entry: { admin: "src/admin/index.ts" }, clean: false },
   { ...adapter, entry: { vue: "src/vue/index.ts" } },
   { ...adapter, entry: { svelte: "src/svelte/index.ts", "svelte-kit": "src/svelte/kit.ts" } },
+  { ...adapter, entry: { solid: "src/solid/index.ts", "solid-router": "src/solid/router.ts" } },
 ]);

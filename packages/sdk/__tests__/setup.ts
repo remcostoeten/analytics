@@ -15,3 +15,16 @@ Bun.plugin({
     });
   },
 });
+
+// Bun loads solid-js with the node condition, whose server build never runs effects.
+Bun.plugin({
+  name: "solid-browser",
+  setup: (build) => {
+    build.onLoad({ filter: /\/solid-js\/(web\/|store\/)?dist\/server\.js$/ }, async ({ path }) => {
+      const browser = path.replace(/server\.js$/, () =>
+        path.includes("/web/") ? "web.js" : path.includes("/store/") ? "store.js" : "solid.js",
+      );
+      return { contents: await Bun.file(browser).text(), loader: "js" };
+    });
+  },
+});

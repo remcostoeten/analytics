@@ -50,6 +50,14 @@
 		"./svelte/kit": {
 			"types": "./src/svelte/kit.ts",
 			"default": "./src/svelte/kit.ts"
+		},
+		"./solid": {
+			"types": "./src/solid/index.ts",
+			"default": "./src/solid/index.ts"
+		},
+		"./solid/router": {
+			"types": "./src/solid/router.ts",
+			"default": "./src/solid/router.ts"
 		}
 	},
 	"files": [
@@ -96,6 +104,14 @@
 			"./svelte/kit": {
 				"types": "./dist/svelte-kit.d.mts",
 				"default": "./dist/svelte-kit.mjs"
+			},
+			"./solid": {
+				"types": "./dist/solid.d.mts",
+				"default": "./dist/solid.mjs"
+			},
+			"./solid/router": {
+				"types": "./dist/solid-router.d.mts",
+				"default": "./dist/solid-router.mjs"
 			}
 		}
 	},
@@ -109,14 +125,19 @@
 		"web-vitals": "6.2.2"
 	},
 	"peerDependencies": {
+		"@solidjs/router": ">=0.13",
 		"@sveltejs/kit": ">=2",
 		"@types/react": ">=19",
 		"next": ">=15",
 		"react": ">=19",
+		"solid-js": ">=1.8",
 		"svelte": ">=5",
 		"vue": ">=3.4"
 	},
 	"peerDependenciesMeta": {
+		"@solidjs/router": {
+			"optional": true
+		},
 		"@sveltejs/kit": {
 			"optional": true
 		},
@@ -129,6 +150,9 @@
 		"react": {
 			"optional": true
 		},
+		"solid-js": {
+			"optional": true
+		},
 		"svelte": {
 			"optional": true
 		},
@@ -139,6 +163,7 @@
 	"devDependencies": {
 		"@happy-dom/global-registrator": "20.14.5",
 		"@sinclair/typebox": "catalog:typebox",
+		"@solidjs/router": "0.15.4",
 		"@spoar/client": "workspace:*",
 		"@spoar/contract": "workspace:*",
 		"@spoar/shared": "workspace:*",
@@ -147,6 +172,7 @@
 		"next": "16.4.0-canary.59",
 		"react": "19.3.0",
 		"react-dom": "19.3.0",
+		"solid-js": "1.9.20",
 		"svelte": "5.60.2",
 		"tsdown": "catalog:tsdown",
 		"vue": "3.5.47",

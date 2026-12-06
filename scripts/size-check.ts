@@ -24,6 +24,8 @@ export const entryBudgets: Budget[] = [
   { file: "vue.mjs", limitBytes: 0.75 * 1024 },
   { file: "svelte.mjs", limitBytes: 0.75 * 1024 },
   { file: "svelte-kit.mjs", limitBytes: 0.75 * 1024 },
+  { file: "solid.mjs", limitBytes: 0.75 * 1024 },
+  { file: "solid-router.mjs", limitBytes: 0.75 * 1024 },
 ];
 
 export const debugtoolsBudgets: Budget[] = [
