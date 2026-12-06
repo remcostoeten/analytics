@@ -1,0 +1,35 @@
+{
+	"name": "@spoar/cli",
+	"version": "0.0.0",
+	"description": "The spoar command: checks the events an app declares in TypeScript against the events its project receives.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/remcostoeten/analytics.git",
+		"directory": "packages/cli"
+	},
+	"type": "module",
+	"sideEffects": false,
+	"bin": {
+		"spoar": "./dist/bin.mjs"
+	},
+	"files": [
+		"dist"
+	],
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"build": "tsdown",
+		"typecheck": "tsgo --noEmit",
+		"test": "bun test"
+	},
+	"peerDependencies": {
+		"typescript": ">=5.5"
+	},
+	"devDependencies": {
+		"@spoar/contract": "workspace:*",
+		"@spoar/shared": "workspace:*",
+		"tsdown": "catalog:tsdown"
+	}
+}
