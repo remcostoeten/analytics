@@ -3,8 +3,6 @@ import type { Issue, ReleaseComparison, ReleaseList } from "@spoar/contract";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import compareFixture from "../../../packages/contract/fixtures/ReleaseComparison/valid/two.json";
-import listFixture from "../../../packages/contract/fixtures/ReleaseList/valid/two.json";
 import { ComparisonTable } from "../src/modules/analytics/components/release-comparison";
 import { ReleasesEmpty, ReleaseTable } from "../src/modules/analytics/components/release-table";
 import {
@@ -18,8 +16,111 @@ import {
 } from "../src/modules/analytics/releases";
 import { readViewState } from "../src/modules/analytics/view-state";
 
-const list: ReleaseList = listFixture;
-const comparison: ReleaseComparison = compareFixture;
+const list: ReleaseList = {
+  data: [
+    {
+      name: "4f2c9a1",
+      firstSeen: "2026-11-28T09:12:44.000Z",
+      lastSeen: "2026-12-05T21:40:02.000Z",
+      visitors: 1284,
+      sessions: 1702,
+      pageviews: 4810,
+      errors: 31,
+      errorRate: 6.44,
+      newIssues: 2,
+      score: 88,
+      vitals: {
+        lcp: { value: 2480, samples: 1320 },
+        inp: { value: 168, samples: 940 },
+        cls: { value: 0.08, samples: 1290 },
+        fcp: { value: 1610, samples: 1330 },
+        ttfb: { value: 430, samples: 1330 },
+      },
+    },
+    {
+      name: "v1.4.0",
+      firstSeen: "2026-11-14T08:01:10.000Z",
+      lastSeen: "2026-11-28T09:40:18.000Z",
+      visitors: 2310,
+      sessions: 3044,
+      pageviews: 9120,
+      errors: 12,
+      errorRate: 1.32,
+      newIssues: 0,
+      score: null,
+      vitals: {
+        lcp: { value: null, samples: 0 },
+        inp: { value: null, samples: 0 },
+        cls: { value: null, samples: 0 },
+        fcp: { value: null, samples: 0 },
+        ttfb: { value: null, samples: 0 },
+      },
+    },
+  ],
+  nextCursor: null,
+  range: { from: "2026-09-07T16:00:00.000Z", to: "2026-12-06T16:00:00.000Z" },
+};
+const comparison: ReleaseComparison = {
+  data: {
+    base: {
+      name: "v1.4.0",
+      firstSeen: "2026-11-14T08:01:10.000Z",
+      lastSeen: "2026-11-28T09:40:18.000Z",
+    },
+    head: {
+      name: "4f2c9a1",
+      firstSeen: "2026-11-28T09:12:44.000Z",
+      lastSeen: "2026-12-05T21:40:02.000Z",
+    },
+    metrics: {
+      visitors: { base: 2310, head: 1284, delta: -1026, deltaPercent: -44.4 },
+      sessions: { base: 3044, head: 1702, delta: -1342, deltaPercent: -44.1 },
+      pageviews: { base: 9120, head: 4810, delta: -4310, deltaPercent: -47.3 },
+      errors: { base: 12, head: 31, delta: 19, deltaPercent: 158.3 },
+      errorRate: { base: 1.32, head: 6.44, delta: 5.12, deltaPercent: 387.9 },
+      newIssues: { base: 0, head: 2, delta: 2, deltaPercent: null },
+      score: { base: 93, head: 88, delta: -5, deltaPercent: -5.4 },
+    },
+    vitals: {
+      lcp: {
+        base: 2210,
+        head: 2480,
+        delta: 270,
+        deltaPercent: 12.2,
+        samples: { base: 2410, head: 1320 },
+      },
+      inp: {
+        base: 152,
+        head: 168,
+        delta: 16,
+        deltaPercent: 10.5,
+        samples: { base: 1802, head: 940 },
+      },
+      cls: {
+        base: 0.05,
+        head: 0.08,
+        delta: 0.03,
+        deltaPercent: 60,
+        samples: { base: 2380, head: 1290 },
+      },
+      fcp: {
+        base: 1540,
+        head: 1610,
+        delta: 70,
+        deltaPercent: 4.5,
+        samples: { base: 2420, head: 1330 },
+      },
+      ttfb: {
+        base: null,
+        head: null,
+        delta: null,
+        deltaPercent: null,
+        samples: { base: 2420, head: 12 },
+      },
+    },
+  },
+  range: { from: "2026-09-07T16:00:00.000Z", to: "2026-12-06T16:00:00.000Z" },
+};
 const state = readViewState({});
 const now = Date.parse("2026-12-06T16:00:00Z");
 
