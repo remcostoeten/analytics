@@ -22,7 +22,6 @@ export const allowedImports: { [workspace: string]: string[] } = {
   "packages/contract": ["packages/shared"],
   "packages/engine": ["packages/contract", "packages/shared"],
   "packages/client": ["packages/shared", "packages/contract"],
-  "packages/cli": ["packages/client", "packages/contract", "packages/shared"],
   "packages/sdk": [
     "packages/shared",
     "packages/contract",
