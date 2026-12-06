@@ -2,7 +2,13 @@ import { ok } from "@spoar/shared/result";
 import type { Day, ProjectID, VisitorID } from "@spoar/shared/semantic";
 
 import { shiftDay } from "../anomalies/days";
-import type { AnomalyDimension, AnomalySource, ValueCounts } from "../ports/anomalies";
+import type {
+  AnomalyDimension,
+  AnomalyRecord,
+  AnomalySource,
+  AnomalyStore,
+  ValueCounts,
+} from "../ports/anomalies";
 
 export type AnomalyEvent = {
   project: ProjectID;
@@ -58,13 +64,24 @@ function picked(rows: ValueCounts[]) {
  * @description An `AnomalySource` over a fixed list of production events, each on a UTC day with
  * its dimension values, counted the way the Drizzle adapter counts them: visitors as distinct
  * visitors, pageviews as pageview events, human traffic as the events not scored as bots, and the
- * bot share as the share of all visitors that are not human.
+ * bot share as the share of all visitors that are not human. `activeProjects` lists the projects
+ * with any event between two UTC days, both included.
  *
  * @example
  * const source = memoryAnomalies([{ project: "demo", day: "2026-12-05", visitor: "v1", type: "pageview", bot: false, values: { country: "NL" } }]);
  */
 export function memoryAnomalies(events: AnomalyEvent[]): AnomalySource {
   return {
+    activeProjects: async (from, to) =>
+      ok(
+        [
+          ...new Set(
+            events
+              .filter((event) => event.day >= from && event.day <= to)
+              .map((event) => event.project),
+          ),
+        ].sort(),
+      ),
     dailySeries: async (project, from, to) => {
       const byDay = grouped(
         events.filter((event) => event.project === project),
@@ -99,6 +116,78 @@ export function memoryAnomalies(events: AnomalyEvent[]): AnomalySource {
       }));
       const kept = picked(rows);
       return ok(rows.filter((row) => kept.has(row.value)));
+    },
+  };
+}
+
+/**
+ * @name memoryAnomalyStore
+ * @description An `AnomalyStore` in memory with the rules of the Drizzle store: `save` updates the
+ * row for the same project, day and metric and keeps its status, `list` answers newest day first,
+ * and ids read `anm_` plus a random UUID.
+ *
+ * @example
+ * const store = memoryAnomalyStore(() => new Date());
+ * await store.save("demo", anomalies);
+ */
+export function memoryAnomalyStore(now: () => Date): AnomalyStore {
+  const rows: AnomalyRecord[] = [];
+
+  function byDayDesc(left: AnomalyRecord, right: AnomalyRecord) {
+    if (left.day !== right.day) return left.day < right.day ? 1 : -1;
+    return left.metric.localeCompare(right.metric) || left.id.localeCompare(right.id);
+  }
+
+  return {
+    save: async (project, anomalies) =>
+      ok(
+        anomalies.map((anomaly) => {
+          const index = rows.findIndex(
+            (row) =>
+              row.projectId === project && row.day === anomaly.day && row.metric === anomaly.metric,
+          );
+          const current = rows[index];
+          const saved: AnomalyRecord = current
+            ? { ...current, ...anomaly }
+            : {
+                ...anomaly,
+                id: `anm_${crypto.randomUUID()}`,
+                projectId: project,
+                status: "open",
+                dismissedAt: null,
+                createdAt: now(),
+              };
+          if (current) rows[index] = saved;
+          else rows.push(saved);
+          return saved;
+        }),
+      ),
+    list: async (project, window) => {
+      const matching = rows
+        .filter(
+          (row) =>
+            row.projectId === project &&
+            row.day >= window.from &&
+            row.day <= window.to &&
+            (window.status === "all" || row.status === window.status),
+        )
+        .sort(byDayDesc);
+      return ok({
+        rows: matching.slice(window.offset, window.offset + window.limit),
+        total: matching.length,
+      });
+    },
+    setStatus: async (project, id, status) => {
+      const index = rows.findIndex((row) => row.projectId === project && row.id === id);
+      const current = rows[index];
+      if (!current) return ok(null);
+      const changed: AnomalyRecord = {
+        ...current,
+        status,
+        dismissedAt: status === "dismissed" ? (current.dismissedAt ?? now()) : null,
+      };
+      rows[index] = changed;
+      return ok(changed);
     },
   };
 }

@@ -178,6 +178,7 @@ export function buildApi(host: Host) {
       perMinute: Number(process.env.QUERY_LIMIT ?? 30),
     },
     annotations: stores.annotations,
+    anomalies: { store: stores.anomalies, source: stores.anomalySource },
     authHandler: auth.handler,
     alerts: alertsPlugin
       ? { plugin: alertsPlugin, store: stores.alerts, links: apiLinks(apiUrl) }

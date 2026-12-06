@@ -1,0 +1,24 @@
+{
+  "data": {
+    "id": "anm_3c9d7e1f-2a4b-4d6c-8e0f-1a2b3c4d5e6f",
+    "project": "skriuw",
+    "day": "2026-11-28",
+    "metric": "pageviews",
+    "direction": "down",
+    "observed": 120,
+    "expected": 980,
+    "low": 760,
+    "high": 1200,
+    "score": -11.7,
+    "explanation": {
+      "dimension": "country",
+      "broad": true,
+      "contributors": [{ "value": "NL", "before": 610, "after": 80, "share": 0.616 }]
+    },
+    "botShareBefore": 0.05,
+    "botShareAfter": 0.41,
+    "status": "dismissed",
+    "dismissedAt": "2026-11-29T08:02:10.000Z",
+    "createdAt": "2026-11-29T02:17:12.000Z"
+  }
+}

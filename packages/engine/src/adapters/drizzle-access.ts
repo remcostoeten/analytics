@@ -14,6 +14,8 @@ import {
 import type {
   AlertStore,
   AnnotationStore,
+  AnomalySource,
+  AnomalyStore,
   Membership,
   MemberRecord,
   MemberStore,
@@ -44,6 +46,8 @@ export type { Database } from "./drizzle";
 import { unavailable } from "./drizzle";
 import { drizzleAlerts } from "./drizzle-alerts";
 import { drizzleAnnotations } from "./drizzle-annotations";
+import { drizzleAnomalies } from "./drizzle-anomalies";
+import { drizzleAnomalyStore } from "./drizzle-anomaly-store";
 import { drizzleDetails } from "./drizzle-details";
 import { drizzleFeed } from "./drizzle-feed";
 import { drizzleIssues } from "./drizzle-issues";
@@ -478,6 +482,8 @@ export type Access = {
   queryLog: QueryLog;
   savedQueries: SavedQueryStore;
   annotations: AnnotationStore;
+  anomalies: AnomalyStore;
+  anomalySource: AnomalySource;
   speed: SpeedStore;
   releases: ReleaseStore;
   issues: IssueStore;
@@ -491,7 +497,7 @@ export type Access = {
 /**
  * @name accessOn
  * @description The project, token, member and read stores, the live feed, the log lines, the
- * widget reads and the SQL console on one Drizzle database, with the database for Better Auth's adapter. Console queries run through
+ * widget reads, the traffic anomalies with their event source and the SQL console on one Drizzle database, with the database for Better Auth's adapter. Console queries run through
  * `transact`, the driver's read-only transaction, with a 10-second timeout and 10,000 rows.
  *
  * @example
@@ -513,6 +519,8 @@ export function accessOn(db: Database, transact: Transact, now?: () => Date): Ac
     queryLog: drizzleQueryLog(db),
     savedQueries: drizzleSavedQueries(db),
     annotations: drizzleAnnotations(db),
+    anomalies: drizzleAnomalyStore(db),
+    anomalySource: drizzleAnomalies(db),
     speed: drizzleSpeed(db),
     releases: drizzleReleases(db),
     issues: drizzleIssues(db),

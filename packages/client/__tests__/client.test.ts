@@ -235,6 +235,7 @@ describe("read terminals", () => {
     await reads.annotations({ limit: 50 });
     await reads.query("select 1", { project: "skriuw" });
     await client(api.fetcher).query("select 2");
+    await reads.anomalies({ status: "all", limit: 10 });
     expect(api.paths()).toEqual([
       "/v2/projects/skriuw/realtime/visitors?limit=20",
       "/v2/projects/skriuw/realtime/sessions",
@@ -242,6 +243,7 @@ describe("read terminals", () => {
       "/v2/projects/skriuw/annotations?period=90d&limit=50",
       "/v2/projects/skriuw/query",
       "/v2/query",
+      "/v2/projects/skriuw/anomalies?period=90d&status=all&limit=10",
     ]);
     expect(JSON.parse(api.calls[4]?.body ?? "")).toEqual({
       sql: "select 1",
@@ -350,6 +352,8 @@ describe("admin namespaces", () => {
     await api2.sql.remove("sq_1");
     await api2.alerts.sync("skriuw", [mail({ to: ["remco@example.com"] })]);
     await api2.annotations.create("skriuw", { title: "Release", date: "2026-10-01" });
+    await api2.anomalies.dismiss("skriuw", "anm_1");
+    await api2.anomalies.restore("skriuw", "anm_1");
     expect(api.paths()).toEqual([
       "/v2/projects?visibility=private",
       "/v2/projects/skriuw",
@@ -379,7 +383,10 @@ describe("admin namespaces", () => {
       "/v2/queries/sq_1",
       "/v2/projects/skriuw/alerts/targets",
       "/v2/projects/skriuw/annotations",
+      "/v2/projects/skriuw/anomalies/anm_1/dismiss",
+      "/v2/projects/skriuw/anomalies/anm_1/restore",
     ]);
+    expect(api.calls.at(-1)?.method).toBe("POST");
     expect(JSON.parse(api.calls[4]?.body ?? "")).toEqual({ kind: "secret" });
     expect(api.calls[5]?.method).toBe("DELETE");
   });

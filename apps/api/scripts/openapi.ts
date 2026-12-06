@@ -70,6 +70,7 @@ async function openapiDocument(): Promise<string> {
       perMinute: 1,
     },
     annotations: stores.annotations,
+    anomalies: { store: stores.anomalies, source: stores.anomalySource },
     authHandler: null,
     ops: stores.ops,
     widget: {

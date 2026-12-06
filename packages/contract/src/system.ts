@@ -54,9 +54,9 @@ export const AuthSession = Type.Object(
 );
 export type AuthSession = Static<typeof AuthSession>;
 
-export const JobName = oneOf(["rollup", "cleanup", "alerts", "crux"], {
+export const JobName = oneOf(["rollup", "cleanup", "alerts", "crux", "anomalies"], {
   description:
-    "`rollup` rescores sessions and rolls up speed data, `cleanup` deletes rows past retention, `alerts` queues and sends alerts, `crux` compares speed with the Chrome UX Report.",
+    "`rollup` rescores sessions, rolls up speed data and checks the previous UTC day for traffic anomalies, `cleanup` deletes rows past retention, `alerts` queues and sends alerts, `crux` compares speed with the Chrome UX Report, `anomalies` checks one UTC day for traffic anomalies again.",
 });
 export type JobName = Static<typeof JobName>;
 
@@ -173,6 +173,12 @@ export const JobResult = Type.Object(
           minimum: 0,
           description:
             "`rollup` only: release annotations added for releases seen for the first time.",
+        }),
+      ),
+      anomalies: Type.Optional(
+        Type.Integer({
+          minimum: 0,
+          description: "Traffic anomalies saved for the checked UTC day, new or updated.",
         }),
       ),
       durationMs: Type.Number({ minimum: 0, description: "How long the run took." }),

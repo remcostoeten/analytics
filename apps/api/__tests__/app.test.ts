@@ -364,6 +364,7 @@ describe("GET /v2/openapi/json", () => {
     ).json();
     expect(Object.keys(document.paths).sort()).toEqual([
       "/v2/admin/jobs/alerts",
+      "/v2/admin/jobs/anomalies",
       "/v2/admin/jobs/cleanup",
       "/v2/admin/jobs/crux",
       "/v2/admin/jobs/rollup",
@@ -385,6 +386,9 @@ describe("GET /v2/openapi/json", () => {
       "/v2/projects/{project}",
       "/v2/projects/{project}/annotations",
       "/v2/projects/{project}/annotations/{annotation}",
+      "/v2/projects/{project}/anomalies",
+      "/v2/projects/{project}/anomalies/{anomaly}/dismiss",
+      "/v2/projects/{project}/anomalies/{anomaly}/restore",
       "/v2/projects/{project}/breakdown/{dimension}",
       "/v2/projects/{project}/error-rules",
       "/v2/projects/{project}/error-rules/{rule}",

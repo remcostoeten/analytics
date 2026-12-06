@@ -56,6 +56,10 @@
       "description": "Dated labels on a project's time series"
     },
     {
+      "name": "Anomalies",
+      "description": "Daily traffic jumps and drops with what explains them"
+    },
+    {
       "name": "MCP",
       "description": "The Model Context Protocol server for AI clients"
     },
@@ -28543,510 +28547,6 @@
       }
     },
     "/v2/projects/{project}/releases": {
-      "get": {
-        "summary": "List releases",
-        "description": "The releases seen in the range (default `90d`), newest `firstSeen` first, from the `release` the SDK sends, over human production traffic: visitors, sessions, pageviews, events named `error`, errors per 1,000 pageviews, issues first seen in the release, and the p75 per web vital with the Real Experience Score from raw samples, so speed covers the last 30 days only. Vitals under 20 samples are null. Events without a release count in no release.",
-        "tags": [
-          "Releases"
-        ],
-        "security": [
-          {},
-          {
-            "apiToken": []
-          },
-          {
-            "session": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "project",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "description": "The project id, as listed by `GET /v2/projects`.",
-              "type": "string"
-            }
-          },
-          {
-            "name": "from",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "format": "date-time",
-              "description": "Start of the range; send with `to`.",
-              "type": "string"
-            }
-          },
-          {
-            "name": "to",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "format": "date-time",
-              "description": "End of the range, exclusive.",
-              "type": "string"
-            }
-          },
-          {
-            "name": "period",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "24h",
-                "7d",
-                "30d",
-                "90d",
-                "12mo",
-                "all"
-              ],
-              "description": "A range ending at the start of the current UTC hour, so today is included. Ignored when `from` and `to` are sent; `30d` by default."
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "description": "Rows per page, 1 to 100 (default 20).",
-              "anyOf": [
-                {
-                  "format": "integer",
-                  "default": 0,
-                  "type": "string"
-                },
-                {
-                  "minimum": 1,
-                  "maximum": 100,
-                  "description": "Rows per page, 1 to 100 (default 20).",
-                  "type": "integer"
-                }
-              ]
-            }
-          },
-          {
-            "name": "cursor",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "minLength": 1,
-              "description": "The opaque `nextCursor` of the previous page.",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Releases seen in the range, newest `firstSeen` first, over human production traffic.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "description": "Releases seen in the range, newest `firstSeen` first, over human production traffic.",
-                  "examples": [
-                    {
-                      "data": [
-                        {
-                          "name": "4f2c9a1",
-                          "firstSeen": "2026-11-28T09:12:44.000Z",
-                          "lastSeen": "2026-12-05T21:40:02.000Z",
-                          "visitors": 1284,
-                          "sessions": 1702,
-                          "pageviews": 4810,
-                          "errors": 31,
-                          "errorRate": 6.44,
-                          "newIssues": 2,
-                          "score": 88,
-                          "vitals": {
-                            "lcp": {
-                              "value": 2480,
-                              "samples": 1320
-                            },
-                            "inp": {
-                              "value": 168,
-                              "samples": 940
-                            },
-                            "cls": {
-                              "value": 0.08,
-                              "samples": 1290
-                            },
-                            "fcp": {
-                              "value": 1610,
-                              "samples": 1330
-                            },
-                            "ttfb": {
-                              "value": 430,
-                              "samples": 1330
-                            }
-                          }
-                        },
-                        {
-                          "name": "v1.4.0",
-                          "firstSeen": "2026-11-14T08:01:10.000Z",
-                          "lastSeen": "2026-11-28T09:40:18.000Z",
-                          "visitors": 2310,
-                          "sessions": 3044,
-                          "pageviews": 9120,
-                          "errors": 12,
-                          "errorRate": 1.32,
-                          "newIssues": 0,
-                          "score": null,
-                          "vitals": {
-                            "lcp": {
-                              "value": null,
-                              "samples": 0
-                            },
-                            "inp": {
-                              "value": null,
-                              "samples": 0
-                            },
-                            "cls": {
-                              "value": null,
-                              "samples": 0
-                            },
-                            "fcp": {
-                              "value": null,
-                              "samples": 0
-                            },
-                            "ttfb": {
-                              "value": null,
-                              "samples": 0
-                            }
-                          }
-                        }
-                      ],
-                      "nextCursor": null,
-                      "range": {
-                        "from": "2026-09-07T16:00:00.000Z",
-                        "to": "2026-12-06T16:00:00.000Z"
-                      }
-                    }
-                  ],
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "nextCursor",
-                    "range"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "required": [
-                          "name",
-                          "firstSeen",
-                          "lastSeen",
-                          "visitors",
-                          "sessions",
-                          "pageviews",
-                          "errors",
-                          "errorRate",
-                          "newIssues",
-                          "score",
-                          "vitals"
-                        ],
-                        "properties": {
-                          "name": {
-                            "minLength": 1,
-                            "maxLength": 2048,
-                            "description": "The release the SDK sent, such as a version or a short commit SHA.",
-                            "type": "string"
-                          },
-                          "firstSeen": {
-                            "format": "date-time",
-                            "description": "The release's first event in the range.",
-                            "type": "string"
-                          },
-                          "lastSeen": {
-                            "format": "date-time",
-                            "description": "The release's last event in the range.",
-                            "type": "string"
-                          },
-                          "visitors": {
-                            "minimum": 0,
-                            "type": "integer"
-                          },
-                          "sessions": {
-                            "minimum": 0,
-                            "type": "integer"
-                          },
-                          "pageviews": {
-                            "minimum": 0,
-                            "type": "integer"
-                          },
-                          "errors": {
-                            "minimum": 0,
-                            "description": "Events named `error`, as the `errors` plugin sends them.",
-                            "type": "integer"
-                          },
-                          "errorRate": {
-                            "minimum": 0,
-                            "description": "Errors per 1,000 pageviews, to two decimals; null without pageviews.",
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "newIssues": {
-                            "minimum": 0,
-                            "description": "Issues first seen in this release.",
-                            "type": "integer"
-                          },
-                          "score": {
-                            "minimum": 0,
-                            "maximum": 100,
-                            "description": "The Real Experience Score of the release's raw web vitals; null when no scored vital has 20 samples.",
-                            "type": [
-                              "integer",
-                              "null"
-                            ]
-                          },
-                          "vitals": {
-                            "description": "The p75 per web vital, from raw samples, so the last 30 days only.",
-                            "type": "object",
-                            "required": [
-                              "lcp",
-                              "inp",
-                              "cls",
-                              "fcp",
-                              "ttfb"
-                            ],
-                            "properties": {
-                              "lcp": {
-                                "type": "object",
-                                "required": [
-                                  "value",
-                                  "samples"
-                                ],
-                                "properties": {
-                                  "value": {
-                                    "minimum": 0,
-                                    "description": "The p75, in milliseconds (CLS unitless); null under 20 samples.",
-                                    "type": [
-                                      "number",
-                                      "null"
-                                    ]
-                                  },
-                                  "samples": {
-                                    "minimum": 0,
-                                    "description": "Raw samples of the release.",
-                                    "type": "integer"
-                                  }
-                                }
-                              },
-                              "inp": {
-                                "type": "object",
-                                "required": [
-                                  "value",
-                                  "samples"
-                                ],
-                                "properties": {
-                                  "value": {
-                                    "minimum": 0,
-                                    "description": "The p75, in milliseconds (CLS unitless); null under 20 samples.",
-                                    "type": [
-                                      "number",
-                                      "null"
-                                    ]
-                                  },
-                                  "samples": {
-                                    "minimum": 0,
-                                    "description": "Raw samples of the release.",
-                                    "type": "integer"
-                                  }
-                                }
-                              },
-                              "cls": {
-                                "type": "object",
-                                "required": [
-                                  "value",
-                                  "samples"
-                                ],
-                                "properties": {
-                                  "value": {
-                                    "minimum": 0,
-                                    "description": "The p75, in milliseconds (CLS unitless); null under 20 samples.",
-                                    "type": [
-                                      "number",
-                                      "null"
-                                    ]
-                                  },
-                                  "samples": {
-                                    "minimum": 0,
-                                    "description": "Raw samples of the release.",
-                                    "type": "integer"
-                                  }
-                                }
-                              },
-                              "fcp": {
-                                "type": "object",
-                                "required": [
-                                  "value",
-                                  "samples"
-                                ],
-                                "properties": {
-                                  "value": {
-                                    "minimum": 0,
-                                    "description": "The p75, in milliseconds (CLS unitless); null under 20 samples.",
-                                    "type": [
-                                      "number",
-                                      "null"
-                                    ]
-                                  },
-                                  "samples": {
-                                    "minimum": 0,
-                                    "description": "Raw samples of the release.",
-                                    "type": "integer"
-                                  }
-                                }
-                              },
-                              "ttfb": {
-                                "type": "object",
-                                "required": [
-                                  "value",
-                                  "samples"
-                                ],
-                                "properties": {
-                                  "value": {
-                                    "minimum": 0,
-                                    "description": "The p75, in milliseconds (CLS unitless); null under 20 samples.",
-                                    "type": [
-                                      "number",
-                                      "null"
-                                    ]
-                                  },
-                                  "samples": {
-                                    "minimum": 0,
-                                    "description": "Raw samples of the release.",
-                                    "type": "integer"
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    },
-                    "nextCursor": {
-                      "description": "Send as `cursor` for the next page; null on the last page.",
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "range": {
-                      "description": "The time range the numbers cover, in UTC.",
-                      "type": "object",
-                      "required": [
-                        "from",
-                        "to"
-                      ],
-                      "properties": {
-                        "from": {
-                          "format": "date-time",
-                          "description": "Start of the range, inclusive.",
-                          "type": "string"
-                        },
-                        "to": {
-                          "format": "date-time",
-                          "description": "End of the range, exclusive.",
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The error envelope every failed request answers with.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "The error envelope every failed request answers with.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The error envelope every failed request answers with.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The error envelope every failed request answers with.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The error envelope every failed request answers with.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "The error envelope every failed request answers with.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "The error envelope every failed request answers with.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The error envelope every failed request answers with.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "getV2ProjectsByProjectReleases"
-      },
       "post": {
         "summary": "Mark a release",
         "description": "The deploy hook. Adds a `release` annotation titled `Release <release>` with `source: auto`, dated `date` or now, so the release shows on the charts before its first event arrives. When a release annotation with that title exists, manual or automatic, it answers that one with 200 and adds nothing; the first sighting in the rollup job then adds no second one. Send the project's secret key (`Authorization: Bearer sk_...`) or call it as a project admin; a public key is refused.",
@@ -29583,12 +29083,12 @@
         "operationId": "postV2ProjectsByProjectReleases"
       }
     },
-    "/v2/projects/{project}/releases/compare": {
+    "/v2/projects/{project}/anomalies": {
       "get": {
-        "summary": "Compare two releases",
-        "description": "Every metric of a release row for `head` (default the newest release) against `base` (default the release first seen just before `head`) as `base`, `head`, `delta` and `deltaPercent`. A vital with under 20 samples on either side is null, and the score is built from the other vitals. An unknown release, or no release before `head`, answers 404 `NOT_FOUND`.",
+        "summary": "Traffic anomalies",
+        "description": "Days whose human, production visitors or pageviews fell outside the band of the weekday-aware baseline, newest day first, each with the dimension values that explain the change and the bot share before and on the day. `status` is `open` (the default), `dismissed` or `all`; the range is `from` and `to`, or `period`, `90d` by default. Anyone who may read the project's aggregate numbers may read its anomalies.",
         "tags": [
-          "Releases"
+          "Anomalies"
         ],
         "security": [
           {},
@@ -29644,28 +29144,408 @@
                 "12mo",
                 "all"
               ],
-              "description": "A range ending at the start of the current UTC hour, so today is included. Ignored when `from` and `to` are sent; `30d` by default."
+              "description": "A range ending at the start of the current UTC hour. Ignored when `from` and `to` are sent; `90d` by default."
             }
           },
           {
-            "name": "base",
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "dismissed",
+                "all"
+              ],
+              "description": "Which anomalies; `open` by default."
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Rows per page.",
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
             "in": "query",
             "required": false,
             "schema": {
               "minLength": 1,
-              "maxLength": 2048,
-              "description": "The release to compare against; default the one first seen just before `head`.",
+              "description": "The `nextCursor` from the previous page; leave it out for the first page.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": [
+                        {
+                          "id": "anm_0f8c2a4e-6b1d-4c3a-9e2f-7a8b9c0d1e2f",
+                          "project": "skriuw",
+                          "day": "2026-12-05",
+                          "metric": "visitors",
+                          "direction": "up",
+                          "observed": 1840,
+                          "expected": 410,
+                          "low": 290,
+                          "high": 530,
+                          "score": 35.7,
+                          "explanation": {
+                            "dimension": "referrer_domain",
+                            "broad": false,
+                            "contributors": [
+                              {
+                                "value": "news.ycombinator.com",
+                                "before": 2,
+                                "after": 1310,
+                                "share": 0.915
+                              },
+                              {
+                                "value": "lobste.rs",
+                                "before": 0,
+                                "after": 42,
+                                "share": 0.029
+                              }
+                            ]
+                          },
+                          "botShareBefore": 0.08,
+                          "botShareAfter": 0.11,
+                          "status": "open",
+                          "dismissedAt": null,
+                          "createdAt": "2026-12-06T02:17:41.000Z"
+                        }
+                      ],
+                      "nextCursor": null
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "description": "A day whose human, production traffic fell outside the band of the weekday-aware baseline, with the values that explain it.",
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "project",
+                          "day",
+                          "metric",
+                          "direction",
+                          "observed",
+                          "expected",
+                          "low",
+                          "high",
+                          "score",
+                          "explanation",
+                          "botShareBefore",
+                          "botShareAfter",
+                          "status",
+                          "dismissedAt",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "minLength": 1,
+                            "maxLength": 128,
+                            "description": "The anomaly id (`anm_...`).",
+                            "type": "string"
+                          },
+                          "project": {
+                            "minLength": 1,
+                            "maxLength": 128,
+                            "description": "The project id.",
+                            "type": "string"
+                          },
+                          "day": {
+                            "format": "date",
+                            "type": "string"
+                          },
+                          "metric": {
+                            "type": "string",
+                            "enum": [
+                              "visitors",
+                              "pageviews"
+                            ],
+                            "description": "The daily human, production count that was checked."
+                          },
+                          "direction": {
+                            "type": "string",
+                            "enum": [
+                              "up",
+                              "down"
+                            ],
+                            "description": "Whether the day came in above or below the band."
+                          },
+                          "observed": {
+                            "minimum": 0,
+                            "description": "The count on the day.",
+                            "type": "number"
+                          },
+                          "expected": {
+                            "minimum": 0,
+                            "description": "The median of the baseline days.",
+                            "type": "number"
+                          },
+                          "low": {
+                            "description": "The lower edge of the band.",
+                            "type": "number"
+                          },
+                          "high": {
+                            "description": "The upper edge of the band.",
+                            "type": "number"
+                          },
+                          "score": {
+                            "description": "The distance from the median in robust standard deviations, signed.",
+                            "type": "number"
+                          },
+                          "explanation": {
+                            "type": "object",
+                            "required": [
+                              "dimension",
+                              "broad",
+                              "contributors"
+                            ],
+                            "properties": {
+                              "dimension": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "referrer_domain",
+                                  "utm_source",
+                                  "utm_campaign",
+                                  "channel",
+                                  "country",
+                                  "page",
+                                  "device",
+                                  "browser",
+                                  "release"
+                                ],
+                                "description": "The dimension whose values explain the change best."
+                              },
+                              "broad": {
+                                "description": "True when the top 3 values of the best dimension explain less than half of the change.",
+                                "type": "boolean"
+                              },
+                              "contributors": {
+                                "maxItems": 3,
+                                "description": "Up to 3 values that moved in the anomaly's direction, largest share first.",
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "value",
+                                    "before",
+                                    "after",
+                                    "share"
+                                  ],
+                                  "properties": {
+                                    "value": {
+                                      "description": "The dimension value, such as a referrer domain.",
+                                      "type": "string"
+                                    },
+                                    "before": {
+                                      "minimum": 0,
+                                      "description": "The value's median over the baseline days.",
+                                      "type": "number"
+                                    },
+                                    "after": {
+                                      "minimum": 0,
+                                      "description": "The value's count on the day.",
+                                      "type": "number"
+                                    },
+                                    "share": {
+                                      "description": "The value's change divided by the metric's total change; `0.8` is 80%.",
+                                      "type": "number"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "botShareBefore": {
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "The baseline median of the share of all visitors the human filter removes.",
+                            "type": "number"
+                          },
+                          "botShareAfter": {
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "The share of all visitors the human filter removes on the day.",
+                            "type": "number"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "dismissed"
+                            ],
+                            "description": "`open` until an admin dismisses it."
+                          },
+                          "dismissedAt": {
+                            "format": "date-time",
+                            "description": "ISO 8601 timestamp in UTC.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "description": "ISO 8601 timestamp in UTC.",
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "nextCursor": {
+                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectAnomalies"
+      }
+    },
+    "/v2/projects/{project}/anomalies/{anomaly}/dismiss": {
+      "post": {
+        "summary": "Dismiss an anomaly",
+        "description": "Marks the anomaly `dismissed` and answers it. A later run for the same day updates its numbers and keeps it dismissed.",
+        "tags": [
+          "Anomalies"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
               "type": "string"
             }
           },
           {
-            "name": "head",
-            "in": "query",
-            "required": false,
+            "name": "anomaly",
+            "in": "path",
+            "required": true,
             "schema": {
               "minLength": 1,
-              "maxLength": 2048,
-              "description": "The release to compare; default the newest.",
+              "description": "The anomaly id (`anm_...`).",
               "type": "string"
             }
           }
@@ -29679,796 +29559,214 @@
                   "examples": [
                     {
                       "data": {
-                        "base": {
-                          "name": "v1.4.0",
-                          "firstSeen": "2026-11-14T08:01:10.000Z",
-                          "lastSeen": "2026-11-28T09:40:18.000Z"
+                        "id": "anm_3c9d7e1f-2a4b-4d6c-8e0f-1a2b3c4d5e6f",
+                        "project": "skriuw",
+                        "day": "2026-11-28",
+                        "metric": "pageviews",
+                        "direction": "down",
+                        "observed": 120,
+                        "expected": 980,
+                        "low": 760,
+                        "high": 1200,
+                        "score": -11.7,
+                        "explanation": {
+                          "dimension": "country",
+                          "broad": true,
+                          "contributors": [
+                            {
+                              "value": "NL",
+                              "before": 610,
+                              "after": 80,
+                              "share": 0.616
+                            }
+                          ]
                         },
-                        "head": {
-                          "name": "4f2c9a1",
-                          "firstSeen": "2026-11-28T09:12:44.000Z",
-                          "lastSeen": "2026-12-05T21:40:02.000Z"
-                        },
-                        "metrics": {
-                          "visitors": {
-                            "base": 2310,
-                            "head": 1284,
-                            "delta": -1026,
-                            "deltaPercent": -44.4
-                          },
-                          "sessions": {
-                            "base": 3044,
-                            "head": 1702,
-                            "delta": -1342,
-                            "deltaPercent": -44.1
-                          },
-                          "pageviews": {
-                            "base": 9120,
-                            "head": 4810,
-                            "delta": -4310,
-                            "deltaPercent": -47.3
-                          },
-                          "errors": {
-                            "base": 12,
-                            "head": 31,
-                            "delta": 19,
-                            "deltaPercent": 158.3
-                          },
-                          "errorRate": {
-                            "base": 1.32,
-                            "head": 6.44,
-                            "delta": 5.12,
-                            "deltaPercent": 387.9
-                          },
-                          "newIssues": {
-                            "base": 0,
-                            "head": 2,
-                            "delta": 2,
-                            "deltaPercent": null
-                          },
-                          "score": {
-                            "base": 93,
-                            "head": 88,
-                            "delta": -5,
-                            "deltaPercent": -5.4
-                          }
-                        },
-                        "vitals": {
-                          "lcp": {
-                            "base": 2210,
-                            "head": 2480,
-                            "delta": 270,
-                            "deltaPercent": 12.2,
-                            "samples": {
-                              "base": 2410,
-                              "head": 1320
-                            }
-                          },
-                          "inp": {
-                            "base": 152,
-                            "head": 168,
-                            "delta": 16,
-                            "deltaPercent": 10.5,
-                            "samples": {
-                              "base": 1802,
-                              "head": 940
-                            }
-                          },
-                          "cls": {
-                            "base": 0.05,
-                            "head": 0.08,
-                            "delta": 0.03,
-                            "deltaPercent": 60,
-                            "samples": {
-                              "base": 2380,
-                              "head": 1290
-                            }
-                          },
-                          "fcp": {
-                            "base": 1540,
-                            "head": 1610,
-                            "delta": 70,
-                            "deltaPercent": 4.5,
-                            "samples": {
-                              "base": 2420,
-                              "head": 1330
-                            }
-                          },
-                          "ttfb": {
-                            "base": null,
-                            "head": null,
-                            "delta": null,
-                            "deltaPercent": null,
-                            "samples": {
-                              "base": 2420,
-                              "head": 12
-                            }
-                          }
-                        }
-                      },
-                      "range": {
-                        "from": "2026-09-07T16:00:00.000Z",
-                        "to": "2026-12-06T16:00:00.000Z"
+                        "botShareBefore": 0.05,
+                        "botShareAfter": 0.41,
+                        "status": "dismissed",
+                        "dismissedAt": "2026-11-29T08:02:10.000Z",
+                        "createdAt": "2026-11-29T02:17:12.000Z"
                       }
                     }
                   ],
                   "type": "object",
                   "required": [
-                    "data",
-                    "range"
+                    "data"
                   ],
                   "properties": {
                     "data": {
+                      "description": "A day whose human, production traffic fell outside the band of the weekday-aware baseline, with the values that explain it.",
                       "type": "object",
                       "required": [
-                        "base",
-                        "head",
-                        "metrics",
-                        "vitals"
+                        "id",
+                        "project",
+                        "day",
+                        "metric",
+                        "direction",
+                        "observed",
+                        "expected",
+                        "low",
+                        "high",
+                        "score",
+                        "explanation",
+                        "botShareBefore",
+                        "botShareAfter",
+                        "status",
+                        "dismissedAt",
+                        "createdAt"
                       ],
                       "properties": {
-                        "base": {
-                          "type": "object",
-                          "required": [
-                            "name",
-                            "firstSeen",
-                            "lastSeen"
-                          ],
-                          "properties": {
-                            "name": {
-                              "minLength": 1,
-                              "maxLength": 2048,
-                              "description": "The release the SDK sent, such as a version or a short commit SHA.",
-                              "type": "string"
-                            },
-                            "firstSeen": {
-                              "format": "date-time",
-                              "type": "string"
-                            },
-                            "lastSeen": {
-                              "format": "date-time",
-                              "type": "string"
-                            }
-                          }
-                        },
-                        "head": {
-                          "type": "object",
-                          "required": [
-                            "name",
-                            "firstSeen",
-                            "lastSeen"
-                          ],
-                          "properties": {
-                            "name": {
-                              "minLength": 1,
-                              "maxLength": 2048,
-                              "description": "The release the SDK sent, such as a version or a short commit SHA.",
-                              "type": "string"
-                            },
-                            "firstSeen": {
-                              "format": "date-time",
-                              "type": "string"
-                            },
-                            "lastSeen": {
-                              "format": "date-time",
-                              "type": "string"
-                            }
-                          }
-                        },
-                        "metrics": {
-                          "type": "object",
-                          "required": [
-                            "visitors",
-                            "sessions",
-                            "pageviews",
-                            "errors",
-                            "errorRate",
-                            "newIssues",
-                            "score"
-                          ],
-                          "properties": {
-                            "visitors": {
-                              "description": "One metric of both releases side by side.",
-                              "type": "object",
-                              "required": [
-                                "base",
-                                "head",
-                                "delta",
-                                "deltaPercent"
-                              ],
-                              "properties": {
-                                "base": {
-                                  "description": "The value for `base`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "head": {
-                                  "description": "The value for `head`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "delta": {
-                                  "description": "`head - base`; null when either side is null.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "deltaPercent": {
-                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                }
-                              }
-                            },
-                            "sessions": {
-                              "description": "One metric of both releases side by side.",
-                              "type": "object",
-                              "required": [
-                                "base",
-                                "head",
-                                "delta",
-                                "deltaPercent"
-                              ],
-                              "properties": {
-                                "base": {
-                                  "description": "The value for `base`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "head": {
-                                  "description": "The value for `head`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "delta": {
-                                  "description": "`head - base`; null when either side is null.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "deltaPercent": {
-                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                }
-                              }
-                            },
-                            "pageviews": {
-                              "description": "One metric of both releases side by side.",
-                              "type": "object",
-                              "required": [
-                                "base",
-                                "head",
-                                "delta",
-                                "deltaPercent"
-                              ],
-                              "properties": {
-                                "base": {
-                                  "description": "The value for `base`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "head": {
-                                  "description": "The value for `head`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "delta": {
-                                  "description": "`head - base`; null when either side is null.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "deltaPercent": {
-                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                }
-                              }
-                            },
-                            "errors": {
-                              "description": "One metric of both releases side by side.",
-                              "type": "object",
-                              "required": [
-                                "base",
-                                "head",
-                                "delta",
-                                "deltaPercent"
-                              ],
-                              "properties": {
-                                "base": {
-                                  "description": "The value for `base`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "head": {
-                                  "description": "The value for `head`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "delta": {
-                                  "description": "`head - base`; null when either side is null.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "deltaPercent": {
-                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                }
-                              }
-                            },
-                            "errorRate": {
-                              "description": "One metric of both releases side by side.",
-                              "type": "object",
-                              "required": [
-                                "base",
-                                "head",
-                                "delta",
-                                "deltaPercent"
-                              ],
-                              "properties": {
-                                "base": {
-                                  "description": "The value for `base`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "head": {
-                                  "description": "The value for `head`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "delta": {
-                                  "description": "`head - base`; null when either side is null.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "deltaPercent": {
-                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                }
-                              }
-                            },
-                            "newIssues": {
-                              "description": "One metric of both releases side by side.",
-                              "type": "object",
-                              "required": [
-                                "base",
-                                "head",
-                                "delta",
-                                "deltaPercent"
-                              ],
-                              "properties": {
-                                "base": {
-                                  "description": "The value for `base`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "head": {
-                                  "description": "The value for `head`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "delta": {
-                                  "description": "`head - base`; null when either side is null.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "deltaPercent": {
-                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                }
-                              }
-                            },
-                            "score": {
-                              "description": "The Real Experience Score of each side, built only from the vitals with 20 samples on both sides.",
-                              "type": "object",
-                              "required": [
-                                "base",
-                                "head",
-                                "delta",
-                                "deltaPercent"
-                              ],
-                              "properties": {
-                                "base": {
-                                  "description": "The value for `base`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "head": {
-                                  "description": "The value for `head`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "delta": {
-                                  "description": "`head - base`; null when either side is null.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "deltaPercent": {
-                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                }
-                              }
-                            }
-                          }
-                        },
-                        "vitals": {
-                          "type": "object",
-                          "required": [
-                            "lcp",
-                            "inp",
-                            "cls",
-                            "fcp",
-                            "ttfb"
-                          ],
-                          "properties": {
-                            "lcp": {
-                              "description": "The p75 of both releases; `base` and `head` are null when either side has under 20 samples.",
-                              "type": "object",
-                              "required": [
-                                "base",
-                                "head",
-                                "delta",
-                                "deltaPercent",
-                                "samples"
-                              ],
-                              "properties": {
-                                "base": {
-                                  "description": "The value for `base`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "head": {
-                                  "description": "The value for `head`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "delta": {
-                                  "description": "`head - base`; null when either side is null.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "deltaPercent": {
-                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "samples": {
-                                  "type": "object",
-                                  "required": [
-                                    "base",
-                                    "head"
-                                  ],
-                                  "properties": {
-                                    "base": {
-                                      "minimum": 0,
-                                      "type": "integer"
-                                    },
-                                    "head": {
-                                      "minimum": 0,
-                                      "type": "integer"
-                                    }
-                                  }
-                                }
-                              }
-                            },
-                            "inp": {
-                              "description": "The p75 of both releases; `base` and `head` are null when either side has under 20 samples.",
-                              "type": "object",
-                              "required": [
-                                "base",
-                                "head",
-                                "delta",
-                                "deltaPercent",
-                                "samples"
-                              ],
-                              "properties": {
-                                "base": {
-                                  "description": "The value for `base`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "head": {
-                                  "description": "The value for `head`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "delta": {
-                                  "description": "`head - base`; null when either side is null.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "deltaPercent": {
-                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "samples": {
-                                  "type": "object",
-                                  "required": [
-                                    "base",
-                                    "head"
-                                  ],
-                                  "properties": {
-                                    "base": {
-                                      "minimum": 0,
-                                      "type": "integer"
-                                    },
-                                    "head": {
-                                      "minimum": 0,
-                                      "type": "integer"
-                                    }
-                                  }
-                                }
-                              }
-                            },
-                            "cls": {
-                              "description": "The p75 of both releases; `base` and `head` are null when either side has under 20 samples.",
-                              "type": "object",
-                              "required": [
-                                "base",
-                                "head",
-                                "delta",
-                                "deltaPercent",
-                                "samples"
-                              ],
-                              "properties": {
-                                "base": {
-                                  "description": "The value for `base`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "head": {
-                                  "description": "The value for `head`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "delta": {
-                                  "description": "`head - base`; null when either side is null.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "deltaPercent": {
-                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "samples": {
-                                  "type": "object",
-                                  "required": [
-                                    "base",
-                                    "head"
-                                  ],
-                                  "properties": {
-                                    "base": {
-                                      "minimum": 0,
-                                      "type": "integer"
-                                    },
-                                    "head": {
-                                      "minimum": 0,
-                                      "type": "integer"
-                                    }
-                                  }
-                                }
-                              }
-                            },
-                            "fcp": {
-                              "description": "The p75 of both releases; `base` and `head` are null when either side has under 20 samples.",
-                              "type": "object",
-                              "required": [
-                                "base",
-                                "head",
-                                "delta",
-                                "deltaPercent",
-                                "samples"
-                              ],
-                              "properties": {
-                                "base": {
-                                  "description": "The value for `base`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "head": {
-                                  "description": "The value for `head`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "delta": {
-                                  "description": "`head - base`; null when either side is null.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "deltaPercent": {
-                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "samples": {
-                                  "type": "object",
-                                  "required": [
-                                    "base",
-                                    "head"
-                                  ],
-                                  "properties": {
-                                    "base": {
-                                      "minimum": 0,
-                                      "type": "integer"
-                                    },
-                                    "head": {
-                                      "minimum": 0,
-                                      "type": "integer"
-                                    }
-                                  }
-                                }
-                              }
-                            },
-                            "ttfb": {
-                              "description": "The p75 of both releases; `base` and `head` are null when either side has under 20 samples.",
-                              "type": "object",
-                              "required": [
-                                "base",
-                                "head",
-                                "delta",
-                                "deltaPercent",
-                                "samples"
-                              ],
-                              "properties": {
-                                "base": {
-                                  "description": "The value for `base`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "head": {
-                                  "description": "The value for `head`.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "delta": {
-                                  "description": "`head - base`; null when either side is null.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "deltaPercent": {
-                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "samples": {
-                                  "type": "object",
-                                  "required": [
-                                    "base",
-                                    "head"
-                                  ],
-                                  "properties": {
-                                    "base": {
-                                      "minimum": 0,
-                                      "type": "integer"
-                                    },
-                                    "head": {
-                                      "minimum": 0,
-                                      "type": "integer"
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    },
-                    "range": {
-                      "description": "The time range the numbers cover, in UTC.",
-                      "type": "object",
-                      "required": [
-                        "from",
-                        "to"
-                      ],
-                      "properties": {
-                        "from": {
-                          "format": "date-time",
-                          "description": "Start of the range, inclusive.",
+                        "id": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "description": "The anomaly id (`anm_...`).",
                           "type": "string"
                         },
-                        "to": {
+                        "project": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "description": "The project id.",
+                          "type": "string"
+                        },
+                        "day": {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        "metric": {
+                          "type": "string",
+                          "enum": [
+                            "visitors",
+                            "pageviews"
+                          ],
+                          "description": "The daily human, production count that was checked."
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "up",
+                            "down"
+                          ],
+                          "description": "Whether the day came in above or below the band."
+                        },
+                        "observed": {
+                          "minimum": 0,
+                          "description": "The count on the day.",
+                          "type": "number"
+                        },
+                        "expected": {
+                          "minimum": 0,
+                          "description": "The median of the baseline days.",
+                          "type": "number"
+                        },
+                        "low": {
+                          "description": "The lower edge of the band.",
+                          "type": "number"
+                        },
+                        "high": {
+                          "description": "The upper edge of the band.",
+                          "type": "number"
+                        },
+                        "score": {
+                          "description": "The distance from the median in robust standard deviations, signed.",
+                          "type": "number"
+                        },
+                        "explanation": {
+                          "type": "object",
+                          "required": [
+                            "dimension",
+                            "broad",
+                            "contributors"
+                          ],
+                          "properties": {
+                            "dimension": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "referrer_domain",
+                                "utm_source",
+                                "utm_campaign",
+                                "channel",
+                                "country",
+                                "page",
+                                "device",
+                                "browser",
+                                "release"
+                              ],
+                              "description": "The dimension whose values explain the change best."
+                            },
+                            "broad": {
+                              "description": "True when the top 3 values of the best dimension explain less than half of the change.",
+                              "type": "boolean"
+                            },
+                            "contributors": {
+                              "maxItems": 3,
+                              "description": "Up to 3 values that moved in the anomaly's direction, largest share first.",
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "value",
+                                  "before",
+                                  "after",
+                                  "share"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "description": "The dimension value, such as a referrer domain.",
+                                    "type": "string"
+                                  },
+                                  "before": {
+                                    "minimum": 0,
+                                    "description": "The value's median over the baseline days.",
+                                    "type": "number"
+                                  },
+                                  "after": {
+                                    "minimum": 0,
+                                    "description": "The value's count on the day.",
+                                    "type": "number"
+                                  },
+                                  "share": {
+                                    "description": "The value's change divided by the metric's total change; `0.8` is 80%.",
+                                    "type": "number"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "botShareBefore": {
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "The baseline median of the share of all visitors the human filter removes.",
+                          "type": "number"
+                        },
+                        "botShareAfter": {
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "The share of all visitors the human filter removes on the day.",
+                          "type": "number"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "open",
+                            "dismissed"
+                          ],
+                          "description": "`open` until an admin dismisses it."
+                        },
+                        "dismissedAt": {
                           "format": "date-time",
-                          "description": "End of the range, exclusive.",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
                           "type": "string"
                         }
                       }
@@ -30559,7 +29857,354 @@
             }
           }
         },
-        "operationId": "getV2ProjectsByProjectReleasesCompare"
+        "operationId": "postV2ProjectsByProjectAnomaliesByAnomalyDismiss"
+      }
+    },
+    "/v2/projects/{project}/anomalies/{anomaly}/restore": {
+      "post": {
+        "summary": "Restore an anomaly",
+        "description": "Marks a dismissed anomaly `open` again and answers it.",
+        "tags": [
+          "Anomalies"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "anomaly",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The anomaly id (`anm_...`).",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "id": "anm_3c9d7e1f-2a4b-4d6c-8e0f-1a2b3c4d5e6f",
+                        "project": "skriuw",
+                        "day": "2026-11-28",
+                        "metric": "pageviews",
+                        "direction": "down",
+                        "observed": 120,
+                        "expected": 980,
+                        "low": 760,
+                        "high": 1200,
+                        "score": -11.7,
+                        "explanation": {
+                          "dimension": "country",
+                          "broad": true,
+                          "contributors": [
+                            {
+                              "value": "NL",
+                              "before": 610,
+                              "after": 80,
+                              "share": 0.616
+                            }
+                          ]
+                        },
+                        "botShareBefore": 0.05,
+                        "botShareAfter": 0.41,
+                        "status": "dismissed",
+                        "dismissedAt": "2026-11-29T08:02:10.000Z",
+                        "createdAt": "2026-11-29T02:17:12.000Z"
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "description": "A day whose human, production traffic fell outside the band of the weekday-aware baseline, with the values that explain it.",
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "project",
+                        "day",
+                        "metric",
+                        "direction",
+                        "observed",
+                        "expected",
+                        "low",
+                        "high",
+                        "score",
+                        "explanation",
+                        "botShareBefore",
+                        "botShareAfter",
+                        "status",
+                        "dismissedAt",
+                        "createdAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "description": "The anomaly id (`anm_...`).",
+                          "type": "string"
+                        },
+                        "project": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "description": "The project id.",
+                          "type": "string"
+                        },
+                        "day": {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        "metric": {
+                          "type": "string",
+                          "enum": [
+                            "visitors",
+                            "pageviews"
+                          ],
+                          "description": "The daily human, production count that was checked."
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "up",
+                            "down"
+                          ],
+                          "description": "Whether the day came in above or below the band."
+                        },
+                        "observed": {
+                          "minimum": 0,
+                          "description": "The count on the day.",
+                          "type": "number"
+                        },
+                        "expected": {
+                          "minimum": 0,
+                          "description": "The median of the baseline days.",
+                          "type": "number"
+                        },
+                        "low": {
+                          "description": "The lower edge of the band.",
+                          "type": "number"
+                        },
+                        "high": {
+                          "description": "The upper edge of the band.",
+                          "type": "number"
+                        },
+                        "score": {
+                          "description": "The distance from the median in robust standard deviations, signed.",
+                          "type": "number"
+                        },
+                        "explanation": {
+                          "type": "object",
+                          "required": [
+                            "dimension",
+                            "broad",
+                            "contributors"
+                          ],
+                          "properties": {
+                            "dimension": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "referrer_domain",
+                                "utm_source",
+                                "utm_campaign",
+                                "channel",
+                                "country",
+                                "page",
+                                "device",
+                                "browser",
+                                "release"
+                              ],
+                              "description": "The dimension whose values explain the change best."
+                            },
+                            "broad": {
+                              "description": "True when the top 3 values of the best dimension explain less than half of the change.",
+                              "type": "boolean"
+                            },
+                            "contributors": {
+                              "maxItems": 3,
+                              "description": "Up to 3 values that moved in the anomaly's direction, largest share first.",
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "value",
+                                  "before",
+                                  "after",
+                                  "share"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "description": "The dimension value, such as a referrer domain.",
+                                    "type": "string"
+                                  },
+                                  "before": {
+                                    "minimum": 0,
+                                    "description": "The value's median over the baseline days.",
+                                    "type": "number"
+                                  },
+                                  "after": {
+                                    "minimum": 0,
+                                    "description": "The value's count on the day.",
+                                    "type": "number"
+                                  },
+                                  "share": {
+                                    "description": "The value's change divided by the metric's total change; `0.8` is 80%.",
+                                    "type": "number"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "botShareBefore": {
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "The baseline median of the share of all visitors the human filter removes.",
+                          "type": "number"
+                        },
+                        "botShareAfter": {
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "The share of all visitors the human filter removes on the day.",
+                          "type": "number"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "open",
+                            "dismissed"
+                          ],
+                          "description": "`open` until an admin dismisses it."
+                        },
+                        "dismissedAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postV2ProjectsByProjectAnomaliesByAnomalyRestore"
       }
     },
     "/v2/projects/{project}/query": {
@@ -33226,7 +32871,7 @@
     "/v2/admin/jobs/rollup": {
       "post": {
         "summary": "Roll up speed",
-        "description": "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) and release regressions (a release first seen in the last 7 days, live for 24 hours or past 500 pageviews, against the release before it) for the next alerts run to send. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
+        "description": "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) for the next alerts run to send. Last it checks the previous UTC day's human, production visitors and pageviews of every project with events in the 28 days before for traffic anomalies and saves them; `anomalies` is how many were saved, and a project whose check fails gets a `warn` line in its log while the others still run. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
         "tags": [
           "Jobs"
         ],
@@ -33283,9 +32928,10 @@
                             "rollup",
                             "cleanup",
                             "alerts",
-                            "crux"
+                            "crux",
+                            "anomalies"
                           ],
-                          "description": "`rollup` rescores sessions and rolls up speed data, `cleanup` deletes rows past retention, `alerts` queues and sends alerts, `crux` compares speed with the Chrome UX Report."
+                          "description": "`rollup` rescores sessions, rolls up speed data and checks the previous UTC day for traffic anomalies, `cleanup` deletes rows past retention, `alerts` queues and sends alerts, `crux` compares speed with the Chrome UX Report, `anomalies` checks one UTC day for traffic anomalies again."
                         },
                         "status": {
                           "type": "string",
@@ -33315,6 +32961,11 @@
                         "releasesMarked": {
                           "minimum": 0,
                           "description": "`rollup` only: release annotations added for releases seen for the first time.",
+                          "type": "integer"
+                        },
+                        "anomalies": {
+                          "minimum": 0,
+                          "description": "Traffic anomalies saved for the checked UTC day, new or updated.",
                           "type": "integer"
                         },
                         "durationMs": {
@@ -33403,10 +33054,196 @@
         "operationId": "postV2AdminJobsRollup"
       }
     },
+    "/v2/admin/jobs/anomalies": {
+      "post": {
+        "summary": "Check one day for traffic anomalies",
+        "description": "Runs only the anomaly step of the rollup job for one UTC day, to backfill a day or check it again. A rerun updates the saved numbers and explanation and keeps a dismissed anomaly dismissed. `anomalies` and `rowsWritten` are how many were saved. Needs the cron secret.",
+        "tags": [
+          "Jobs"
+        ],
+        "security": [
+          {
+            "cronSecret": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "The UTC day to check as `YYYY-MM-DD`, before today; the previous UTC day by default.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "job": "rollup",
+                        "status": "ok",
+                        "startDay": "2026-09-19",
+                        "days": 8,
+                        "rowsWritten": 1880,
+                        "durationMs": 4120
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "job",
+                        "status",
+                        "durationMs"
+                      ],
+                      "properties": {
+                        "job": {
+                          "type": "string",
+                          "enum": [
+                            "rollup",
+                            "cleanup",
+                            "alerts",
+                            "crux",
+                            "anomalies"
+                          ],
+                          "description": "`rollup` rescores sessions, rolls up speed data and checks the previous UTC day for traffic anomalies, `cleanup` deletes rows past retention, `alerts` queues and sends alerts, `crux` compares speed with the Chrome UX Report, `anomalies` checks one UTC day for traffic anomalies again."
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "failed"
+                          ]
+                        },
+                        "startDay": {
+                          "format": "date",
+                          "description": "First UTC day rolled up.",
+                          "type": "string"
+                        },
+                        "days": {
+                          "minimum": 1,
+                          "description": "UTC days rolled up, ending with today.",
+                          "type": "integer"
+                        },
+                        "rowsWritten": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "rowsDeleted": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "releasesMarked": {
+                          "minimum": 0,
+                          "description": "`rollup` only: release annotations added for releases seen for the first time.",
+                          "type": "integer"
+                        },
+                        "anomalies": {
+                          "minimum": 0,
+                          "description": "Traffic anomalies saved for the checked UTC day, new or updated.",
+                          "type": "integer"
+                        },
+                        "durationMs": {
+                          "minimum": 0,
+                          "description": "How long the run took.",
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postV2AdminJobsAnomalies"
+      }
+    },
     "/v2/admin/jobs/cleanup": {
       "post": {
         "summary": "Delete expired rows",
-        "description": "For projects with `retentionEnabled` on, deletes events, sessions, raw speed rows, log lines and finished alert deliveries older than `retentionDays`, up to 50,000 of each per run. Other projects keep them. Also deletes expired widget tokens, ingest and sign-in rate limit rows older than a day and the rows of deleted projects; `rowsDeleted` is the total. Needs the cron secret.",
+        "description": "For projects with `retentionEnabled` on, deletes events, sessions, raw speed rows, log lines, traffic anomalies and finished alert deliveries older than `retentionDays`, up to 50,000 of each per run. Other projects keep them. Also deletes expired widget tokens, ingest and sign-in rate limit rows older than a day and the rows of deleted projects; `rowsDeleted` is the total. Needs the cron secret.",
         "tags": [
           "Jobs"
         ],
@@ -33452,9 +33289,10 @@
                             "rollup",
                             "cleanup",
                             "alerts",
-                            "crux"
+                            "crux",
+                            "anomalies"
                           ],
-                          "description": "`rollup` rescores sessions and rolls up speed data, `cleanup` deletes rows past retention, `alerts` queues and sends alerts, `crux` compares speed with the Chrome UX Report."
+                          "description": "`rollup` rescores sessions, rolls up speed data and checks the previous UTC day for traffic anomalies, `cleanup` deletes rows past retention, `alerts` queues and sends alerts, `crux` compares speed with the Chrome UX Report, `anomalies` checks one UTC day for traffic anomalies again."
                         },
                         "status": {
                           "type": "string",
@@ -33484,6 +33322,11 @@
                         "releasesMarked": {
                           "minimum": 0,
                           "description": "`rollup` only: release annotations added for releases seen for the first time.",
+                          "type": "integer"
+                        },
+                        "anomalies": {
+                          "minimum": 0,
+                          "description": "Traffic anomalies saved for the checked UTC day, new or updated.",
                           "type": "integer"
                         },
                         "durationMs": {
@@ -33621,9 +33464,10 @@
                             "rollup",
                             "cleanup",
                             "alerts",
-                            "crux"
+                            "crux",
+                            "anomalies"
                           ],
-                          "description": "`rollup` rescores sessions and rolls up speed data, `cleanup` deletes rows past retention, `alerts` queues and sends alerts, `crux` compares speed with the Chrome UX Report."
+                          "description": "`rollup` rescores sessions, rolls up speed data and checks the previous UTC day for traffic anomalies, `cleanup` deletes rows past retention, `alerts` queues and sends alerts, `crux` compares speed with the Chrome UX Report, `anomalies` checks one UTC day for traffic anomalies again."
                         },
                         "status": {
                           "type": "string",
@@ -33653,6 +33497,11 @@
                         "releasesMarked": {
                           "minimum": 0,
                           "description": "`rollup` only: release annotations added for releases seen for the first time.",
+                          "type": "integer"
+                        },
+                        "anomalies": {
+                          "minimum": 0,
+                          "description": "Traffic anomalies saved for the checked UTC day, new or updated.",
                           "type": "integer"
                         },
                         "durationMs": {
@@ -33790,9 +33639,10 @@
                             "rollup",
                             "cleanup",
                             "alerts",
-                            "crux"
+                            "crux",
+                            "anomalies"
                           ],
-                          "description": "`rollup` rescores sessions and rolls up speed data, `cleanup` deletes rows past retention, `alerts` queues and sends alerts, `crux` compares speed with the Chrome UX Report."
+                          "description": "`rollup` rescores sessions, rolls up speed data and checks the previous UTC day for traffic anomalies, `cleanup` deletes rows past retention, `alerts` queues and sends alerts, `crux` compares speed with the Chrome UX Report, `anomalies` checks one UTC day for traffic anomalies again."
                         },
                         "status": {
                           "type": "string",
@@ -33822,6 +33672,11 @@
                         "releasesMarked": {
                           "minimum": 0,
                           "description": "`rollup` only: release annotations added for releases seen for the first time.",
+                          "type": "integer"
+                        },
+                        "anomalies": {
+                          "minimum": 0,
+                          "description": "Traffic anomalies saved for the checked UTC day, new or updated.",
                           "type": "integer"
                         },
                         "durationMs": {
@@ -34146,9 +34001,10 @@
                                   "rollup",
                                   "cleanup",
                                   "alerts",
-                                  "crux"
+                                  "crux",
+                                  "anomalies"
                                 ],
-                                "description": "`rollup` rescores sessions and rolls up speed data, `cleanup` deletes rows past retention, `alerts` queues and sends alerts, `crux` compares speed with the Chrome UX Report."
+                                "description": "`rollup` rescores sessions, rolls up speed data and checks the previous UTC day for traffic anomalies, `cleanup` deletes rows past retention, `alerts` queues and sends alerts, `crux` compares speed with the Chrome UX Report, `anomalies` checks one UTC day for traffic anomalies again."
                               },
                               "lastRunAt": {
                                 "format": "date-time",
@@ -34416,10 +34272,9 @@
                                   "enum": [
                                     "issue.new",
                                     "issue.regression",
-                                    "speed.drop",
-                                    "release.regression"
+                                    "speed.drop"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                                 }
                               },
                               "enabled": {
@@ -34511,10 +34366,9 @@
                                   "enum": [
                                     "issue.new",
                                     "issue.regression",
-                                    "speed.drop",
-                                    "release.regression"
+                                    "speed.drop"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                                 }
                               },
                               "enabled": {
@@ -34601,10 +34455,9 @@
                                   "enum": [
                                     "issue.new",
                                     "issue.regression",
-                                    "speed.drop",
-                                    "release.regression"
+                                    "speed.drop"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                                 }
                               },
                               "enabled": {
@@ -34803,10 +34656,9 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop",
-                                  "release.regression"
+                                  "speed.drop"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                               }
                             },
                             "enabled": {
@@ -34855,10 +34707,9 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop",
-                                  "release.regression"
+                                  "speed.drop"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                               }
                             },
                             "enabled": {
@@ -34902,10 +34753,9 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop",
-                                  "release.regression"
+                                  "speed.drop"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                               }
                             },
                             "enabled": {
@@ -34968,10 +34818,9 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop",
-                                  "release.regression"
+                                  "speed.drop"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                               }
                             },
                             "enabled": {
@@ -35020,10 +34869,9 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop",
-                                  "release.regression"
+                                  "speed.drop"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                               }
                             },
                             "enabled": {
@@ -35067,10 +34915,9 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop",
-                                  "release.regression"
+                                  "speed.drop"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                               }
                             },
                             "enabled": {
@@ -35133,10 +34980,9 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop",
-                                  "release.regression"
+                                  "speed.drop"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                               }
                             },
                             "enabled": {
@@ -35185,10 +35031,9 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop",
-                                  "release.regression"
+                                  "speed.drop"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                               }
                             },
                             "enabled": {
@@ -35232,10 +35077,9 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop",
-                                  "release.regression"
+                                  "speed.drop"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                               }
                             },
                             "enabled": {
@@ -35473,10 +35317,9 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop",
-                            "release.regression"
+                            "speed.drop"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                         }
                       },
                       "enabled": {
@@ -35525,10 +35368,9 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop",
-                            "release.regression"
+                            "speed.drop"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                         }
                       },
                       "enabled": {
@@ -35572,10 +35414,9 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop",
-                            "release.regression"
+                            "speed.drop"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                         }
                       },
                       "enabled": {
@@ -35625,10 +35466,9 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop",
-                            "release.regression"
+                            "speed.drop"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                         }
                       },
                       "enabled": {
@@ -35677,10 +35517,9 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop",
-                            "release.regression"
+                            "speed.drop"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                         }
                       },
                       "enabled": {
@@ -35724,10 +35563,9 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop",
-                            "release.regression"
+                            "speed.drop"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                         }
                       },
                       "enabled": {
@@ -35777,10 +35615,9 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop",
-                            "release.regression"
+                            "speed.drop"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                         }
                       },
                       "enabled": {
@@ -35829,10 +35666,9 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop",
-                            "release.regression"
+                            "speed.drop"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                         }
                       },
                       "enabled": {
@@ -35876,10 +35712,9 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop",
-                            "release.regression"
+                            "speed.drop"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                         }
                       },
                       "enabled": {
@@ -36552,13 +36387,12 @@
                             "enum": [
                               "issue.new",
                               "issue.regression",
-                              "speed.drop",
-                              "release.regression"
+                              "speed.drop"
                             ],
-                            "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                            "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
                           },
                           "subject": {
-                            "description": "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, `<project>@<day>` for a speed drop, or `<project>@<release>` for a release regression.",
+                            "description": "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, or `<project>@<day>` for a speed drop.",
                             "type": "string"
                           },
                           "status": {
@@ -36768,85 +36602,6 @@
                                       "url": {
                                         "format": "uri",
                                         "description": "The project's speed route.",
-                                        "type": "string"
-                                      }
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "type": "object",
-                                "required": [
-                                  "name",
-                                  "project",
-                                  "release"
-                                ],
-                                "properties": {
-                                  "name": {
-                                    "const": "release.regression",
-                                    "type": "string"
-                                  },
-                                  "project": {
-                                    "type": "string"
-                                  },
-                                  "release": {
-                                    "type": "object",
-                                    "required": [
-                                      "name",
-                                      "previous",
-                                      "firstSeen",
-                                      "reasons",
-                                      "url"
-                                    ],
-                                    "properties": {
-                                      "name": {
-                                        "description": "The release that regressed.",
-                                        "type": "string"
-                                      },
-                                      "previous": {
-                                        "description": "The release it is compared with: the one first seen just before it.",
-                                        "type": "string"
-                                      },
-                                      "firstSeen": {
-                                        "format": "date-time",
-                                        "description": "ISO 8601 timestamp in UTC.",
-                                        "type": "string"
-                                      },
-                                      "reasons": {
-                                        "minItems": 1,
-                                        "description": "Every check that fired, in the order score, errors, issues.",
-                                        "type": "array",
-                                        "items": {
-                                          "type": "object",
-                                          "required": [
-                                            "reason",
-                                            "before",
-                                            "after"
-                                          ],
-                                          "properties": {
-                                            "reason": {
-                                              "type": "string",
-                                              "enum": [
-                                                "score",
-                                                "errors",
-                                                "issues"
-                                              ],
-                                              "description": "`score` when the Real Experience Score fell, `errors` when the error rate grew, `issues` when new issues appeared."
-                                            },
-                                            "before": {
-                                              "description": "The previous release's value: its score, its errors per 1,000 pageviews or its new issues.",
-                                              "type": "number"
-                                            },
-                                            "after": {
-                                              "description": "The same value for this release.",
-                                              "type": "number"
-                                            }
-                                          }
-                                        }
-                                      },
-                                      "url": {
-                                        "format": "uri",
-                                        "description": "The comparison of the two releases.",
                                         "type": "string"
                                       }
                                     }

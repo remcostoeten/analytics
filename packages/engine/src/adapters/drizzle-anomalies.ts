@@ -54,6 +54,8 @@ function dayList(days: Day[]) {
  * one query for human, production visitors and pageviews per UTC day plus the share of all
  * production visitors the human filter removes; `breakdown` is one query per dimension for both
  * metrics per value and day, limited to the 50 values with the most visitors on any of the days.
+ * `activeProjects` lists the projects in `projects` with any event between two UTC days, both
+ * included.
  *
  * @example
  * const source = drizzleAnomalies(db);
@@ -61,6 +63,19 @@ function dayList(days: Day[]) {
  */
 export function drizzleAnomalies(db: Database): AnomalySource {
   return {
+    activeProjects: (from, to) =>
+      attempt("Could not list the projects with events", async () => {
+        const rows = await selectRows(
+          db,
+          sql`SELECT p.id FROM projects p
+            WHERE EXISTS (
+              SELECT 1 FROM events e WHERE e.project_id = p.id
+                AND e.ts >= ${dayStart(from).toISOString()}::timestamptz
+                AND e.ts < ${dayStart(shiftDay(to, 1)).toISOString()}::timestamptz)
+            ORDER BY p.id`,
+        );
+        return rows.map((row) => textual(row.id));
+      }),
     dailySeries: (project, from, to) =>
       attempt("Could not read the anomaly series", async () => {
         const human = aggregated(

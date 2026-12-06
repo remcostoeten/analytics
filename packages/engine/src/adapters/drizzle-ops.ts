@@ -69,7 +69,7 @@ async function purgeDeletedProjects(db: Database, batch: number) {
  * @name drizzleOps
  * @description The `OpsStore` on Postgres: hourly ingest counters, the job history, bot and
  * ingest numbers since a moment, retention cleanup in batches of events, sessions, speed
- * rows, log lines and finished alert deliveries past `retention_days` for projects with
+ * rows, log lines, traffic anomalies and finished alert deliveries past `retention_days` for projects with
  * `retention_enabled` on (others keep them), expired widget tokens, rate limit rows older than a day, and the
  * rows of deleted projects until none are left, the session layer of bot detection over a range, and the Chrome UX Report checks.
  *
@@ -230,6 +230,15 @@ export function drizzleOps(db: Database): OpsStore {
               LIMIT ${batch})
             RETURNING id`,
         );
+        const anomalies = await selectRows(
+          db,
+          sql`DELETE FROM traffic_anomalies WHERE id IN (
+              SELECT a.id FROM traffic_anomalies a JOIN projects p ON p.id = a.project_id
+              WHERE p.retention_enabled
+                AND a.day < ((${at}::timestamptz - make_interval(days => p.retention_days)) AT TIME ZONE 'UTC')::date
+              LIMIT ${batch})
+            RETURNING id`,
+        );
         const tokens = await selectRows(
           db,
           sql`DELETE FROM api_tokens WHERE kind = 'widget' AND expires_at < ${at}::timestamptz
@@ -245,6 +254,7 @@ export function drizzleOps(db: Database): OpsStore {
             signIns.length +
             deliveries.length +
             lines.length +
+            anomalies.length +
             tokens.length +
             purged,
         };

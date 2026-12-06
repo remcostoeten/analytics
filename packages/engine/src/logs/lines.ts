@@ -264,13 +264,23 @@ export function verdictLines(drafts: EventDraft[], at: Date): NewLogLine[] {
   });
 }
 
+export type AnomalyOutcome = { saved: number } | { failed: string };
+
+function anomalyNote(outcome: AnomalyOutcome) {
+  return "saved" in outcome
+    ? `, ${outcome.saved} anomalies`
+    : `, anomaly check failed: ${scrubbed(outcome.failed)}`;
+}
+
 /**
  * @name jobLine
  * @description The `jobs` line a cron run writes for a project: `ok` or `error`, the duration,
- * the rows it wrote and deleted and, for the rollup, how many release annotations it added.
+ * the rows it wrote and deleted and, for the rollup, how many release annotations it added. With
+ * `anomalies`, the line also carries the anomalies saved for the project, or the reason its anomaly
+ * check failed, which turns an `ok` line into `warn`.
  *
  * @example
- * jobLine("docs", at, { job: "cleanup", ok: true, durationMs: 120, rowsWritten: null, rowsDeleted: 4, releasesMarked: null });
+ * jobLine("docs", at, { job: "rollup", ok: true, durationMs: 120, rowsWritten: 8, rowsDeleted: null, releasesMarked: 0, anomalies: { saved: 1 } });
  */
 export function jobLine(
   project: ProjectID,
@@ -282,24 +292,31 @@ export function jobLine(
     rowsWritten: Nullable<number>;
     rowsDeleted: Nullable<number>;
     releasesMarked: Nullable<number>;
+    anomalies?: AnomalyOutcome;
   },
 ): NewLogLine {
+  const data: LogData = {
+    code: jobCode,
+    job: run.job,
+    status: run.ok ? "ok" : "failed",
+    durationMs: run.durationMs,
+    rowsWritten: run.rowsWritten,
+    rowsDeleted: run.rowsDeleted,
+    releasesMarked: run.releasesMarked,
+  };
+  if (run.anomalies && "saved" in run.anomalies) data.anomalies = run.anomalies.saved;
+  if (run.anomalies && "failed" in run.anomalies) {
+    data.anomalyError = scrubbed(run.anomalies.failed).slice(0, 255);
+  }
+  const failedCheck = run.anomalies !== undefined && "failed" in run.anomalies;
   return {
     project,
     ts: at,
-    level: run.ok ? "ok" : "error",
+    level: run.ok ? (failedCheck ? "warn" : "ok") : "error",
     kind: "jobs",
     source: "cron",
-    message: `${jobCode} ${run.job} ${run.ok ? "ok" : "failed"} in ${run.durationMs} ms`,
-    data: {
-      code: jobCode,
-      job: run.job,
-      status: run.ok ? "ok" : "failed",
-      durationMs: run.durationMs,
-      rowsWritten: run.rowsWritten,
-      rowsDeleted: run.rowsDeleted,
-      releasesMarked: run.releasesMarked,
-    },
+    message: `${jobCode} ${run.job} ${run.ok ? "ok" : "failed"} in ${run.durationMs} ms${run.anomalies ? anomalyNote(run.anomalies) : ""}`,
+    data,
     visitor: null,
     session: null,
   };
