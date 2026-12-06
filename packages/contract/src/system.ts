@@ -70,7 +70,12 @@ export const JobRun = Type.Object({
   durationMs: Type.Number({ minimum: 0, description: "How long the run took." }),
   rowsWritten: Type.Optional(Count),
   rowsDeleted: Type.Optional(Count),
-  message: Type.Optional(Type.String({ description: "The error message of a failed run." })),
+  message: Type.Optional(
+    Type.String({
+      description:
+        "The error message of a failed run, or what an ok run did besides its row counts, such as the releases the rollup marked.",
+    }),
+  ),
 });
 export type JobRun = Static<typeof JobRun>;
 
@@ -163,6 +168,13 @@ export const JobResult = Type.Object(
       ),
       rowsWritten: Type.Optional(Count),
       rowsDeleted: Type.Optional(Count),
+      releasesMarked: Type.Optional(
+        Type.Integer({
+          minimum: 0,
+          description:
+            "`rollup` only: release annotations added for releases seen for the first time.",
+        }),
+      ),
       durationMs: Type.Number({ minimum: 0, description: "How long the run took." }),
     }),
   },

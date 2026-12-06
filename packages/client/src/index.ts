@@ -6,6 +6,7 @@ export type {
   WebUrl,
 } from "./admin/annotations";
 export type { ProjectsAdmin } from "./admin/projects";
+export type { ReleaseMark, ReleasesAdmin } from "./admin/releases";
 export type { SqlAdmin } from "./admin/sql";
 export type { JobOptions, SystemAdmin } from "./admin/system";
 export type {

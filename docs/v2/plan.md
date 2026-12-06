@@ -58,6 +58,11 @@ Rows marked Settled are decided; the rest are open with a recommended default, a
 | 44 | LLM observability | Settled, 22 November 2026 | BYOK means the provider key never leaves the user's app. Spoar records telemetry of the app's own LLM calls, with no proxy or gateway. Prompt capture is off by default. Each call stores its cost when recorded, so a later price change does not rewrite past spend. A wrapper package `@spoar/llm` or AI SDK OpenTelemetry spans, decided by a spike. An "ask your analytics" assistant is not part of this decision and would need its own epic | SDK API shape, Storage |
 | 45 | Session replay | Settled, 22 November 2026 | `@spoar/replay` lazy-loads rrweb and records only when the package is installed, the project switch is on, consent allows it and neither Do Not Track nor Global Privacy Control is set. The project switch is `projects.replay_enabled`, off by default. Inputs and all page text are masked by default; `maskAllText: false` shows text, and `data-spoar-unmask` shows a marked subtree while masking is on (amended 26 November 2026). Recordings go to object storage with metadata in Postgres, on a separate ingest route with per-IP, per-session and per-project caps: an R2 binding on the Worker, an S3-compatible adapter when the API runs elsewhere. The dashboard reads chunks through an authorized API route, never through signed URLs. Retention follows decision 46 and project deletion removes both objects and metadata. Replays are visitor-level data and never public | SDK API shape, Storage, REST API |
 | 46 | Opt-in data retention | Settled, 22 November 2026 | Nothing is deleted automatically unless an admin turns it on per project. `projects.retention_enabled` (boolean, default false, migration 0043) is the switch, and `retention_days` stays an integer, NOT NULL, default 90. The migration is additive: when it first adds the column it turns the switch on only for projects whose `retention_days` is not 90, since an admin chose those values, and a rerun changes nothing. With the switch off a project keeps its events, sessions, speed rows, logs and alert deliveries; with it on, `cleanup` and `rollup` permanently delete that project's rows older than `retention_days`. Sending `retentionDays` alone never turns deletion on. The only other job deletions are rate limit rows, expired widget tokens and the rows of projects an admin deleted. The nightly `rollup` and `cleanup` schedule stays off until the migration is applied and `v2.ingestion` and `v2.dashboard` are deployed | Storage, REST API, Speed |
+| 47 | Traffic anomalies | Settled, 6 December 2026 | The daily `rollup` job checks the previous UTC day's human, production visitors and pageviews per project against a weekday-aware median and MAD baseline, explains each anomaly by the dimension values that account for most of the change plus the change in bot share, and stores it in `traffic_anomalies`. Read like aggregate reads, dismissed and restored by admins, and sent as the opt-in `traffic.anomaly` alert event. Daily only; no hourly detection or forecasting. Design in [Traffic anomalies](#traffic-anomalies) | Storage, REST API, Alerts |
+| 48 | Analytics per release | Settled, 6 December 2026 | `release` comes from the config or, in the `next` and `server` entries, from well-known build variables. `web_vitals` gets a nullable `release`. Release rows and comparisons are derived at read time from events and raw vitals. Release annotations are created automatically when a release is first seen and by a deploy hook, tagged `source: "auto"`. An opt-in `release.regression` alert compares a release with the one before it. No source maps or git provider integrations. Design in [Releases](#releases) | SDK API shape, Storage, REST API, Speed, Alerts |
+| 49 | Event schema check | Settled, 6 December 2026 | A new public package `@spoar/cli` with a `spoar` binary reads the app's `EventMap` type with the app's own TypeScript and compares it with a new event catalog read route. `spoar check` reports drift by rule and severity and exits non-zero for CI. No type generation and no ingest blocking. Design in [Event schema check](#event-schema-check) | REST API, Build |
+| 50 | Privacy page per project | Settled, 6 December 2026 | `projects.privacy_page`, off by default, turns on a public page and route that list facts about the project's data handling, each taken from a setting, observed data, the deployment's environment or a rule that holds for every install. Unknown facts are left out, never guessed. The page states facts and says it is not a privacy policy. Design in [Privacy page](#privacy-page) | Storage, REST API, Dashboard |
+| 51 | Framework adapters | Settled, 6 December 2026 | `@spoar/sdk/vue`, `@spoar/sdk/svelte`, `@spoar/sdk/solid` and `@spoar/sdk/effect` are entries of `@spoar/sdk` with optional peer dependencies, shaped like the `react` entry, at 0.6 KB min+gzip each. No separate packages per framework. Design in [Framework adapters](#framework-adapters) | SDK API shape, Build |
 
 One open question is not a choice between options: Elysia on Vercel. Elysia documents a Vercel integration, but runtime, cold start and MMDB bundling need a short spike in phase 1 before the API commits to it.
 
@@ -267,7 +272,7 @@ Entries:
 - `.` framework-free browser core: client, pre-init queue, batching, the `beacon` transport, identity, consent, and the `pageviews` plugin. Budget 5 KB min+gzip: the first build with the full API from the SDK design tab measured 4.35 KB, and Remco raised the budget from 2.5 KB on Sep 28 rather than move methods out of the core, then to 5 KB on Sep 30 for cross-tab consent, Do Not Track, retry and body-size fixes.
 - `./plugins` one export per plugin: `speedInsights`, `scrollDepth`, `engagement`, `clicks`, `outboundLinks` (including file downloads), `forms`, `errors`, `notFound`, `ignoreSelf`, `botSignals`, `experiments`. Each under 0.6 KB except `speedInsights`, which lazy-loads `web-vitals` and has a 2.5 KB budget, and `errors` at 0.7 KB, which carries breadcrumbs and scrubbing.
 - `./react` `AnalyticsProvider client={analytics}`, `useAnalytics()`, `TrackClick`, `ErrorBoundary`, `useRoutePageviews` for router adapters, and `computeRoute`. Gets `"use client"`. Budget 1.5 KB.
-- `./next` the Next adapter `Analytics`, which supplies `route` from `usePathname` and `useParams`. A separate entry so `./react` never imports `next/navigation`; it shares a chunk with `./react`, so both use one React context. `debugConsole` lazily loads the debug console gate (decision 35). Gets `"use client"`. Budget 1.15 KB.
+- `./next` the Next adapter `Analytics`, which supplies `route` from `usePathname` and `useParams`. A separate entry so `./react` never imports `next/navigation`; it shares a chunk with `./react`, so both use one React context. `debugConsole` lazily loads the debug console gate (decision 35), and fills `release` from the two `NEXT_PUBLIC_*` build variables of decision 48. Gets `"use client"`. Budget 1.35 KB.
 - `./server` `createServerAnalytics({ project, secret, endpoint })` with `track`, `identify`, `captureError`, batching, and `flush()`; forwards the visitor's user agent and IP from a passed request and uses `waitUntil` when the runtime has it.
 - `./proxy` `createProxy({ secret, endpoint })`, a fetch-standard handler for the same-origin path, and `createPageCounter` for middleware, which counts HTML page loads as `page_request` events for the blocked-share estimate.
 
@@ -694,6 +699,127 @@ Storage: migration 0016 adds `issues` with a unique `(project_id, fingerprint)`;
 
 Built so far (E4.4): the `error` stage scrubs and fingerprints error events (Chrome, Edge, Firefox and Safari stacks), the store groups newly stored events into issues after insert so a retried batch never counts twice, a resolved issue reopens as a regression, and past 100 of one issue in a minute only the count is kept. Issue ids read `iss_<id>`. The issue routes, `/v2/issues`, `filter[issue]` and `/error-rules` are live: an ignore pattern drops matching errors before grouping, and a mute ignores an issue until a date or a count of further occurrences, then reopens it. `POST /v2/admin/jobs/alerts` queues new issues and regressions for each project's alert targets and sends them by mail, webhook or Discord (E4.7, `docs/v2/alerts.md`). With `INTERNAL_PROJECT_SECRET` set to a project's secret key, the API records its own `INTERNAL` errors there. Errors keep the 30-day retention of other events; issue rows stay until deleted.
 
+## Traffic anomalies
+
+Decision 47. Spoar notices by itself when a project's daily traffic jumps or drops, and says which referrer, campaign, country, page, release or bot change explains it. Epic #275 tracks the work.
+
+1. **When it runs.** As the last step of the daily `rollup` job, for the previous UTC day. Detection needs a whole day of events, which is exactly what `rollup` already waits for, and adding it there leaves `.github/workflows/jobs.yml` and the job list unchanged. The step reports its rows in the same job history entry. A failure for one project is logged and the next project still runs.
+2. **What is measured.** Daily `visitors` and `pageviews` per project, human traffic (the dashboard's human filter on `bot_score`) and production environment. `rollup_daily` is a v1 table the v2 engine no longer fills, so counts come from `events` through the existing aggregate reads in `packages/engine/src/reads`.
+3. **Baseline.** The same weekday in each of the previous 4 weeks plus each of the previous 7 days, up to 11 values. The day 7 days back is in both sets and counts twice, which gives the weekday a little more weight. Days with no events count as zero.
+   - Expected is the median of the baseline values.
+   - The band is median ± k × 1.4826 × MAD with k = 3. When the MAD is zero, 10 % of the median stands in for 1.4826 × MAD, and at least 1.
+   - The day is an anomaly when it falls outside the band and the absolute change from the median is at least `minChange`: 30 for visitors, 100 for pageviews. Both are settings of the step, so small sites do not get noise.
+   - `score` is the distance from the median in units of 1.4826 × MAD (or its stand-in), signed by direction.
+   - No detection for a day that is less than 14 days after the project's first event.
+4. **Explanation.** For each dimension in `referrer_domain`, `utm_source`, `utm_campaign`, `channel`, `country`, `page`, `device`, `browser` and `release`, each value's count on the day (`after`) is compared with that value's median over the same baseline days (`before`). A value's `share` is its delta divided by the total delta of the metric. Only values that moved in the anomaly's direction are ranked. The dimension whose top 3 values together explain the largest share is kept, and its top 3 are reported as `contributors` when they explain at least 50 % of the change; otherwise the anomaly is marked `broad` and still lists that dimension's top values. Bot share before and after (the share of all traffic that the human filter removes, baseline median against the day) is stored separately: a drop in human traffic together with a rise in bot share points at scoring, not at fewer visitors.
+5. **Table** `traffic_anomalies`, in a new additive migration:
+
+   | Column | Type | Notes |
+   | --- | --- | --- |
+   | `id` | uuid | Ids read `anm_<uuid>` |
+   | `project_id` | text | |
+   | `day` | date | The UTC day checked |
+   | `metric` | text | `visitors` or `pageviews` |
+   | `direction` | text | `up` or `down` |
+   | `observed`, `expected`, `low`, `high` | double precision | The day, the median and the band |
+   | `score` | double precision | Deviation in MADs |
+   | `explanation` | jsonb | `{ dimension, broad, contributors: [{ value, before, after, share }] }` |
+   | `bot_share_before`, `bot_share_after` | double precision | 0 to 1 |
+   | `status` | text | `open` or `dismissed`, default `open` |
+   | `dismissed_at` | timestamptz | Null while open |
+   | `created_at` | timestamptz | |
+
+   Unique on `(project_id, day, metric)`. A rerun for the same day updates the numbers and the explanation and keeps `status` and `dismissed_at`. A rerun that no longer finds an anomaly leaves an existing row alone.
+6. **Routes.** `GET /v2/projects/:project/anomalies?period=90d&status=open` lists anomalies newest day first, paged, with the same access as the aggregate reads, because contributors are aggregate values like a top list. `status` is `open`, `dismissed` or `all`, default `open`. `POST /v2/projects/:project/anomalies/:anomaly/dismiss` and `POST .../restore` need `admin` and answer the changed row.
+7. **Alert.** `traffic.anomaly`, opt-in: it is not in the default events, so a target only gets it when its `on` lists it. One event per new row, never again when a rerun updates the row, carrying the metric, the day, observed against expected, and the explanation. The engine queues it like `speed.drop` in `packages/engine/src/alerts/queue-speed.ts`.
+8. **Retention.** Rows are deleted past `retention_days` only when `retentionEnabled` is on for the project (decision 46). Deleting a project removes its rows.
+9. **Cost.** Each project with events in the 28 days before the checked day is checked; others are skipped without a query. Per project the step runs at most one grouped query per dimension, each returning both metrics per day over the 29 days from the oldest baseline day to the checked day, plus one query for the totals and bot share: at most 10 queries, all on `(project_id, ts)`. Values per dimension are limited to the 50 with the most traffic on the day or in the baseline. The explanation queries only run for a project and metric that has an anomaly.
+
+Charts draw open anomalies as markers next to annotations, and the dashboard shows the explanation in a panel. Hourly or realtime detection, forecasting and goals are out of scope (decision 17).
+
+## Releases
+
+Decision 48. Speed, errors and traffic per deploy, a release marker on every chart without manual work, and an alert when a release makes things worse. Epic #266 tracks the work.
+
+1. **Where release comes from.** `AnalyticsConfig.release` wins. Without it, the SDK's `next` and `server` entries read, in this order: `NEXT_PUBLIC_SPOAR_RELEASE`, `SPOAR_RELEASE`, `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA`, `VERCEL_GIT_COMMIT_SHA`, `CF_PAGES_COMMIT_SHA`, `WORKERS_CI_COMMIT_SHA`, `GITHUB_SHA`. Each is read with a literal `process.env.NAME` access so bundlers inline it. A 40-character hex SHA is shortened to its first 7 characters; any other value is used as it is. The core browser entry has no environment and reads nothing; the docs show Vite and other bundlers passing `import.meta.env` values to `release`.
+2. **Storage.** `web_vitals.release text` (nullable), with an index on `(project_id, release, ts)`, in a new additive migration. The `speedInsights` payload carries the client's release and ingest stores it. `rollup_vitals` does not change. Per release speed therefore reads raw vitals only, which cover the 30-day raw read window of `packages/engine/src/speed/retention.ts`: a release older than that shows traffic and errors but no speed numbers. Speed reads take a `release` filter.
+3. **What a release row is.** Derived at read time from events in production with human traffic, like the dashboard defaults: `name`, `firstSeen`, `lastSeen`, `visitors`, `sessions`, `pageviews`, `errors` (events named `error`, as the `errors` plugin sends them), `errorRate` (errors per 1,000 pageviews), `newIssues` (issues with `first_release = name`), and the Real Experience Score and p75 per vital from `packages/engine/src/speed/score.ts`. `GET /v2/projects/:project/releases` lists them newest `firstSeen` first, within the read range (default `90d`), paged.
+4. **Compare.** `GET /v2/projects/:project/releases/compare?base=<name>&head=<name>` answers every metric of a release row as `{ base, head, delta, deltaPercent }`, plus `samples` per side for each vital. A vital with fewer than 20 samples on either side (the `minSamples` of `queue-speed.ts`) answers `null` instead of a number, and so does the score built from it. `deltaPercent` is `null` when `base` is zero.
+5. **Automatic annotations.** A new column `annotations.source`, `manual` or `auto`, default `manual`. The daily `rollup` job creates one annotation per release it sees for the first time: `kind: "release"`, `source: "auto"`, title `Release <name>`, date the release's `firstSeen`. The rollup, not the hourly `alerts` job, because `alerts` only runs when `alerts()` is configured and markers should not depend on that; a marker can appear up to a day late, but its date is the first sighting, so the chart is right once it exists, and the deploy hook below covers anyone who wants it at once. A unique partial index on `(project_id, title) WHERE source = 'auto' AND kind = 'release'` keeps reruns idempotent. A manual release annotation with the same title suppresses the automatic one.
+6. **Deploy hook.** `POST /v2/projects/:project/releases` with `{ release, date?, url?, note? }`, authorised by the project's secret key (`Bearer sk_...`) or a token with `admin` scope, creates the release annotation with `source: "auto"` before the first event arrives. `date` defaults to now. A later first sighting finds the annotation by title and adds no second one. Calling the hook twice for one release answers the existing annotation.
+7. **Alert.** `release.regression`, opt-in like `speed.drop`. Once a release has been live for 24 hours or has 500 pageviews, whichever comes first, it is compared with the previous release (the one with the latest `firstSeen` before it). It fires once per release when the Real Experience Score fell by at least 10 points, the error rate at least doubled with at least 10 errors, or at least 3 new issues appeared. The thresholds are settings in `alerts({ releaseRegression })`. The check runs in the `rollup` job next to the speed drop check.
+8. **Access.** The list and compare routes use the access level of the aggregate reads (`project`). The deploy hook is `admin`, or the project's secret key.
+
+The dashboard gets a Releases view. Source maps, git provider integrations beyond the plain HTTP hook, and percentage rollouts (decision 17) are out of scope.
+
+## Event schema check
+
+Decision 49. Apps already declare their events as a typed `EventMap`. `spoar check` compares that type with the events a project really receives and fails CI on drift. Epic #282 tracks the work.
+
+1. **Package.** A new public package `@spoar/cli` in `packages/cli` with one binary, `spoar`. ESM, runs on Node 22 and later and on Bun. It depends on `@spoar/client` and takes `typescript` as a peer dependency, so the type is read with the app's own compiler, the way the app compiles it. Arguments are parsed with `parseArgs` from `node:util`; no argument-parsing library. The declared events are extracted with the TypeScript compiler API from the named type in the events file.
+2. **Configuration.** Flags win, then `spoar.json` in the working directory, then the environment.
+
+   | Flag | `spoar.json` key | Environment | Default |
+   | --- | --- | --- | --- |
+   | `--project` | `project` | `SPOAR_PROJECT` | none, required |
+   | `--api` | `api` | `SPOAR_API` | `https://api.analytics.remcostoeten.nl`; self-hosters set their own |
+   | none | none | `SPOAR_TOKEN` | a read-scoped `at_live_` token. Never a flag, so it does not land in shell history |
+   | `--events <file>` | `events` | none | `src/events.ts` |
+   | `--type <name>` | `type` | none | `Events` |
+   | `--tsconfig` | `tsconfig` | none | the nearest `tsconfig.json` |
+   | `--period` | `period` | none | `30d` |
+   | `--fail-on error\|warn` | `failOn` | none | `error` |
+   | `--json` | none | none | off |
+3. **Catalog route.** `GET /v2/projects/:project/events/catalog?period=30d&builtin=false`, access `project`. Per custom event: `name`, `count`, `firstSeen`, `lastSeen`, and per prop `key`, `types` (counts of `string`, `number`, `boolean`, `null`, `object` and `array`) and `samples`. `samples` holds up to 5 distinct string values and is only filled for callers with an API token of `read` or `admin` scope, never on public access, because values can hold personal data. Events the SDK generates (`pageview`, web vitals, `error`, autocapture and the other plugin names) are left out unless `builtin=true`. Scans are capped at 100,000 rows like `packages/engine/src/adapters/drizzle-discovery.ts`, and the response says `truncated: true` when the cap was hit.
+4. **Rules and severities.**
+
+   | Rule | Severity | Finding |
+   | --- | --- | --- |
+   | `undeclared-event` | error | Received but not in the type |
+   | `prop-type` | error | A prop received with a type the declaration does not allow |
+   | `prop-value` | error | A string sample outside a declared literal union |
+   | `undeclared-prop` | warn | A prop received that the type does not declare |
+   | `missing-prop` | warn | A required prop missing on some events: the prop's type counts add up to less than the event's `count`. Skipped when the catalog is `truncated` |
+   | `unseen-event` | warn | Declared but not received in the period, often a new event not yet deployed |
+5. **Exit codes.** `0` when nothing is at or above `--fail-on`, `1` when something is, `2` for a configuration, auth or network error.
+6. **Output.** A table grouped by event with one line per finding, then a summary of counts per severity. `--json` prints `{ findings: [{ rule, severity, event, prop, message }], summary }` for tooling.
+
+Generating types from the catalog (a later `spoar pull`), blocking events at ingest by schema, and languages other than TypeScript are out of scope.
+
+## Privacy page
+
+Decision 50. A site that uses Spoar can link one page from its privacy policy that states, from the project's real settings and data, what is collected, what is not, how long it is kept and where it runs. Epic #289 tracks the work.
+
+1. **Switch.** `projects.privacy_page boolean NOT NULL DEFAULT false`, in a new additive migration, set through `PATCH /v2/projects/:project` as `privacyPage`. Off: the route and the page answer 404. On: both are public, also for a private project, because they show no analytics data.
+2. **Facts.** A list of `{ id, group, statement, source }`. `source` is `setting`, `observed`, `deployment` or `always`. `group` is one of Collected, Not collected, Storage and retention, Where it runs, and Your choices. Every statement must be true for this install; when the code cannot know something, the fact is left out rather than guessed. The statements below were checked against the SDK and engine:
+   - always: "No cookies are set to recognise you." The SDK keeps a random visitor id in `localStorage` and a session id in `sessionStorage` that ends after 30 minutes without activity, and writes neither while tracking is not allowed. The page says that plainly, so it never claims that no browser storage is used.
+   - always: "Your IP address is used to look up an approximate location and to make a hash with a salt that changes every day. The address itself is never stored, and the hash cannot link visits across days." This matches `packages/engine/src/utilities/ip-hash.ts`.
+   - Do Not Track and Global Privacy Control are not an `always` fact. The SDK honours them by default, but a site can set `privacySignals: "ignore"`, which the API cannot see, so the statement is left out until the project has a setting the site owner confirms.
+   - setting: retention. "Data is deleted after N days" only when `retention_enabled` is on; otherwise "Data is kept until the site owner deletes it".
+   - setting: session replay and LLM telemetry on or off; with replay on, its masking defaults (inputs and all page text masked).
+   - observed, from the last 30 days of events: error tracking, speed insights, autocapture, outbound links and forms, each stated only when such events arrived.
+   - deployment: hosting, database region and processors, and a contact, from new optional environment variables on the API: `SPOAR_PRIVACY_HOSTING`, `SPOAR_PRIVACY_DATABASE` and `SPOAR_PRIVACY_CONTACT`. Unset means the fact is left out; nothing about Cloudflare or Neon is hardcoded.
+3. **Route.** `GET /v2/projects/:project/privacy`, public while the switch is on, answers `{ project: { name, domain }, generatedAt, facts }`; `?format=md` answers the same facts as Markdown. Answers are cached for 1 hour.
+4. **Page.** `/dashboard/privacy/<project>`, outside the signed-in console: a static shell with the facts grouped, a "Copy as Markdown" button, print styles, and the footer "Generated by Spoar from this site's settings. This is not a privacy policy." The switch sits in the admin project settings.
+5. **No tracking on the page.** The page does not load the Spoar SDK.
+
+Legal advice, a full privacy policy and translations are out of scope; the data shape leaves room for translations later.
+
+## Framework adapters
+
+Decision 51. Outside React and Next every app writes the same glue: create the client once, share it, report framework errors and set `route`. Small official entries remove that glue. Epic #294 tracks the work, and the docs page that says "There is no Vue adapter" changes on purpose.
+
+1. **Entries.** `./vue`, `./svelte`, `./solid` and `./effect` in `packages/sdk/package.json` `exports` and `publishConfig.exports`, built by `packages/sdk/tsdown.config.ts` with the framework packages external. Peer dependencies `vue >=3.4`, `svelte >=5`, `solid-js >=1.8` and `effect >=3.10`, each marked optional in `peerDependenciesMeta`.
+2. **Shared shape**, mirroring `packages/sdk/src/react`:
+   - One client per app, created from the same config as `createAnalytics`.
+   - A way to read it in components: `useAnalytics` or the framework's equivalent (a Vue plugin with `inject`, a Svelte context, a Solid context). Outside a provider it returns the noop client from `react/noop-client.ts` instead of throwing.
+   - Framework error reporting (Vue's `app.config.errorHandler`, Svelte and Solid error boundaries) forwarded to the `errors` plugin.
+   - `route` set from the router's route pattern where the framework has one, with the same rules as `computeRoute` in `react/route.ts`, so the `pageviews` plugin steps aside as it does for the `next` entry.
+3. **Budgets.** 0.6 KB min+gzip per entry, each bundled alone, added to `scripts/size-check.ts` and to the `bun run size` row in `AGENTS.md`.
+4. **Effect.** A `Context.Tag` service and Layers instead of components, with tracking as effects that never fail the program. Its ticket settles the details.
+
+Angular, Qwik and other frameworks wait until someone asks. Separate npm packages per framework are out of scope.
+
 ## Lessons from Vercel
 
 Vercel's `@vercel/analytics` and `@vercel/speed-insights` are thin npm loaders for a remote collector script of about 2 KB gzip. Most of what they do fits this plan; these points change it.
@@ -773,7 +899,7 @@ Only the published packages, `@spoar/sdk`, `@spoar/client` and `@spoar/debugtool
 
 - **ESM only for SDK 2.0.** Every current bundler and Node 22+ load ESM, and dropping the CJS copy halves the package. It is a major version anyway.
 - **Task order**: `bun run --filter` already runs workspace scripts in dependency order. Turborepo is only worth adding if CI time becomes a problem, for its caching.
-- **Size check**: `scripts/size-check.ts` gzips each SDK entry after build and fails CI above the budgets: core 5 KB, `./react` 1.5 KB, `./next` 1.15 KB, each plugin 0.6 KB, `speedInsights` 2.5 KB, `errors` 0.7 KB, `autocapture` 1.25 KB. Each plugin is bundled alone, the way an app that imports only that plugin pays for it.
+- **Size check**: `scripts/size-check.ts` gzips each SDK entry after build and fails CI above the budgets: core 5 KB, `./react` 1.5 KB, `./next` 1.35 KB, each plugin 0.6 KB, `speedInsights` 2.5 KB, `errors` 0.7 KB, `autocapture` 1.25 KB. Each plugin is bundled alone, the way an app that imports only that plugin pays for it.
 - **Releases**: Changesets with stable versions only, published to the `latest` tag; pre mode was exited in October 2026 and the `next` tag retired. Each PR that changes `@spoar/sdk`, `@spoar/client` or `@spoar/debugtools` adds a changeset. On every push to `master`, `.github/workflows/release.yml` first runs `bun run release` (`scripts/publish.ts`), then `changeset version`, and pushes any version changes to the `changeset-release/master` branch behind one version PR. Merging that PR puts the new versions on `master`, and the push publishes them. Publishing on every push makes a failed release self-healing: once the cause is fixed, the next push publishes whatever `master` holds that npm does not. Each public package is packed with `bun pm pack` after `publishConfig.exports` is copied into `exports` and `devDependencies` are dropped, then published with `npm publish --provenance --tag latest` through npm trusted publishing (OIDC, npm 11, `id-token: write`). Prerelease versions and versions already on npm are skipped, a failed package does not stop the others, and each published one prints a `New tag:` line that becomes a git tag and a GitHub release. A manual `workflow_dispatch` run with `dry-run` packs without publishing. The build steps set `NODE_OPTIONS=--max-old-space-size=6144`, because bundling contract makes the declaration build need more than 4 GB. Until Remco enables "Allow GitHub Actions to create and approve pull requests", the version PR is opened by hand from `changeset-release/master`.
 - **Migrations**: `scripts/migrate.ts` applies the numbered SQL files in order and records them in a `schema_migrations` table. It is run by hand against Neon, never on deploy, which keeps the repo rule of applying migrations manually while removing the copy-paste step.
 - **Deploys**: Vercel builds `apps/api` and `apps/dashboard` per PR as previews and on `master` as production. The legacy `apps/ingestion` project stays as it is until phase 5.

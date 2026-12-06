@@ -42,11 +42,14 @@ VITE_SPOAR_CONFIG='{"project":"example.com","key":"pk_...","endpoint":"https://a
   import { setAnalytics } from "@spoar/sdk/svelte";
   import type { Events } from "./lib/events";
 
-  setAnalytics<Events>({ plugins: [speedInsights(), errors()] });
+  setAnalytics<Events>({
+    release: import.meta.env.VITE_RELEASE,
+    plugins: [speedInsights(), errors()],
+  });
 </script>
 ```
 
-`setAnalytics` takes the same options as [`createAnalytics`](/docs/sdk/client), creates the client and puts it in context for every component below. The default `pageviews` plugin follows client-side navigation, so each pageview carries the path. A static build sends to the API directly; when a server on the same origin runs `createProxy`, use `/_ra` instead (see [Server](/docs/frameworks/server)).
+`setAnalytics` takes the same options as [`createAnalytics`](/docs/sdk/client), creates the client and puts it in context for every component below. `release` ties events and errors to a deploy; set `VITE_RELEASE` at build time, for example `VITE_RELEASE=$(git rev-parse --short HEAD)`. The default `pageviews` plugin follows client-side navigation, so each pageview carries the path. A static build sends to the API directly; when a server on the same origin runs `createProxy`, use `/_ra` instead (see [Server](/docs/frameworks/server)).
 
 ## SvelteKit
 
@@ -77,6 +80,7 @@ SPOAR_ENDPOINT=https://api.example.com
     key: PUBLIC_SPOAR_KEY,
     endpoint: "/ra",
     pageviews: false,
+    release: import.meta.env.VITE_RELEASE,
     plugins: [speedInsights(), errors()],
   });
   trackKitNavigation();

@@ -46,13 +46,19 @@ import App from "./App.vue";
 import { router } from "./router";
 
 createApp(App)
-  .use(createSpoar({ pageviews: false, plugins: [speedInsights(), errors()] }))
+  .use(
+    createSpoar({
+      pageviews: false,
+      release: import.meta.env.VITE_RELEASE,
+      plugins: [speedInsights(), errors()],
+    }),
+  )
   .use(trackRouter(router))
   .use(router)
   .mount("#app");
 ```
 
-`createSpoar` takes the same options as [`createAnalytics`](/docs/sdk/client) and creates the client when the app installs it. The client starts itself only where `window` exists, so with server rendering the plugin is safe to install on the server and starts in the browser.
+`createSpoar` takes the same options as [`createAnalytics`](/docs/sdk/client) and creates the client when the app installs it. `release` ties events and errors to a deploy; set `VITE_RELEASE` at build time, for example `VITE_RELEASE=$(git rev-parse --short HEAD)`. The client starts itself only where `window` exists, so with server rendering the plugin is safe to install on the server and starts in the browser.
 
 The plugin also sets `app.config.errorHandler`. A handler you set before `app.use` still runs first; without one, the error is logged with `console.error` as Vue does by default. Each error is then recorded with `captureError`, tagged with the component name and Vue's error info.
 

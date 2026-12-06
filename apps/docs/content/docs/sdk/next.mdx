@@ -32,6 +32,7 @@ Takes no props. Place it inside `AnalyticsProvider`, in a Client Component.
 - It sends a pageview on every navigation, including a change of only the query string.
 - It sets the route template from `usePathname` and `useParams`, such as `/blog/[slug]`, so reports group by page type.
 - It wraps itself in `Suspense` because it reads `useSearchParams`. Static pages keep rendering on the server.
+- When the client has no `release`, it sets one from `NEXT_PUBLIC_SPOAR_RELEASE`, else `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA`, shortening a full commit SHA to 7 characters. On Vercel, expose the commit with `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA` in the project's environment variables. See [`release`](/docs/sdk/options#release).
 
 Create the client with `pageviews: false`, or each pageview is sent twice, once by the core and once by `<Analytics />`.
 

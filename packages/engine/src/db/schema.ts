@@ -16,6 +16,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 import type { KeyCheckRecord } from "../ports/access";
 import { baseEntity, timestamps } from "./columns";
@@ -288,9 +289,11 @@ export const webVitals = pgTable(
     botScore: smallint("bot_score").notNull().default(0),
     isInternal: boolean("is_internal").notNull().default(false),
     isPreview: boolean("is_preview").notNull().default(false),
+    release: text("release"),
   },
   (table) => [
     index("web_vitals_project_metric_ts_idx").on(table.projectId, table.metric, table.ts),
+    index("web_vitals_project_release_ts_idx").on(table.projectId, table.release, table.ts),
   ],
 );
 
@@ -546,8 +549,16 @@ export const annotations = pgTable(
       .default("other"),
     note: text("note"),
     url: text("url"),
+    source: text("source", { enum: ["manual", "auto"] })
+      .notNull()
+      .default("manual"),
   },
-  (table) => [index("annotations_project_date_idx").on(table.projectId, table.date, table.id)],
+  (table) => [
+    index("annotations_project_date_idx").on(table.projectId, table.date, table.id),
+    uniqueIndex("annotations_auto_release_idx")
+      .on(table.projectId, table.title)
+      .where(sql`source = 'auto' AND kind = 'release'`),
+  ],
 );
 
 export const logs = pgTable(

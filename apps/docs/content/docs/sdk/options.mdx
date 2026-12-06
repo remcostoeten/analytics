@@ -107,8 +107,20 @@ createAnalytics({ plugins: [errors(), speedInsights()] });
 `string`. Attached to every event, and used to tie errors to a deploy.
 
 ```ts
-createAnalytics({ release: process.env.NEXT_PUBLIC_GIT_SHA });
+createAnalytics({ release: import.meta.env.VITE_RELEASE });
 ```
+
+An explicit `release` wins, then a `release` in the config variable. Without either, `<Analytics />` from `@spoar/sdk/next` and `createServerAnalytics` read the first set build variable from this list:
+
+1. `NEXT_PUBLIC_SPOAR_RELEASE`
+2. `SPOAR_RELEASE`
+3. `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA`
+4. `VERCEL_GIT_COMMIT_SHA`
+5. `CF_PAGES_COMMIT_SHA`
+6. `WORKERS_CI_COMMIT_SHA`
+7. `GITHUB_SHA`
+
+Next.js only inlines `NEXT_PUBLIC_*` variables into browser code, so `<Analytics />` reads `NEXT_PUBLIC_SPOAR_RELEASE` and `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA` only. A 40-character commit SHA is shortened to its first 7 characters; any other value is used as it is. Empty values are skipped. The core entry reads no variables, so with Vite and other bundlers pass the value to `release` yourself.
 
 ### `environment`
 

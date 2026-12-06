@@ -2,7 +2,13 @@ import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
 import { ErrorCode } from "./errors";
-import { groupTypePattern, maxEventsPerBatch, maxGroupId, maxGroups } from "./limits";
+import {
+  groupTypePattern,
+  maxEventsPerBatch,
+  maxGroupId,
+  maxGroups,
+  maxReleaseLength,
+} from "./limits";
 import { nullable } from "./schema";
 import browserBatch from "../fixtures/IngestEnvelope/valid/browser-batch.json";
 import serverEvent from "../fixtures/IngestEnvelope/valid/server-event.json";
@@ -86,7 +92,7 @@ export const WireContext = Type.Object(
     utm: Type.Optional(WireUtm),
     release: Type.Optional(
       Type.String({
-        maxLength: 2048,
+        maxLength: maxReleaseLength,
         description: "Your app's release or version, used to group errors by release.",
       }),
     ),

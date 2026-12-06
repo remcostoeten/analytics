@@ -4,6 +4,7 @@ import { hasKeys } from "@spoar/shared/records";
 
 import { buildEvent, limitProps } from "../core/build-event";
 import { mergeConfig, parseConfig, readEnv } from "../core/config";
+import { serverRelease } from "../core/release";
 import type { ErrorContext, EventMap, EventName, GroupMap, Props } from "../core/types";
 import { uuidv7 } from "../core/uuid";
 import {
@@ -74,7 +75,8 @@ function failed(code: ServerErrorCode, message: string, count: number): ServerRe
  * `session` share the id in `serverVisitor`. `waitUntil` from the
  * options, the call or Vercel's runtime keeps the send alive after the response. Every method
  * resolves to `{ ok, error, accepted, duplicates, failed }` and never throws. Options missing
- * here are read from the JSON in `SPOAR_CONFIG` (or the older `RA_CONFIG`).
+ * here are read from the JSON in `SPOAR_CONFIG` (or the older `RA_CONFIG`). Without a `release`
+ * in either, it comes from the build variables of decision 48, such as `VERCEL_GIT_COMMIT_SHA`.
  *
  * @example
  * const serverAnalytics = createServerAnalytics<Events>({ project: "remcostoeten.nl", secret: env.SPOAR_SECRET, endpoint: "https://api.analytics.remcostoeten.nl" });
@@ -88,6 +90,7 @@ export function createServerAnalytics<
     parseConfig(readEnv(() => process.env.SPOAR_CONFIG ?? process.env.RA_CONFIG)),
     options,
   );
+  const release = config.release || serverRelease();
   const request: Fetcher = config.fetch ?? ((url, init) => fetch(url, init));
   const warned = new Set<ServerErrorCode>();
   let pending: Outgoing[] = [];
@@ -181,7 +184,7 @@ export function createServerAnalytics<
     const headers = from.request?.headers ?? from.headers;
     const visitor = headers ? visitorDetails(headers) : null;
     const wire: WireContext = {};
-    if (config.release) wire.release = config.release;
+    if (release) wire.release = release;
     if (visitor?.ip) wire.ip = visitor.ip;
     if (visitor?.userAgent) wire.ua = visitor.userAgent.slice(0, 2048);
     const now = Date.now();

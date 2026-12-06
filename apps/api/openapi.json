@@ -9937,6 +9937,17 @@
             }
           },
           {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -10812,6 +10823,17 @@
             }
           },
           {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -11251,6 +11273,17 @@
             }
           },
           {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -11668,6 +11701,17 @@
                 "ttfb"
               ],
               "description": "The Web Vital: `lcp`, `inp`, `cls`, `fcp` or `ttfb`. Required on `speed/timeseries` and `speed/elements`."
+            }
+          },
+          {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
             }
           },
           {
@@ -24118,6 +24162,17 @@
             }
           },
           {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -24983,6 +25038,17 @@
             }
           },
           {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -25412,6 +25478,17 @@
             }
           },
           {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -25819,6 +25896,17 @@
                 "ttfb"
               ],
               "description": "The Web Vital: `lcp`, `inp`, `cls`, `fcp` or `ttfb`. Required on `speed/timeseries` and `speed/elements`."
+            }
+          },
+          {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
             }
           },
           {
@@ -26445,6 +26533,7 @@
                           "kind": "release",
                           "note": null,
                           "url": "https://github.com/remcostoeten/skriuw/releases/tag/v2.0.0",
+                          "source": "manual",
                           "createdAt": "2026-10-01T09:31:00.000Z",
                           "updatedAt": "2026-10-01T09:31:00.000Z"
                         }
@@ -26472,6 +26561,7 @@
                           "kind",
                           "note",
                           "url",
+                          "source",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -26535,6 +26625,14 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "manual",
+                              "auto"
+                            ],
+                            "description": "`auto` when the API added it for a release, from its first sighting or the deploy hook; editing it makes it `manual`. Read-only."
                           },
                           "createdAt": {
                             "format": "date-time",
@@ -26966,6 +27064,7 @@
                         "kind": "incident",
                         "note": "Database failover; ingest kept running.",
                         "url": null,
+                        "source": "manual",
                         "createdAt": "2026-09-30T17:00:00.000Z",
                         "updatedAt": "2026-09-30T17:00:00.000Z"
                       }
@@ -26988,6 +27087,7 @@
                         "kind",
                         "note",
                         "url",
+                        "source",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -27051,6 +27151,14 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "manual",
+                            "auto"
+                          ],
+                          "description": "`auto` when the API added it for a release, from its first sighting or the deploy hook; editing it makes it `manual`. Read-only."
                         },
                         "createdAt": {
                           "format": "date-time",
@@ -27467,6 +27575,7 @@
                         "kind": "incident",
                         "note": "Database failover; ingest kept running.",
                         "url": null,
+                        "source": "manual",
                         "createdAt": "2026-09-30T17:00:00.000Z",
                         "updatedAt": "2026-09-30T17:00:00.000Z"
                       }
@@ -27489,6 +27598,7 @@
                         "kind",
                         "note",
                         "url",
+                        "source",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -27552,6 +27662,14 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "manual",
+                            "auto"
+                          ],
+                          "description": "`auto` when the API added it for a release, from its first sighting or the deploy hook; editing it makes it `manual`. Read-only."
                         },
                         "createdAt": {
                           "format": "date-time",
@@ -27774,6 +27892,543 @@
           }
         },
         "operationId": "deleteV2ProjectsByProjectAnnotationsByAnnotation"
+      }
+    },
+    "/v2/projects/{project}/releases": {
+      "post": {
+        "summary": "Mark a release",
+        "description": "The deploy hook. Adds a `release` annotation titled `Release <release>` with `source: auto`, dated `date` or now, so the release shows on the charts before its first event arrives. When a release annotation with that title exists, manual or automatic, it answers that one with 200 and adds nothing; the first sighting in the rollup job then adds no second one. Send the project's secret key (`Authorization: Bearer sk_...`) or call it as a project admin; a public key is refused.",
+        "tags": [
+          "Releases"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Marks a deploy before its first event arrives. `date` defaults to now. The annotation is titled `Release <release>`.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "Marks a deploy before its first event arrives. `date` defaults to now. The annotation is titled `Release <release>`.",
+                "examples": [
+                  {
+                    "release": "v1.2.0",
+                    "url": "https://github.com/remcostoeten/skriuw/releases/tag/v1.2.0"
+                  }
+                ],
+                "type": "object",
+                "required": [
+                  "release"
+                ],
+                "properties": {
+                  "release": {
+                    "minLength": 1,
+                    "maxLength": 112,
+                    "pattern": "\\S",
+                    "description": "The release name, as the SDK sends it in `release`.",
+                    "type": "string"
+                  },
+                  "date": {
+                    "description": "A calendar date such as `2026-10-01`, read as its start in UTC, or a timestamp.",
+                    "anyOf": [
+                      {
+                        "format": "date",
+                        "type": "string"
+                      },
+                      {
+                        "format": "date-time",
+                        "description": "ISO 8601 timestamp in UTC.",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "url": {
+                    "format": "uri",
+                    "pattern": "^https?://",
+                    "maxLength": 2048,
+                    "description": "An `http://` or `https://` URL, such as the release notes or the post.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "note": {
+                    "minLength": 1,
+                    "maxLength": 2000,
+                    "description": "Longer free text.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "description": "Marks a deploy before its first event arrives. `date` defaults to now. The annotation is titled `Release <release>`.",
+                "examples": [
+                  {
+                    "release": "v1.2.0",
+                    "url": "https://github.com/remcostoeten/skriuw/releases/tag/v1.2.0"
+                  }
+                ],
+                "type": "object",
+                "required": [
+                  "release"
+                ],
+                "properties": {
+                  "release": {
+                    "minLength": 1,
+                    "maxLength": 112,
+                    "pattern": "\\S",
+                    "description": "The release name, as the SDK sends it in `release`.",
+                    "type": "string"
+                  },
+                  "date": {
+                    "description": "A calendar date such as `2026-10-01`, read as its start in UTC, or a timestamp.",
+                    "anyOf": [
+                      {
+                        "format": "date",
+                        "type": "string"
+                      },
+                      {
+                        "format": "date-time",
+                        "description": "ISO 8601 timestamp in UTC.",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "url": {
+                    "format": "uri",
+                    "pattern": "^https?://",
+                    "maxLength": 2048,
+                    "description": "An `http://` or `https://` URL, such as the release notes or the post.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "note": {
+                    "minLength": 1,
+                    "maxLength": 2000,
+                    "description": "Longer free text.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "description": "Marks a deploy before its first event arrives. `date` defaults to now. The annotation is titled `Release <release>`.",
+                "examples": [
+                  {
+                    "release": "v1.2.0",
+                    "url": "https://github.com/remcostoeten/skriuw/releases/tag/v1.2.0"
+                  }
+                ],
+                "type": "object",
+                "required": [
+                  "release"
+                ],
+                "properties": {
+                  "release": {
+                    "minLength": 1,
+                    "maxLength": 112,
+                    "pattern": "\\S",
+                    "description": "The release name, as the SDK sends it in `release`.",
+                    "type": "string"
+                  },
+                  "date": {
+                    "description": "A calendar date such as `2026-10-01`, read as its start in UTC, or a timestamp.",
+                    "anyOf": [
+                      {
+                        "format": "date",
+                        "type": "string"
+                      },
+                      {
+                        "format": "date-time",
+                        "description": "ISO 8601 timestamp in UTC.",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "url": {
+                    "format": "uri",
+                    "pattern": "^https?://",
+                    "maxLength": 2048,
+                    "description": "An `http://` or `https://` URL, such as the release notes or the post.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "note": {
+                    "minLength": 1,
+                    "maxLength": 2000,
+                    "description": "Longer free text.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "id": "ann_0192f0c4-3b1e-7d2a-9c4f-1a2b3c4d5e6f",
+                        "project": "skriuw",
+                        "title": "API outage",
+                        "date": "2026-09-30T14:00:00.000Z",
+                        "endDate": "2026-09-30T16:15:00.000Z",
+                        "kind": "incident",
+                        "note": "Database failover; ingest kept running.",
+                        "url": null,
+                        "source": "manual",
+                        "createdAt": "2026-09-30T17:00:00.000Z",
+                        "updatedAt": "2026-09-30T17:00:00.000Z"
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "description": "A dated label on a project's time series, such as a release or an incident.",
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "project",
+                        "title",
+                        "date",
+                        "endDate",
+                        "kind",
+                        "note",
+                        "url",
+                        "source",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "description": "The annotation id (`ann_...`).",
+                          "type": "string"
+                        },
+                        "project": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "description": "The project id.",
+                          "type": "string"
+                        },
+                        "title": {
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "type": "string"
+                        },
+                        "date": {
+                          "format": "date-time",
+                          "description": "When it happened, or when a span starts.",
+                          "type": "string"
+                        },
+                        "endDate": {
+                          "format": "date-time",
+                          "description": "End of a span; null for a single moment.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "release",
+                            "post",
+                            "content",
+                            "incident",
+                            "other"
+                          ],
+                          "description": "What the label marks; `other` by default."
+                        },
+                        "note": {
+                          "minLength": 1,
+                          "maxLength": 2000,
+                          "description": "Longer free text.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "url": {
+                          "format": "uri",
+                          "pattern": "^https?://",
+                          "maxLength": 2048,
+                          "description": "An `http://` or `https://` URL, such as the release notes or the post.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "manual",
+                            "auto"
+                          ],
+                          "description": "`auto` when the API added it for a release, from its first sighting or the deploy hook; editing it makes it `manual`. Read-only."
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Response for status 201",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "id": "ann_0192f0c4-3b1e-7d2a-9c4f-1a2b3c4d5e6f",
+                        "project": "skriuw",
+                        "title": "API outage",
+                        "date": "2026-09-30T14:00:00.000Z",
+                        "endDate": "2026-09-30T16:15:00.000Z",
+                        "kind": "incident",
+                        "note": "Database failover; ingest kept running.",
+                        "url": null,
+                        "source": "manual",
+                        "createdAt": "2026-09-30T17:00:00.000Z",
+                        "updatedAt": "2026-09-30T17:00:00.000Z"
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "description": "A dated label on a project's time series, such as a release or an incident.",
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "project",
+                        "title",
+                        "date",
+                        "endDate",
+                        "kind",
+                        "note",
+                        "url",
+                        "source",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "description": "The annotation id (`ann_...`).",
+                          "type": "string"
+                        },
+                        "project": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "description": "The project id.",
+                          "type": "string"
+                        },
+                        "title": {
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "type": "string"
+                        },
+                        "date": {
+                          "format": "date-time",
+                          "description": "When it happened, or when a span starts.",
+                          "type": "string"
+                        },
+                        "endDate": {
+                          "format": "date-time",
+                          "description": "End of a span; null for a single moment.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "release",
+                            "post",
+                            "content",
+                            "incident",
+                            "other"
+                          ],
+                          "description": "What the label marks; `other` by default."
+                        },
+                        "note": {
+                          "minLength": 1,
+                          "maxLength": 2000,
+                          "description": "Longer free text.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "url": {
+                          "format": "uri",
+                          "pattern": "^https?://",
+                          "maxLength": 2048,
+                          "description": "An `http://` or `https://` URL, such as the release notes or the post.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "manual",
+                            "auto"
+                          ],
+                          "description": "`auto` when the API added it for a release, from its first sighting or the deploy hook; editing it makes it `manual`. Read-only."
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postV2ProjectsByProjectReleases"
       }
     },
     "/v2/projects/{project}/query": {
@@ -30440,7 +31095,7 @@
     "/v2/admin/jobs/rollup": {
       "post": {
         "summary": "Roll up speed",
-        "description": "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) for the next alerts run to send. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
+        "description": "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) for the next alerts run to send. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
         "tags": [
           "Jobs"
         ],
@@ -30524,6 +31179,11 @@
                         },
                         "rowsDeleted": {
                           "minimum": 0,
+                          "type": "integer"
+                        },
+                        "releasesMarked": {
+                          "minimum": 0,
+                          "description": "`rollup` only: release annotations added for releases seen for the first time.",
                           "type": "integer"
                         },
                         "durationMs": {
@@ -30690,6 +31350,11 @@
                           "minimum": 0,
                           "type": "integer"
                         },
+                        "releasesMarked": {
+                          "minimum": 0,
+                          "description": "`rollup` only: release annotations added for releases seen for the first time.",
+                          "type": "integer"
+                        },
                         "durationMs": {
                           "minimum": 0,
                           "description": "How long the run took.",
@@ -30854,6 +31519,11 @@
                           "minimum": 0,
                           "type": "integer"
                         },
+                        "releasesMarked": {
+                          "minimum": 0,
+                          "description": "`rollup` only: release annotations added for releases seen for the first time.",
+                          "type": "integer"
+                        },
                         "durationMs": {
                           "minimum": 0,
                           "description": "How long the run took.",
@@ -31016,6 +31686,11 @@
                         },
                         "rowsDeleted": {
                           "minimum": 0,
+                          "type": "integer"
+                        },
+                        "releasesMarked": {
+                          "minimum": 0,
+                          "description": "`rollup` only: release annotations added for releases seen for the first time.",
                           "type": "integer"
                         },
                         "durationMs": {
@@ -31370,7 +32045,7 @@
                                 "type": "integer"
                               },
                               "message": {
-                                "description": "The error message of a failed run.",
+                                "description": "The error message of a failed run, or what an ok run did besides its row counts, such as the releases the rollup marked.",
                                 "type": "string"
                               }
                             }

@@ -1,3 +1,24 @@
+export {
+  anomalyDimensions,
+  anomalyMetrics,
+  baselineDays,
+  defaultAnomalyOptions,
+  detectAnomaly,
+  explainAnomaly,
+  findAnomalies,
+} from "./anomalies";
+export type {
+  Anomaly,
+  AnomalyOptions,
+  Contributor,
+  DailyValues,
+  DetectOptions,
+  Detection,
+  DimensionShifts,
+  AnomalyDirection,
+  Explanation,
+  ValueShift,
+} from "./anomalies";
 export { authorize } from "./authorize";
 export type { Authorized } from "./authorize";
 export { dedupeBatch } from "./dedupe";
@@ -69,6 +90,9 @@ export {
 } from "./speed/score";
 export type { VitalName, VitalRating } from "./speed/score";
 export { rawVitalsFrom } from "./speed/retention";
+export { markNewReleases, markRelease } from "./releases/marks";
+export type { ReleaseMark } from "./releases/marks";
+export { maxReleaseTitleName, releaseTitle } from "./releases/title";
 export { parseStack } from "./errors/stack";
 export type { Frame } from "./errors/stack";
 export { defaultOrigins, envBlock, suggestProjectId } from "./projects/setup";

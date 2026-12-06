@@ -43,6 +43,13 @@ export type {
   TargetSettings,
   TargetSpec,
 } from "./alerts";
+export type {
+  AnomalyDimension,
+  AnomalyMetric,
+  AnomalySource,
+  DayTotals,
+  ValueCounts,
+} from "./anomalies";
 export type { Clock } from "./clock";
 export type { DetailStore, Keyset, MarkedVisitor, Offset, Page } from "./details";
 export type {
@@ -91,9 +98,11 @@ export type {
   AnnotationKind,
   AnnotationPatch,
   AnnotationRecord,
+  AnnotationSource,
   AnnotationStore,
   AnnotationWindow,
   NewAnnotation,
+  ReleaseSighting,
 } from "./annotations";
 export type {
   IgnoreRule,

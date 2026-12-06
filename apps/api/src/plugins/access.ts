@@ -16,6 +16,7 @@ const security: Record<Level, Record<string, string[]>[]> = {
   detail: signedIn,
   logs: signedIn,
   annotate: signedIn,
+  deploy: signedIn,
   admin: signedIn,
   cron: [{ cronSecret: [] }],
 };

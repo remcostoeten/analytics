@@ -34,6 +34,7 @@ function projectsIn(column: SQL, scope: SpeedScope) {
 }
 
 function rawStart(scope: SpeedScope) {
+  if (scope.release !== null) return scope.from;
   return new Date(Math.max(scope.from.getTime(), scope.rawFrom.getTime()));
 }
 
@@ -52,11 +53,19 @@ function where(scope: SpeedScope): SQL {
   if (scope.route !== null) conditions.push(sql`w.route = ${scope.route}`);
   if (scope.path !== null) conditions.push(sql`w.path = ${scope.path}`);
   if (scope.country !== null) conditions.push(sql`w.country = ${scope.country}`);
+  if (scope.release !== null) conditions.push(sql`w.release = ${scope.release}`);
   return sql.join(conditions, sql` AND `);
 }
 
 function rolledWhere(scope: SpeedScope): SQL | null {
-  if (scope.path !== null || scope.country !== null || scope.environment === "preview") return null;
+  if (
+    scope.path !== null ||
+    scope.country !== null ||
+    scope.release !== null ||
+    scope.environment === "preview"
+  ) {
+    return null;
+  }
   const end = Math.min(scope.to.getTime(), scope.rawFrom.getTime());
   if (scope.from.getTime() >= end) return null;
   const conditions: SQL[] = [
@@ -128,10 +137,11 @@ function percentileOf(percentile: number) {
  * day's value read from a log-spaced histogram (2% steps) stored with the rollup and merged across
  * days, routes and devices, so ranges older than the raw retention still answer within about 1%.
  * Days rolled up before the histogram existed fall back to their stored percentile averaged
- * weighted by samples. The rollup has no path, country, selector, hour or preview rows,
- * so a `path` or `country` filter, the preview environment, the hourly series, grouping by path
+ * weighted by samples. The rollup has no path, country, release, selector, hour or preview rows,
+ * so a `path`, `country` or `release` filter, the preview environment, the hourly series, grouping by path
  * and the elements read cover raw days only, and the routes read leaves out rolled-up rows
- * without a route.
+ * without a route. A `release` filter reads raw rows over the whole range and never the rollup,
+ * so it covers the raw rows still kept.
  *
  * @example
  * await drizzleSpeed(db).summary(scope, 75);

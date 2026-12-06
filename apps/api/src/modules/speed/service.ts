@@ -75,8 +75,9 @@ function isVital(name: string): name is VitalName {
  * @name readSpeedScope
  * @description The speed parameters: the date range, `device` (`mobile`, which includes tablets,
  * `desktop` or `all`, the default), `environment` (`production`, the default, `preview` or
- * `all`), `percentile` (50, 75, 90, 95 or 99, default 75) and the `filter[route]`,
- * `filter[page]` and `filter[country]` filters; other filters answer 400.
+ * `all`), `percentile` (50, 75, 90, 95 or 99, default 75), `release` and the `filter[route]`,
+ * `filter[page]` and `filter[country]` filters; other filters answer 400. A `release` reads raw
+ * samples only, since the daily rollup has no release.
  *
  * @example
  * readSpeedScope(params, ["remcostoeten.nl"], new Date());
@@ -95,6 +96,8 @@ export function readSpeedScope(
     return invalid("environment must be production, preview or all");
   const percentile = Number(params.get("percentile") ?? 75);
   if (!percentiles.has(percentile)) return invalid("percentile must be 50, 75, 90, 95 or 99");
+  const release = params.get("release");
+  if (release !== null && release.length === 0) return invalid("release must not be empty");
   const filters: { route: string | null; path: string | null; country: string | null } = {
     route: null,
     path: null,
@@ -113,6 +116,7 @@ export function readSpeedScope(
       device: device as SpeedDevice,
       environment: environment as SpeedEnvironment,
       ...filters,
+      release,
       rawFrom: rawVitalsFrom(now),
     },
     range: range.value,

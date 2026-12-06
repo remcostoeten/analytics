@@ -49,9 +49,12 @@ export const analytics = createAnalytics<Events>({
   project: "example.com",
   key: "pk_...",
   endpoint: "/_ra",
+  release: import.meta.env.VITE_RELEASE,
   plugins: [clicks(), outboundLinks(), errors()],
 });
 ```
+
+`release` ties events and errors to a deploy. With Vite, set `VITE_RELEASE` at build time, for example `VITE_RELEASE=$(git rev-parse --short HEAD)`; with another bundler, pass whatever value it inlines.
 
 Import it once from your entry file. The first import creates and starts the client; later imports get the same instance.
 

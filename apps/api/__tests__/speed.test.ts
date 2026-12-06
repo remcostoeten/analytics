@@ -108,6 +108,7 @@ async function vitals(
     hour?: string;
     path?: string;
     preview?: boolean;
+    release?: string;
   } = {},
 ) {
   const rating =
@@ -119,10 +120,10 @@ async function vitals(
           : "poor"
       : "good";
   await database.query(
-    `INSERT INTO web_vitals (id, project_id, ts, metric, value, rating, route, path, device, selector, is_preview)
-     SELECT $1 || g, $2, $3::timestamptz, $4, $5, $6, $7, $11, $8, $9, $12 FROM generate_series(1, $10) g`,
+    `INSERT INTO web_vitals (id, project_id, ts, metric, value, rating, route, path, device, selector, is_preview, release)
+     SELECT $1 || g, $2, $3::timestamptz, $4, $5, $6, $7, $11, $8, $9, $12, $13 FROM generate_series(1, $10) g`,
     [
-      `${project}-${metric}-${value}-${extra.route ?? "/"}-${extra.path ?? ""}-${extra.device ?? "mobile"}-${extra.preview ? "preview" : ""}-`,
+      `${project}-${metric}-${value}-${extra.route ?? "/"}-${extra.path ?? ""}-${extra.device ?? "mobile"}-${extra.preview ? "preview" : ""}-${extra.release ?? ""}-`,
       project,
       `${extra.day ?? "2026-09-24"}T${extra.hour ?? "10"}:00:00Z`,
       metric,
@@ -134,6 +135,7 @@ async function vitals(
       count,
       extra.path ?? extra.route ?? "/",
       extra.preview ?? false,
+      extra.release ?? null,
     ],
   );
 }
@@ -214,6 +216,23 @@ describe("GET /v2/projects/:project/speed", () => {
     expect(await samples("production")).toMatchObject({ samples: 0, value: null });
     expect(await samples("preview")).toMatchObject({ samples: 20, value: 3000 });
     expect(await samples("all")).toMatchObject({ samples: 20 });
+  });
+
+  test("release keeps one release's samples", async () => {
+    await vitals("alpha", "lcp", 1800, 20, { route: "/release", release: "v2.0.0" });
+    await vitals("alpha", "lcp", 4200, 20, { route: "/release", release: "v1.0.0" });
+    async function lcp(release: string) {
+      const speed = await body(
+        `/v2/projects/alpha/speed?${week}&device=mobile&filter[route]=/release${release}`,
+        SpeedResponse,
+      );
+      return ((speed.data as Json).metrics as Json).lcp;
+    }
+    expect(await lcp("")).toMatchObject({ samples: 40 });
+    expect(await lcp("&release=v2.0.0")).toMatchObject({ samples: 20, value: 1800 });
+    expect(await lcp("&release=v1.0.0")).toMatchObject({ samples: 20, value: 4200 });
+    expect((await call(`/v2/projects/alpha/speed?${week}&release=`)).status).toBe(400);
+    await database.query("DELETE FROM web_vitals WHERE route = '/release'");
   });
 
   test("hides values under 20 samples", async () => {
