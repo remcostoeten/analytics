@@ -42,6 +42,14 @@
 		"./vue": {
 			"types": "./src/vue/index.ts",
 			"default": "./src/vue/index.ts"
+		},
+		"./svelte": {
+			"types": "./src/svelte/index.ts",
+			"default": "./src/svelte/index.ts"
+		},
+		"./svelte/kit": {
+			"types": "./src/svelte/kit.ts",
+			"default": "./src/svelte/kit.ts"
 		}
 	},
 	"files": [
@@ -80,6 +88,14 @@
 			"./vue": {
 				"types": "./dist/vue.d.mts",
 				"default": "./dist/vue.mjs"
+			},
+			"./svelte": {
+				"types": "./dist/svelte.d.mts",
+				"default": "./dist/svelte.mjs"
+			},
+			"./svelte/kit": {
+				"types": "./dist/svelte-kit.d.mts",
+				"default": "./dist/svelte-kit.mjs"
 			}
 		}
 	},
@@ -93,12 +109,17 @@
 		"web-vitals": "6.2.2"
 	},
 	"peerDependencies": {
+		"@sveltejs/kit": ">=2",
 		"@types/react": ">=19",
 		"next": ">=15",
 		"react": ">=19",
+		"svelte": ">=5",
 		"vue": ">=3.4"
 	},
 	"peerDependenciesMeta": {
+		"@sveltejs/kit": {
+			"optional": true
+		},
 		"@types/react": {
 			"optional": true
 		},
@@ -106,6 +127,9 @@
 			"optional": true
 		},
 		"react": {
+			"optional": true
+		},
+		"svelte": {
 			"optional": true
 		},
 		"vue": {
@@ -123,6 +147,7 @@
 		"next": "16.4.0-canary.59",
 		"react": "19.3.0",
 		"react-dom": "19.3.0",
+		"svelte": "5.60.2",
 		"tsdown": "catalog:tsdown",
 		"vue": "3.5.47",
 		"vue-router": "5.6.1"

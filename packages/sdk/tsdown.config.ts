@@ -14,7 +14,7 @@ const client: UserConfig = { ...shared, banner: { js: '"use client";' } };
 
 const adapter: UserConfig = {
   ...shared,
-  deps: { ...shared.deps, neverBundle: [/^@spoar\/sdk/] },
+  deps: { ...shared.deps, neverBundle: [/^@spoar\/sdk/, /^\$app\//] },
   clean: false,
 };
 
@@ -30,4 +30,5 @@ export default defineConfig([
   { ...shared, entry: { proxy: "src/proxy/index.ts" }, clean: false },
   { ...shared, entry: { admin: "src/admin/index.ts" }, clean: false },
   { ...adapter, entry: { vue: "src/vue/index.ts" } },
+  { ...adapter, entry: { svelte: "src/svelte/index.ts", "svelte-kit": "src/svelte/kit.ts" } },
 ]);
