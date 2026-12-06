@@ -60,6 +60,9 @@ Every response carries `x-request-id`, and every error uses the envelope `{ erro
 | `CRUX_API_KEY` | For the crux job | A Google API key with the Chrome UX Report API enabled |
 | `GITHUB_TOKEN` | No | A GitHub token with public repository read access; raises the commit history rate limit on the landing page from 60 to 5000 requests an hour |
 | `INTERNAL_PROJECT_SECRET` | No | A project's secret key; the API records its own `INTERNAL` errors there |
+| `SPOAR_PRIVACY_HOSTING` | No | Where the API runs, shown on every privacy page as `Hosting: <value>`; unset or blank leaves the fact out |
+| `SPOAR_PRIVACY_DATABASE` | No | The database and its region, shown as `Database: <value>`; unset or blank leaves the fact out |
+| `SPOAR_PRIVACY_CONTACT` | No | A contact for questions about visitor data, shown as `Questions about this data: <value>`; unset or blank leaves the fact out |
 
 ## Commands
 
