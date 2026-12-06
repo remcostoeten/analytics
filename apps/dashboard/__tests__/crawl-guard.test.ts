@@ -10,10 +10,10 @@ describe("crawl guard", () => {
     expect(robots().rules).toEqual({ userAgent: "*", disallow: "/" });
   });
 
-  test("every response asks crawlers not to index, follow or archive", async () => {
+  test("every response except the public privacy pages asks crawlers not to index, follow or archive", async () => {
     expect(await config.headers?.()).toEqual([
       {
-        source: "/:path*",
+        source: "/:path((?!privacy(?:/|$)).*)",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
       },
     ]);
