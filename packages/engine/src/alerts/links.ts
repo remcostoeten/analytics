@@ -3,12 +3,13 @@ import type { IssueID, ProjectID } from "@spoar/shared/semantic";
 export type AlertLinks = {
   issue: (project: ProjectID, issue: IssueID) => string;
   speed: (project: ProjectID) => string;
+  release: (project: ProjectID, base: string, head: string) => string;
 };
 
 /**
  * @name apiLinks
- * @description The links alerts point to, on the API's issue and speed routes until the v2
- * dashboard exists.
+ * @description The links alerts point to, on the API's issue, speed and release compare routes
+ * until the v2 dashboard exists.
  * The one place alert links are built.
  *
  * @example
@@ -22,5 +23,7 @@ export function apiLinks(base: string): AlertLinks {
     issue: (project, issue) =>
       `${root}/v2/projects/${encodeURIComponent(project)}/issues/${encodeURIComponent(issue)}`,
     speed: (project) => `${root}/v2/projects/${encodeURIComponent(project)}/speed`,
+    release: (project, base, head) =>
+      `${root}/v2/projects/${encodeURIComponent(project)}/releases/compare?${new URLSearchParams({ base, head })}`,
   };
 }

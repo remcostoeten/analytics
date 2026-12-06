@@ -26,6 +26,7 @@ const knownEvents = {
   "issue.new": true,
   "issue.regression": true,
   "speed.drop": true,
+  "release.regression": true,
 } satisfies { [Name in AlertEventName]: true };
 // "sha256=" followed by 64 lowercase hex digits, the HMAC-SHA256 of "<timestamp>.<body>".
 const signaturePattern = /^sha256=([0-9a-f]{64})$/;
@@ -55,6 +56,14 @@ function readEvent(value: Json): AlertEvent | null {
   if (typeof value.project !== "string") return null;
   if (value.name === "speed.drop") {
     if (!isRecord(value.speed) || typeof value.speed.score !== "number") return null;
+  } else if (value.name === "release.regression") {
+    if (
+      !isRecord(value.release) ||
+      typeof value.release.name !== "string" ||
+      !Array.isArray(value.release.reasons)
+    ) {
+      return null;
+    }
   } else if (
     !isRecord(value.issue) ||
     typeof value.issue.id !== "string" ||

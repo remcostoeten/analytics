@@ -190,6 +190,7 @@ export function createApp(options: AppOptions) {
           clock: options.clock,
           logs: widget?.logs ?? null,
           annotations: options.annotations,
+          releases: options.reads.releases ?? null,
         },
         options.docsBase,
       ),

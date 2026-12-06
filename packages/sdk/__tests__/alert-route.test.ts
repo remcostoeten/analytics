@@ -43,10 +43,27 @@ const speedDrop: AlertEvent = {
   },
 };
 
+const releaseRegression: AlertEvent = {
+  name: "release.regression",
+  project: "remcostoeten.nl",
+  release: {
+    name: "1.4.2",
+    previous: "1.4.1",
+    firstSeen: "2026-09-28T09:00:00.000Z",
+    reasons: [{ reason: "issues", before: 0, after: 4 }],
+    url: "https://api.analytics.remcostoeten.nl/v2/projects/remcostoeten.nl/releases/compare?base=1.4.1&head=1.4.2",
+  },
+};
+
 const body: WebhookBody = {
   v: 1,
   sentAt: "2026-09-29T10:00:00.000Z",
-  events: [issueEvent("issue.new", "iss_42"), issueEvent("issue.regression", "iss_17"), speedDrop],
+  events: [
+    issueEvent("issue.new", "iss_42"),
+    issueEvent("issue.regression", "iss_17"),
+    speedDrop,
+    releaseRegression,
+  ],
 };
 
 async function signBody(text: string, key: string, timestamp: number) {
@@ -147,12 +164,20 @@ describe("alertRoute", () => {
         "speed.drop": (event) => {
           seen.push(`slower ${event.speed.previous} to ${event.speed.score}`);
         },
+        "release.regression": (event) => {
+          seen.push(`worse ${event.release.previous} to ${event.release.name}`);
+        },
       },
     });
     const response = await route(await signed());
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
-    expect(seen).toEqual(["new iss_42", "regression iss_17", "slower 90 to 78"]);
+    expect(seen).toEqual([
+      "new iss_42",
+      "regression iss_17",
+      "slower 90 to 78",
+      "worse 1.4.1 to 1.4.2",
+    ]);
   });
 
   test("acknowledges an event without a handler", async () => {

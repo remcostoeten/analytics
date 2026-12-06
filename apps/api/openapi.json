@@ -33226,7 +33226,7 @@
     "/v2/admin/jobs/rollup": {
       "post": {
         "summary": "Roll up speed",
-        "description": "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) for the next alerts run to send. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
+        "description": "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) and release regressions (a release first seen in the last 7 days, live for 24 hours or past 500 pageviews, against the release before it) for the next alerts run to send. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
         "tags": [
           "Jobs"
         ],
@@ -34416,9 +34416,10 @@
                                   "enum": [
                                     "issue.new",
                                     "issue.regression",
-                                    "speed.drop"
+                                    "speed.drop",
+                                    "release.regression"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                                 }
                               },
                               "enabled": {
@@ -34510,9 +34511,10 @@
                                   "enum": [
                                     "issue.new",
                                     "issue.regression",
-                                    "speed.drop"
+                                    "speed.drop",
+                                    "release.regression"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                                 }
                               },
                               "enabled": {
@@ -34599,9 +34601,10 @@
                                   "enum": [
                                     "issue.new",
                                     "issue.regression",
-                                    "speed.drop"
+                                    "speed.drop",
+                                    "release.regression"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                                 }
                               },
                               "enabled": {
@@ -34800,9 +34803,10 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop"
+                                  "speed.drop",
+                                  "release.regression"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                               }
                             },
                             "enabled": {
@@ -34851,9 +34855,10 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop"
+                                  "speed.drop",
+                                  "release.regression"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                               }
                             },
                             "enabled": {
@@ -34897,9 +34902,10 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop"
+                                  "speed.drop",
+                                  "release.regression"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                               }
                             },
                             "enabled": {
@@ -34962,9 +34968,10 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop"
+                                  "speed.drop",
+                                  "release.regression"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                               }
                             },
                             "enabled": {
@@ -35013,9 +35020,10 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop"
+                                  "speed.drop",
+                                  "release.regression"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                               }
                             },
                             "enabled": {
@@ -35059,9 +35067,10 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop"
+                                  "speed.drop",
+                                  "release.regression"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                               }
                             },
                             "enabled": {
@@ -35124,9 +35133,10 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop"
+                                  "speed.drop",
+                                  "release.regression"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                               }
                             },
                             "enabled": {
@@ -35175,9 +35185,10 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop"
+                                  "speed.drop",
+                                  "release.regression"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                               }
                             },
                             "enabled": {
@@ -35221,9 +35232,10 @@
                                 "enum": [
                                   "issue.new",
                                   "issue.regression",
-                                  "speed.drop"
+                                  "speed.drop",
+                                  "release.regression"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                               }
                             },
                             "enabled": {
@@ -35461,9 +35473,10 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop"
+                            "speed.drop",
+                            "release.regression"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                         }
                       },
                       "enabled": {
@@ -35512,9 +35525,10 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop"
+                            "speed.drop",
+                            "release.regression"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                         }
                       },
                       "enabled": {
@@ -35558,9 +35572,10 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop"
+                            "speed.drop",
+                            "release.regression"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                         }
                       },
                       "enabled": {
@@ -35610,9 +35625,10 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop"
+                            "speed.drop",
+                            "release.regression"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                         }
                       },
                       "enabled": {
@@ -35661,9 +35677,10 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop"
+                            "speed.drop",
+                            "release.regression"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                         }
                       },
                       "enabled": {
@@ -35707,9 +35724,10 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop"
+                            "speed.drop",
+                            "release.regression"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                         }
                       },
                       "enabled": {
@@ -35759,9 +35777,10 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop"
+                            "speed.drop",
+                            "release.regression"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                         }
                       },
                       "enabled": {
@@ -35810,9 +35829,10 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop"
+                            "speed.drop",
+                            "release.regression"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                         }
                       },
                       "enabled": {
@@ -35856,9 +35876,10 @@
                           "enum": [
                             "issue.new",
                             "issue.regression",
-                            "speed.drop"
+                            "speed.drop",
+                            "release.regression"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                         }
                       },
                       "enabled": {
@@ -36531,12 +36552,13 @@
                             "enum": [
                               "issue.new",
                               "issue.regression",
-                              "speed.drop"
+                              "speed.drop",
+                              "release.regression"
                             ],
-                            "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before."
+                            "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
                           },
                           "subject": {
-                            "description": "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, or `<project>@<day>` for a speed drop.",
+                            "description": "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, `<project>@<day>` for a speed drop, or `<project>@<release>` for a release regression.",
                             "type": "string"
                           },
                           "status": {
@@ -36746,6 +36768,85 @@
                                       "url": {
                                         "format": "uri",
                                         "description": "The project's speed route.",
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "project",
+                                  "release"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "const": "release.regression",
+                                    "type": "string"
+                                  },
+                                  "project": {
+                                    "type": "string"
+                                  },
+                                  "release": {
+                                    "type": "object",
+                                    "required": [
+                                      "name",
+                                      "previous",
+                                      "firstSeen",
+                                      "reasons",
+                                      "url"
+                                    ],
+                                    "properties": {
+                                      "name": {
+                                        "description": "The release that regressed.",
+                                        "type": "string"
+                                      },
+                                      "previous": {
+                                        "description": "The release it is compared with: the one first seen just before it.",
+                                        "type": "string"
+                                      },
+                                      "firstSeen": {
+                                        "format": "date-time",
+                                        "description": "ISO 8601 timestamp in UTC.",
+                                        "type": "string"
+                                      },
+                                      "reasons": {
+                                        "minItems": 1,
+                                        "description": "Every check that fired, in the order score, errors, issues.",
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "required": [
+                                            "reason",
+                                            "before",
+                                            "after"
+                                          ],
+                                          "properties": {
+                                            "reason": {
+                                              "type": "string",
+                                              "enum": [
+                                                "score",
+                                                "errors",
+                                                "issues"
+                                              ],
+                                              "description": "`score` when the Real Experience Score fell, `errors` when the error rate grew, `issues` when new issues appeared."
+                                            },
+                                            "before": {
+                                              "description": "The previous release's value: its score, its errors per 1,000 pageviews or its new issues.",
+                                              "type": "number"
+                                            },
+                                            "after": {
+                                              "description": "The same value for this release.",
+                                              "type": "number"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "url": {
+                                        "format": "uri",
+                                        "description": "The comparison of the two releases.",
                                         "type": "string"
                                       }
                                     }
