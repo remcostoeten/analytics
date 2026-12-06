@@ -32,6 +32,7 @@ import type {
   LogStore,
   TokenRecord,
   TokenStore,
+  PrivacyStore,
   WidgetStore,
 } from "../ports";
 import { queryRunner } from "../query/runner";
@@ -48,6 +49,7 @@ import { drizzleFeed } from "./drizzle-feed";
 import { drizzleIssues } from "./drizzle-issues";
 import { drizzleLogs } from "./drizzle-logs";
 import { drizzleOps } from "./drizzle-ops";
+import { drizzlePrivacy } from "./drizzle-privacy";
 import { drizzleReleases } from "./drizzle-releases";
 import { drizzleSpeed } from "./drizzle-speed";
 import { drizzleQueryLog, drizzleSavedQueries, readQuerySecret } from "./drizzle-queries";
@@ -67,6 +69,7 @@ const projectColumns = {
   debugConsole: projects.debugConsole,
   replayEnabled: projects.replayEnabled,
   llmEnabled: projects.llmEnabled,
+  privacyPage: projects.privacyPage,
   allowedOrigins: projects.allowedOrigins,
   retentionDays: projects.retentionDays,
   retentionEnabled: projects.retentionEnabled,
@@ -482,6 +485,7 @@ export type Access = {
   alerts: AlertStore;
   logs: LogStore;
   widget: WidgetStore;
+  privacy: PrivacyStore;
 };
 
 /**
@@ -516,5 +520,6 @@ export function accessOn(db: Database, transact: Transact, now?: () => Date): Ac
     alerts: drizzleAlerts(db),
     logs: drizzleLogs(db, { pollMs: 5000 }),
     widget: drizzleWidget(db),
+    privacy: drizzlePrivacy(db),
   };
 }

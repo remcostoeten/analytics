@@ -1548,6 +1548,7 @@
                           "debugConsole": false,
                           "replayEnabled": false,
                           "llmEnabled": false,
+                          "privacyPage": false,
                           "allowedOrigins": [
                             "https://portal.example.nl"
                           ],
@@ -1595,6 +1596,7 @@
                               "debugConsole",
                               "replayEnabled",
                               "llmEnabled",
+                              "privacyPage",
                               "allowedOrigins",
                               "retentionDays",
                               "retentionEnabled",
@@ -1653,6 +1655,10 @@
                               },
                               "llmEnabled": {
                                 "description": "Turns on LLM observability for this project. LLM telemetry is refused while it is off. Off by default.",
+                                "type": "boolean"
+                              },
+                              "privacyPage": {
+                                "description": "Publishes the privacy page at `GET /v2/projects/{project}/privacy`, also for a private project, since it shows no analytics data. While it is off that route answers 404. Off by default.",
                                 "type": "boolean"
                               },
                               "allowedOrigins": {
@@ -2137,6 +2143,7 @@
                         "debugConsole": false,
                         "replayEnabled": false,
                         "llmEnabled": false,
+                        "privacyPage": false,
                         "allowedOrigins": [
                           "https://docs.remcostoeten.nl"
                         ],
@@ -2181,6 +2188,7 @@
                             "debugConsole",
                             "replayEnabled",
                             "llmEnabled",
+                            "privacyPage",
                             "allowedOrigins",
                             "retentionDays",
                             "retentionEnabled",
@@ -2244,6 +2252,10 @@
                             },
                             "llmEnabled": {
                               "description": "Turns on LLM observability for this project. LLM telemetry is refused while it is off. Off by default.",
+                              "type": "boolean"
+                            },
+                            "privacyPage": {
+                              "description": "Publishes the privacy page at `GET /v2/projects/{project}/privacy`, also for a private project, since it shows no analytics data. While it is off that route answers 404. Off by default.",
                               "type": "boolean"
                             },
                             "allowedOrigins": {
@@ -2501,6 +2513,7 @@
                             "debugConsole",
                             "replayEnabled",
                             "llmEnabled",
+                            "privacyPage",
                             "allowedOrigins",
                             "retentionDays",
                             "retentionEnabled",
@@ -2559,6 +2572,10 @@
                             },
                             "llmEnabled": {
                               "description": "Turns on LLM observability for this project. LLM telemetry is refused while it is off. Off by default.",
+                              "type": "boolean"
+                            },
+                            "privacyPage": {
+                              "description": "Publishes the privacy page at `GET /v2/projects/{project}/privacy`, also for a private project, since it shows no analytics data. While it is off that route answers 404. Off by default.",
                               "type": "boolean"
                             },
                             "allowedOrigins": {
@@ -2783,7 +2800,7 @@
       },
       "patch": {
         "summary": "Change project settings",
-        "description": "Name, visibility, `publicVisitorData`, `sqlEnabled`, `widgetReports`, `debugConsole`, `replayEnabled`, `llmEnabled`, allowed origins and retention.",
+        "description": "Name, visibility, `publicVisitorData`, `sqlEnabled`, `widgetReports`, `debugConsole`, `replayEnabled`, `llmEnabled`, `privacyPage`, allowed origins and retention.",
         "tags": [
           "Projects"
         ],
@@ -2861,6 +2878,10 @@
                     "description": "Turns on LLM observability for this project. LLM telemetry is refused while it is off. Off by default.",
                     "type": "boolean"
                   },
+                  "privacyPage": {
+                    "description": "Publishes the privacy page at `GET /v2/projects/{project}/privacy`, also for a private project, since it shows no analytics data. While it is off that route answers 404. Off by default.",
+                    "type": "boolean"
+                  },
                   "allowedOrigins": {
                     "description": "Origins that may send events with the public key, matched exactly, such as `https://remcostoeten.nl`. An empty list allows every origin.",
                     "type": "array",
@@ -2932,6 +2953,10 @@
                     "description": "Turns on LLM observability for this project. LLM telemetry is refused while it is off. Off by default.",
                     "type": "boolean"
                   },
+                  "privacyPage": {
+                    "description": "Publishes the privacy page at `GET /v2/projects/{project}/privacy`, also for a private project, since it shows no analytics data. While it is off that route answers 404. Off by default.",
+                    "type": "boolean"
+                  },
                   "allowedOrigins": {
                     "description": "Origins that may send events with the public key, matched exactly, such as `https://remcostoeten.nl`. An empty list allows every origin.",
                     "type": "array",
@@ -3001,6 +3026,10 @@
                   },
                   "llmEnabled": {
                     "description": "Turns on LLM observability for this project. LLM telemetry is refused while it is off. Off by default.",
+                    "type": "boolean"
+                  },
+                  "privacyPage": {
+                    "description": "Publishes the privacy page at `GET /v2/projects/{project}/privacy`, also for a private project, since it shows no analytics data. While it is off that route answers 404. Off by default.",
                     "type": "boolean"
                   },
                   "allowedOrigins": {
@@ -3118,6 +3147,10 @@
                             },
                             "llmEnabled": {
                               "description": "Turns on LLM observability for this project. LLM telemetry is refused while it is off. Off by default.",
+                              "type": "boolean"
+                            },
+                            "privacyPage": {
+                              "description": "Publishes the privacy page at `GET /v2/projects/{project}/privacy`, also for a private project, since it shows no analytics data. While it is off that route answers 404. Off by default.",
                               "type": "boolean"
                             },
                             "allowedOrigins": {
@@ -4209,6 +4242,256 @@
           }
         },
         "operationId": "postV2ProjectsByProjectKeysCheck"
+      }
+    },
+    "/v2/projects/{project}/privacy": {
+      "get": {
+        "summary": "Read the privacy page",
+        "description": "Facts about how the project handles visitor data, from its settings, the built-in events of the last 30 days, the API's `SPOAR_PRIVACY_*` variables and rules that hold for every install. Public while the project's `privacyPage` switch is on, also for a private project; 404 while it is off. Cached for an hour.",
+        "tags": [
+          "Projects"
+        ],
+        "security": [
+          {},
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "md"
+              ],
+              "description": "`json` (the default) or `md` for the same facts as Markdown."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "description": "Facts about how this project handles visitor data, taken from its settings, the last 30 days of events, the API's environment and rules that hold for every install. Facts the API cannot know are left out.",
+                      "examples": [
+                        {
+                          "project": {
+                            "name": "Docs",
+                            "domain": "docs.remcostoeten.nl"
+                          },
+                          "generatedAt": "2026-12-06T12:00:00.000Z",
+                          "facts": [
+                            {
+                              "id": "ip-address",
+                              "group": "collected",
+                              "statement": "Your IP address is used to look up an approximate location and to make a hash with a salt that changes every day. The address itself is never stored, and the hash cannot link visits across days.",
+                              "source": "always"
+                            },
+                            {
+                              "id": "speed-insights",
+                              "group": "collected",
+                              "statement": "Page load and interaction timings are recorded to measure the site's speed.",
+                              "source": "observed"
+                            },
+                            {
+                              "id": "no-cookies",
+                              "group": "not-collected",
+                              "statement": "No cookies are set to recognise you.",
+                              "source": "always"
+                            },
+                            {
+                              "id": "retention",
+                              "group": "storage",
+                              "statement": "Data is deleted after 90 days.",
+                              "source": "setting"
+                            },
+                            {
+                              "id": "hosting",
+                              "group": "runs",
+                              "statement": "Hosting: Cloudflare Workers, worldwide",
+                              "source": "deployment"
+                            }
+                          ]
+                        }
+                      ],
+                      "type": "object",
+                      "required": [
+                        "project",
+                        "generatedAt",
+                        "facts"
+                      ],
+                      "properties": {
+                        "project": {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "domain"
+                          ],
+                          "properties": {
+                            "name": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "domain": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "generatedAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        },
+                        "facts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "group",
+                              "statement",
+                              "source"
+                            ],
+                            "properties": {
+                              "id": {
+                                "minLength": 1,
+                                "description": "A stable id for the fact, such as `retention`.",
+                                "type": "string"
+                              },
+                              "group": {
+                                "type": "string",
+                                "enum": [
+                                  "collected",
+                                  "not-collected",
+                                  "storage",
+                                  "runs",
+                                  "choices"
+                                ],
+                                "description": "The section the fact belongs to: Collected, Not collected, Storage and retention, Where it runs, or Your choices."
+                              },
+                              "statement": {
+                                "minLength": 1,
+                                "description": "One plain English sentence or two.",
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "setting",
+                                  "observed",
+                                  "deployment",
+                                  "always"
+                                ],
+                                "description": "Where the fact comes from: a project `setting`, events `observed` in the last 30 days, the API's `deployment` environment, or a rule that holds `always` for every install."
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "description": "The same facts as Markdown, with `format=md`.",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectPrivacy"
       }
     },
     "/v2/tokens": {

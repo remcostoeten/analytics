@@ -8,6 +8,7 @@ import type {
   LiveSessions,
   LogList,
   Overview,
+  PrivacyPage,
   ProjectBreakdownResponse,
   PropKeysResponse,
   QueryParams,
@@ -61,6 +62,7 @@ export type ProjectOnlyReads = {
   propKeys: (options?: PropKeysOptions) => ClientResult<PropKeysResponse>;
   eventCatalog: (options?: EventCatalogOptions) => ClientResult<EventCatalog>;
   query: (sql: string, params?: QueryParams) => ClientResult<QueryResult>;
+  privacy: () => ClientResult<PrivacyPage>;
 };
 
 export type AllOnlyReads = {
@@ -75,7 +77,7 @@ export type AllOnlyReads = {
  * @description The terminals that exist only under `/v2/projects/:project`: the live visitor and
  * session rows, `liveVisitors` as an async iterable that reads `realtime/visitors` every
  * `everyMs` (5 seconds by default) until the signal aborts or a call fails, the dev widget's
- * `overview` and `logs` (the last 100 engine decisions, filtered by level, kind or message text), the `annotations` that overlap the scope's range, the `eventNames` and `propKeys` of the last 30 days for autocomplete, the `eventCatalog` of event names and prop types over the scope's `period` (with `builtin` for the SDK's own events), and SQL over the project's views.
+ * `overview` and `logs` (the last 100 engine decisions, filtered by level, kind or message text), the `annotations` that overlap the scope's range, the `eventNames` and `propKeys` of the last 30 days for autocomplete, the `eventCatalog` of event names and prop types over the scope's `period` (with `builtin` for the SDK's own events), SQL over the project's views, and the public `privacy` page facts, which answer `NOT_FOUND` while the project's `privacyPage` switch is off.
  *
  * @example
  * const reads = projectOnlyReads(send, { project: "skriuw", period: "7d", filter: {} });
@@ -151,6 +153,7 @@ export function projectOnlyReads(send: Send, state: ScopeState): ProjectOnlyRead
         path: `${base}/query`,
         body: toBody(params ? { sql, params } : { sql }),
       }),
+    privacy: () => send.json<PrivacyPage>({ method: "GET", path: `${base}/privacy` }),
   };
 }
 

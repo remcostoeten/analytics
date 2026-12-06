@@ -20,6 +20,8 @@ import { issuesModule } from "./modules/issues/route";
 import { jobsModule } from "./modules/jobs/route";
 import { releasesModule } from "./modules/releases/route";
 import { landingModule } from "./modules/landing/route";
+import { privacyModule } from "./modules/privacy/route";
+import type { PrivacyOptions } from "./modules/privacy/service";
 import { projectsModule } from "./modules/projects/route";
 import { queryModule } from "./modules/query/route";
 import type { QueryOptions } from "./modules/query/service";
@@ -68,6 +70,7 @@ export type AppOptions = {
   ping?: Nullable<() => Promise<unknown>>;
   commit?: Nullable<string>;
   widget?: Nullable<WidgetDeps>;
+  privacy?: Nullable<PrivacyOptions>;
   live?: LiveOptions;
   adapter?: ElysiaAdapter;
   liveSocket?: boolean;
@@ -86,7 +89,7 @@ async function signedInAdmin(headers: Headers, access: AccessDeps) {
  * @description Builds the v2 API under `/v2`, with the landing page at `/` and `/v2`: request ids, CORS, the error envelope, OpenAPI docs,
  * health, ingest, sign-in, projects, the retired setup page's redirect, tokens, the reads, annotations, the releases (the deploy hook, and the release reads when `reads.releases` is set), the SQL console, the MCP server at `/v2/mcp`, with
  * `alerts` the alert routes, and with `widget` the dev widget's bootstrap, active visitors and
- * sessions, overview, log and the `live` WebSocket. The engine is created per request so its
+ * sessions, overview, log and the `live` WebSocket, and with `privacy` the public privacy page. The engine is created per request so its
  * log lines carry the request id. Events sent with a signed-in admin's session cookie are
  * internal.
  * With `internalSecret`, the API's own `INTERNAL` errors go to the project with that secret key.
@@ -147,6 +150,11 @@ export function createApp(options: AppOptions) {
       }),
     )
     .use(projectsModule(options.access, options.docsBase, widget?.logs ?? null))
+    .use(
+      options.privacy
+        ? privacyModule(options.access, options.privacy, options.docsBase)
+        : new Elysia({ name: "privacy-off" }),
+    )
     .use(setupModule(options.dashboardOrigin, options.docsBase))
     .use(tokensModule(options.access, options.docsBase))
     .use(

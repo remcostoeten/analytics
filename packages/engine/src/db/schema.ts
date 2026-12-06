@@ -193,6 +193,7 @@ export const projects = pgTable("projects", {
   debugConsole: boolean("debug_console").notNull().default(false),
   replayEnabled: boolean("replay_enabled").notNull().default(false),
   llmEnabled: boolean("llm_enabled").notNull().default(false),
+  privacyPage: boolean("privacy_page").notNull().default(false),
   publicKeyUsedAt: timestamp("public_key_used_at", { withTimezone: true }),
   publicKeyUsedOrigin: text("public_key_used_origin"),
   secretKeyUsedAt: timestamp("secret_key_used_at", { withTimezone: true }),

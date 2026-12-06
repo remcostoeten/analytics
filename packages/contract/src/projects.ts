@@ -67,6 +67,10 @@ const LlmEnabled = Type.Boolean({
   description:
     "Turns on LLM observability for this project. LLM telemetry is refused while it is off. Off by default.",
 });
+const PrivacyPage = Type.Boolean({
+  description:
+    "Publishes the privacy page at `GET /v2/projects/{project}/privacy`, also for a private project, since it shows no analytics data. While it is off that route answers 404. Off by default.",
+});
 const PublicKey = Type.String({
   minLength: 1,
   description:
@@ -120,6 +124,7 @@ export const Project = Type.Object(
     debugConsole: DebugConsole,
     replayEnabled: ReplayEnabled,
     llmEnabled: LlmEnabled,
+    privacyPage: PrivacyPage,
     allowedOrigins: AllowedOrigins,
     retentionDays: RetentionDays,
     retentionEnabled: RetentionEnabled,
@@ -206,6 +211,7 @@ export const UpdateProject = Type.Object(
     debugConsole: Type.Optional(DebugConsole),
     replayEnabled: Type.Optional(ReplayEnabled),
     llmEnabled: Type.Optional(LlmEnabled),
+    privacyPage: Type.Optional(PrivacyPage),
     allowedOrigins: Type.Optional(AllowedOrigins),
     retentionDays: Type.Optional(RetentionDays),
     retentionEnabled: Type.Optional(RetentionEnabled),
@@ -232,6 +238,7 @@ export const UpdatedProject = Type.Object(
           "debugConsole",
           "replayEnabled",
           "llmEnabled",
+          "privacyPage",
           "allowedOrigins",
           "retentionDays",
           "retentionEnabled",

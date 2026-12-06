@@ -79,6 +79,11 @@ async function openapiDocument(): Promise<string> {
       limiter: adapters.limiter,
       reportsPerMinute: 1,
     },
+    privacy: {
+      store: stores.privacy,
+      deployment: { hosting: null, database: null, contact: null },
+      clock: () => clock.now(),
+    },
     alerts: {
       plugin: alerts({
         channels: [mail({ transport: smtp(undefined), from: "a@b.co" }), webhook(), discord()],

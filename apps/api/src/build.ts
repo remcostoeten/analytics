@@ -25,6 +25,7 @@ import { throttledTokens } from "./access/throttled-tokens";
 import { createApp } from "./app";
 import { accessCacheSeconds, betterAuthSessions, createAuth } from "./auth/better-auth";
 import { githubDirectory } from "./modules/members/github";
+import { privacyDeployment } from "./modules/privacy/service";
 import type { ElysiaAdapter } from "elysia";
 
 import type { GeoSource } from "./geo";
@@ -190,6 +191,11 @@ export function buildApi(host: Host) {
       keys: ingestProjects,
       limiter: adapters.limiter,
       reportsPerMinute: Number(process.env.CLIENT_REPORT_LIMIT ?? 60),
+    },
+    privacy: {
+      store: stores.privacy,
+      deployment: privacyDeployment(process.env),
+      clock: () => clock.now(),
     },
     github: githubDirectory({ send: fetch, token: process.env.GITHUB_TOKEN || null }),
     history: {
