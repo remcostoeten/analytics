@@ -73,7 +73,8 @@ describe("PrivacyDocument", () => {
     const html = renderToStaticMarkup(<PrivacyDocument page={fixture} markdown={markdown} />);
 
     expect(html).toContain("Privacy at docs.remcostoeten.nl");
-    for (const fact of fixture.facts) expect(html).toContain(fact.statement.replace("'", "&#x27;"));
+    for (const fact of fixture.facts)
+      expect(html).toContain(fact.statement.replaceAll("'", "&#x27;"));
     expect(html.indexOf("Not collected")).toBeLessThan(html.indexOf("Storage and retention"));
     expect(html).toContain("Copy as Markdown");
     expect(html).toContain("This is not a privacy policy.");
