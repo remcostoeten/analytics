@@ -1,9 +1,9 @@
 ---
 title: Vue
-description: Vue 3 with Vite and Vue Router, using the core client and plugins.
+description: Vue 3 with Vite and Vue Router, using the @spoar/sdk/vue plugin.
 ---
 
-There is no Vue adapter. The core client is created once in a module, and the default `pageviews` plugin follows Vue Router, which navigates with `pushState`, or with hash URLs in `createWebHashHistory`.
+`@spoar/sdk/vue` is a Vue plugin: it creates the client, provides it to components, reports component errors, and can follow Vue Router with route templates. It needs Vue 3.4 or later.
 
 ## Install
 
@@ -23,7 +23,7 @@ VITE_SPOAR_CONFIG='{"project":"example.com","key":"pk_...","endpoint":"/_ra"}'
 
 Only the public key (`pk_...`) goes in browser code. Use `/_ra` when a server on the same origin runs `createProxy`, or `https://api.example.com/v2/events` for a static site. The secret key belongs on a server; see [Server](/docs/frameworks/server).
 
-## Create the client
+## Set up the plugin
 
 `src/events.ts`:
 
@@ -36,61 +36,52 @@ export type Events = {
 };
 ```
 
-`src/analytics.ts`:
-
-```ts
-import { createAnalytics } from "@spoar/sdk";
-import { errors, speedInsights } from "@spoar/sdk/plugins";
-import type { Events } from "./events";
-
-export const analytics = createAnalytics<Events>({
-  release: import.meta.env.VITE_RELEASE,
-  plugins: [speedInsights(), errors()],
-});
-```
-
-`release` ties events and errors to a deploy. Set `VITE_RELEASE` at build time, for example `VITE_RELEASE=$(git rev-parse --short HEAD)`.
-
 `src/main.ts`:
 
 ```ts
 import { createApp } from "vue";
+import { errors, speedInsights } from "@spoar/sdk/plugins";
+import { createSpoar, trackRouter } from "@spoar/sdk/vue";
 import App from "./App.vue";
-import { analytics } from "./analytics";
 import { router } from "./router";
 
-const app = createApp(App);
-app.config.errorHandler = (error) => analytics.captureError(error);
-app.use(router).mount("#app");
+createApp(App)
+  .use(
+    createSpoar({
+      pageviews: false,
+      release: import.meta.env.VITE_RELEASE,
+      plugins: [speedInsights(), errors()],
+    }),
+  )
+  .use(trackRouter(router))
+  .use(router)
+  .mount("#app");
 ```
 
-The client starts itself only where `window` exists, so with server rendering the same module is safe to import on the server and starts in the browser.
+`createSpoar` takes the same options as [`createAnalytics`](/docs/sdk/client) and creates the client when the app installs it. `release` ties events and errors to a deploy; set `VITE_RELEASE` at build time, for example `VITE_RELEASE=$(git rev-parse --short HEAD)`. The client starts itself only where `window` exists, so with server rendering the plugin is safe to install on the server and starts in the browser.
+
+The plugin also sets `app.config.errorHandler`. A handler you set before `app.use` still runs first; without one, the error is logged with `console.error` as Vue does by default. Each error is then recorded with `captureError`, tagged with the component name and Vue's error info.
 
 ## Pageviews and route templates
 
-With the default plugin, every navigation sends a pageview with its path. To add the route template, turn the plugin off and report each navigation from the router:
+`trackRouter(router)` sends a pageview after every successful navigation, with the matched route's pattern as the route template. Install it after `createSpoar` and before the router, so the first navigation is counted. Patterns are written the way `computeRoute` writes them:
 
-```ts
-import { createRouter, createWebHistory } from "vue-router";
-import { analytics } from "./analytics";
-import { routes } from "./routes";
+| Vue Router path | Route template |
+| --- | --- |
+| `/blog/:slug` | `/blog/[slug]` |
+| `/users/:id(\\d+)` | `/users/[id]` |
+| `/:path(.*)*` | `/[...path]` |
 
-export const router = createRouter({ history: createWebHistory(), routes });
-
-router.afterEach((to, from, failure) => {
-  if (failure) return;
-  analytics.route(to.matched.at(-1)?.path ?? null);
-  analytics.page();
-});
-```
-
-Create the client with `pageviews: false` for this. The route is Vue Router's own pattern, such as `/blog/:slug`; reports group by whatever string you pass.
+Create the client with `pageviews: false` when you use `trackRouter`. Once a route is set, the default `pageviews` plugin stops sending, but it still sends the first pageview, which would be counted twice. Without `trackRouter`, leave `pageviews` on: the default plugin follows Vue Router, which navigates with `pushState`, or with hash URLs in `createWebHashHistory`, and each pageview carries the path only.
 
 ## Custom events
 
 ```vue
 <script setup lang="ts">
-import { analytics } from "@/analytics";
+import { useAnalytics } from "@spoar/sdk/vue";
+import type { Events } from "@/events";
+
+const analytics = useAnalytics<Events>();
 </script>
 
 <template>
@@ -98,11 +89,27 @@ import { analytics } from "@/analytics";
 </template>
 ```
 
-`track` is typed by `Events`, so a wrong prop is a type error with `vue-tsc`. The `clicks()` plugin sends `click` events from `data-spoar-click` attributes without code; see [Plugins](/docs/plugins).
+`useAnalytics` is typed by `Events`, so a wrong prop is a type error with `vue-tsc`. Outside the plugin, or outside `setup`, it returns a client that does nothing. There is no `v-track` directive; the `clicks()` plugin sends `click` events from `data-spoar-click` attributes without code, see [Plugins](/docs/plugins).
+
+## Without the adapter
+
+The core client works in Vue without `@spoar/sdk/vue`. Create it once in a module and import it where you track:
+
+```ts
+import { createAnalytics } from "@spoar/sdk";
+import { errors } from "@spoar/sdk/plugins";
+import type { Events } from "./events";
+
+export const analytics = createAnalytics<Events>({ plugins: [errors()] });
+```
+
+Report component errors with `app.config.errorHandler = (error) => analytics.captureError(error)`, and route templates from `router.afterEach` with `analytics.route(...)` followed by `analytics.page()`.
 
 ## Consent and identity
 
 ```ts
+const analytics = useAnalytics<Events>();
+
 analytics.consent.grant();
 analytics.identify("user_123", { plan: "pro" });
 analytics.reset();

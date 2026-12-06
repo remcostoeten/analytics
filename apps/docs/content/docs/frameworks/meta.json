@@ -7,6 +7,8 @@
     "vanilla",
     "vue",
     "svelte",
+    "solid",
+    "effect",
     "astro",
     "server"
   ],

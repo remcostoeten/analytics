@@ -38,6 +38,38 @@
 		"./admin": {
 			"types": "./src/admin/index.ts",
 			"default": "./src/admin/index.ts"
+		},
+		"./vue": {
+			"types": "./src/vue/index.ts",
+			"default": "./src/vue/index.ts"
+		},
+		"./svelte": {
+			"types": "./src/svelte/index.ts",
+			"default": "./src/svelte/index.ts"
+		},
+		"./svelte/kit": {
+			"types": "./src/svelte/kit.ts",
+			"default": "./src/svelte/kit.ts"
+		},
+		"./solid": {
+			"types": "./src/solid/index.ts",
+			"default": "./src/solid/index.ts"
+		},
+		"./solid/router": {
+			"types": "./src/solid/router.ts",
+			"default": "./src/solid/router.ts"
+		},
+		"./effect": {
+			"types": "./src/effect/index.ts",
+			"default": "./src/effect/index.ts"
+		},
+		"./effect/server": {
+			"types": "./src/effect/server.ts",
+			"default": "./src/effect/server.ts"
+		},
+		"./effect/platform": {
+			"types": "./src/effect/platform.ts",
+			"default": "./src/effect/platform.ts"
 		}
 	},
 	"files": [
@@ -72,6 +104,38 @@
 			"./admin": {
 				"types": "./dist/admin.d.mts",
 				"default": "./dist/admin.mjs"
+			},
+			"./vue": {
+				"types": "./dist/vue.d.mts",
+				"default": "./dist/vue.mjs"
+			},
+			"./svelte": {
+				"types": "./dist/svelte.d.mts",
+				"default": "./dist/svelte.mjs"
+			},
+			"./svelte/kit": {
+				"types": "./dist/svelte-kit.d.mts",
+				"default": "./dist/svelte-kit.mjs"
+			},
+			"./solid": {
+				"types": "./dist/solid.d.mts",
+				"default": "./dist/solid.mjs"
+			},
+			"./solid/router": {
+				"types": "./dist/solid-router.d.mts",
+				"default": "./dist/solid-router.mjs"
+			},
+			"./effect": {
+				"types": "./dist/effect.d.mts",
+				"default": "./dist/effect.mjs"
+			},
+			"./effect/server": {
+				"types": "./dist/effect-server.d.mts",
+				"default": "./dist/effect-server.mjs"
+			},
+			"./effect/platform": {
+				"types": "./dist/effect-platform.d.mts",
+				"default": "./dist/effect-platform.mjs"
 			}
 		}
 	},
@@ -85,12 +149,31 @@
 		"web-vitals": "6.2.2"
 	},
 	"peerDependencies": {
+		"@effect/platform": ">=0.94",
+		"@solidjs/router": ">=0.13",
+		"@sveltejs/kit": ">=2",
 		"@types/react": ">=19",
+		"effect": "^3.10.0",
 		"next": ">=15",
-		"react": ">=19"
+		"react": ">=19",
+		"solid-js": ">=1.8",
+		"svelte": ">=5",
+		"vue": ">=3.4"
 	},
 	"peerDependenciesMeta": {
+		"@effect/platform": {
+			"optional": true
+		},
+		"@solidjs/router": {
+			"optional": true
+		},
+		"@sveltejs/kit": {
+			"optional": true
+		},
 		"@types/react": {
+			"optional": true
+		},
+		"effect": {
 			"optional": true
 		},
 		"next": {
@@ -98,19 +181,35 @@
 		},
 		"react": {
 			"optional": true
+		},
+		"solid-js": {
+			"optional": true
+		},
+		"svelte": {
+			"optional": true
+		},
+		"vue": {
+			"optional": true
 		}
 	},
 	"devDependencies": {
+		"@effect/platform": "0.97.2",
 		"@happy-dom/global-registrator": "20.14.5",
 		"@sinclair/typebox": "catalog:typebox",
+		"@solidjs/router": "0.15.4",
 		"@spoar/client": "workspace:*",
 		"@spoar/contract": "workspace:*",
 		"@spoar/shared": "workspace:*",
 		"@types/react": "19.2.14",
 		"@types/react-dom": "19.2.3",
+		"effect": "3.22.6",
 		"next": "16.4.0-canary.59",
 		"react": "19.3.0",
 		"react-dom": "19.3.0",
-		"tsdown": "catalog:tsdown"
+		"solid-js": "1.9.20",
+		"svelte": "5.60.2",
+		"tsdown": "catalog:tsdown",
+		"vue": "3.5.47",
+		"vue-router": "5.6.1"
 	}
 }

@@ -1,0 +1,125 @@
+---
+title: Solid
+description: Solid with Vite and @solidjs/router, using @spoar/sdk/solid.
+---
+
+`@spoar/sdk/solid` has a provider that creates the client, a hook to read it, and an error reporter for Solid's `ErrorBoundary`. `@spoar/sdk/solid/router` adds pageviews with route templates for `@solidjs/router`. They need `solid-js` 1.8 or later, and `@solidjs/router` 0.13 or later for the router entry.
+
+## Install
+
+```bash
+npm install @spoar/sdk
+```
+
+## Keys and environment
+
+The public and secret key come from [creating a project](/docs/getting-started/quick-start#1-create-a-project).
+
+`.env`:
+
+```bash
+VITE_SPOAR_CONFIG='{"project":"example.com","key":"pk_...","endpoint":"/_ra"}'
+```
+
+Only the public key (`pk_...`) goes in browser code. Use `/_ra` when a server on the same origin runs `createProxy`, or `https://api.example.com/v2/events` for a static site. The secret key belongs on a server; see [Server](/docs/frameworks/server).
+
+## Set up the provider
+
+`src/events.ts`:
+
+```ts
+import type { NoProps } from "@spoar/sdk";
+
+export type Events = {
+  signup: { plan: "free" | "pro" };
+  newsletter_subscribed: NoProps;
+};
+```
+
+`src/index.tsx`:
+
+```tsx
+import { Route, Router } from "@solidjs/router";
+import type { RouteSectionProps } from "@solidjs/router";
+import { errors, speedInsights } from "@spoar/sdk/plugins";
+import { AnalyticsProvider } from "@spoar/sdk/solid";
+import { useRoutePageviews } from "@spoar/sdk/solid/router";
+import { render } from "solid-js/web";
+import { Home, Post } from "./pages";
+
+function Root(props: RouteSectionProps) {
+  useRoutePageviews();
+  return props.children;
+}
+
+render(
+  () => (
+    <AnalyticsProvider config={{ pageviews: false, plugins: [speedInsights(), errors()] }}>
+      <Router root={Root}>
+        <Route path="/" component={Home} />
+        <Route path="/blog/:slug" component={Post} />
+      </Router>
+    </AnalyticsProvider>
+  ),
+  document.getElementById("app")!,
+);
+```
+
+`AnalyticsProvider` takes the same options as [`createAnalytics`](/docs/sdk/client) as `config` and creates the client once. When the provider unmounts, it flushes the queue and stops the client's plugins.
+
+## Pageviews and route templates
+
+`useRoutePageviews()` runs in the router's `root` component. It sends a pageview for the first route and whenever the path or query changes, with the matched route's pattern as the route template: `/blog/:slug` becomes `/blog/[slug]`, and a splat such as `/files/*rest` becomes `/files/[...rest]`.
+
+Create the client with `pageviews: false` when you use it. Once a route is set, the default `pageviews` plugin stops sending, but it still sends the first pageview, which would be counted twice. Without `useRoutePageviews`, leave `pageviews` on: the default plugin follows client-side navigation, and each pageview carries the path only.
+
+## Custom events
+
+```tsx
+import { useAnalytics } from "@spoar/sdk/solid";
+import type { Events } from "./events";
+
+export function Upgrade() {
+  const analytics = useAnalytics<Events>();
+  return <button onClick={() => analytics.track("signup", { plan: "pro" })}>Upgrade</button>;
+}
+```
+
+Outside a provider, `useAnalytics` returns a client that does nothing. The `clicks()` plugin sends `click` events from `data-spoar-click` attributes without code; see [Plugins](/docs/plugins).
+
+## Errors
+
+The `errors()` plugin records uncaught errors. Errors that Solid's own `ErrorBoundary` catches never reach it, so report them from the fallback with the function `useReportError` returns:
+
+```tsx
+import { useReportError } from "@spoar/sdk/solid";
+import { ErrorBoundary } from "solid-js";
+
+export function DashboardArea() {
+  const reportError = useReportError();
+  return (
+    <ErrorBoundary
+      fallback={(error, reset) => {
+        reportError(error, { area: "dashboard" });
+        return <button onClick={reset}>Try again</button>;
+      }}
+    >
+      <Dashboard />
+    </ErrorBoundary>
+  );
+}
+```
+
+Call `useReportError()` in a component below the provider. The `reportError(error, tags?)` it returns records the error with `captureError` on the provider's client, with the tags you pass.
+
+## Consent and identity
+
+```ts
+const analytics = useAnalytics<Events>();
+
+analytics.consent.grant();
+analytics.identify("user_123", { plan: "pro" });
+analytics.reset();
+```
+
+With `consent: "required"`, events are held until `consent.grant()`. Call `identify` after sign-in and `reset` on logout. See [Consent and opt-out](/docs/getting-started/concepts#consent-and-opt-out).

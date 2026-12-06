@@ -1,0 +1,41 @@
+---
+title: Vue
+description: The plugin, composable and router tracking in @spoar/sdk/vue.
+icon: Component
+---
+
+```ts
+import { createSpoar, trackRouter } from "@spoar/sdk/vue";
+
+app.use(createSpoar({ pageviews: false })).use(trackRouter(router)).use(router);
+```
+
+[Vue](/docs/frameworks/vue) has the full setup. The entry needs `vue` 3.4 or later as a peer dependency.
+
+## `createSpoar(config)`
+
+```ts
+createSpoar(config: AnalyticsConfig): Plugin
+```
+
+A Vue plugin. On `app.use` it creates the client from `config` with [`createAnalytics`](/docs/sdk/client), provides it under `analyticsKey`, and sets `app.config.errorHandler`. The handler calls the handler set before it, or `console.error` when there was none, then records the error with `captureError` and the tags `component` (the component's name) and `info` (Vue's error info).
+
+## `useAnalytics<Events>()`
+
+```ts
+useAnalytics<Events extends EventMap = EventMap>(): Analytics<Events>
+```
+
+Returns the client from `createSpoar`, typed with your `Events` map. Outside the plugin, or outside `setup`, it returns a client that does nothing.
+
+## `trackRouter(router)`
+
+```ts
+trackRouter(router: Router): Plugin
+```
+
+A Vue plugin, installed after `createSpoar`, that sends a pageview after every successful Vue Router navigation. The route template is the path of the last matched record, with `:slug` written as `[slug]`, a repeatable `:path(.*)*` or `:path+` as `[...path]`, and custom regexes and `?` dropped. Create the client with `pageviews: false`.
+
+## `analyticsKey`
+
+The `InjectionKey` the client is provided under, for `inject(analyticsKey)` in code that cannot call `useAnalytics`.

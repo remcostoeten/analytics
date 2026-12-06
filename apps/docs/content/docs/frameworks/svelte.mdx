@@ -1,9 +1,9 @@
 ---
 title: Svelte
-description: Svelte with Vite, and SvelteKit with a same-origin proxy route and server-side tracking.
+description: Svelte 5 with Vite, and SvelteKit with route templates, a same-origin proxy route and server-side tracking, using @spoar/sdk/svelte.
 ---
 
-There is no Svelte adapter. The core client is created once in a module, and the default `pageviews` plugin follows client-side navigation, which in SvelteKit uses `pushState`.
+`@spoar/sdk/svelte` puts one client in Svelte context and reads it in components. `@spoar/sdk/svelte/kit` adds SvelteKit pageviews with route templates. Both need Svelte 5.
 
 ## Install
 
@@ -34,22 +34,22 @@ export type Events = {
 VITE_SPOAR_CONFIG='{"project":"example.com","key":"pk_...","endpoint":"https://api.example.com/v2/events"}'
 ```
 
-`src/lib/analytics.ts`:
+`src/App.svelte`:
 
-```ts
-import { createAnalytics } from "@spoar/sdk";
-import { errors, speedInsights } from "@spoar/sdk/plugins";
-import type { Events } from "./events";
+```svelte
+<script lang="ts">
+  import { errors, speedInsights } from "@spoar/sdk/plugins";
+  import { setAnalytics } from "@spoar/sdk/svelte";
+  import type { Events } from "./lib/events";
 
-export const analytics = createAnalytics<Events>({
-  release: import.meta.env.VITE_RELEASE,
-  plugins: [speedInsights(), errors()],
-});
+  setAnalytics<Events>({
+    release: import.meta.env.VITE_RELEASE,
+    plugins: [speedInsights(), errors()],
+  });
+</script>
 ```
 
-`release` ties events and errors to a deploy. Set `VITE_RELEASE` at build time, for example `VITE_RELEASE=$(git rev-parse --short HEAD)`.
-
-Import it from `src/main.ts` so it starts with the app. A static build sends to the API directly; when a server on the same origin runs `createProxy`, use `/_ra` instead (see [Server](/docs/frameworks/server)).
+`setAnalytics` takes the same options as [`createAnalytics`](/docs/sdk/client), creates the client and puts it in context for every component below. `release` ties events and errors to a deploy; set `VITE_RELEASE` at build time, for example `VITE_RELEASE=$(git rev-parse --short HEAD)`. The default `pageviews` plugin follows client-side navigation, so each pageview carries the path. A static build sends to the API directly; when a server on the same origin runs `createProxy`, use `/_ra` instead (see [Server](/docs/frameworks/server)).
 
 ## SvelteKit
 
@@ -63,45 +63,45 @@ SPOAR_ENDPOINT=https://api.example.com
 
 `SPOAR_SECRET` has no `PUBLIC_` prefix, so SvelteKit keeps it out of browser code. These names are used on this page only; the SDK does not read them itself.
 
-`src/lib/analytics.ts`:
-
-```ts
-import { PUBLIC_SPOAR_KEY } from "$env/static/public";
-import { createAnalytics } from "@spoar/sdk";
-import { errors, speedInsights } from "@spoar/sdk/plugins";
-import type { Events } from "./events";
-
-export const analytics = createAnalytics<Events>({
-  project: "example.com",
-  key: PUBLIC_SPOAR_KEY,
-  endpoint: "/ra",
-  pageviews: false,
-  release: import.meta.env.VITE_RELEASE,
-  plugins: [speedInsights(), errors()],
-});
-```
-
-The client starts itself only where `window` exists, so this module is safe to import during server rendering and starts once in the browser.
-
-`src/routes/+layout.svelte` reports each navigation with SvelteKit's route id, such as `/blog/[slug]`, as the route template:
+`src/routes/+layout.svelte`:
 
 ```svelte
 <script lang="ts">
-  import { afterNavigate } from "$app/navigation";
-  import { analytics } from "$lib/analytics";
+  import { PUBLIC_SPOAR_KEY } from "$env/static/public";
+  import { errors, speedInsights } from "@spoar/sdk/plugins";
+  import { setAnalytics } from "@spoar/sdk/svelte";
+  import { trackKitNavigation } from "@spoar/sdk/svelte/kit";
+  import type { Events } from "$lib/events";
 
   let { children } = $props();
 
-  afterNavigate((navigation) => {
-    analytics.route(navigation.to?.route.id ?? null);
-    analytics.page();
+  setAnalytics<Events>({
+    project: "example.com",
+    key: PUBLIC_SPOAR_KEY,
+    endpoint: "/ra",
+    pageviews: false,
+    release: import.meta.env.VITE_RELEASE,
+    plugins: [speedInsights(), errors()],
   });
+  trackKitNavigation();
 </script>
 
 {@render children()}
 ```
 
-`afterNavigate` runs after the first render and after every navigation, which is why the client is created with `pageviews: false`. Without this layout code, leave `pageviews` on and each pageview carries the path only.
+The client starts itself only where `window` exists, so the layout is safe during server rendering and the client starts once in the browser.
+
+`trackKitNavigation` uses `afterNavigate` from `$app/navigation`, so it lives in its own entry that only a SvelteKit app imports. It sends a pageview after the first render and after every navigation, with the route id as the route template. Group segments such as `(app)` are dropped and matchers lose their name, so `/(app)/blog/[slug=word]` is reported as `/blog/[slug]`. That is why the client is created with `pageviews: false`. Without `trackKitNavigation`, leave `pageviews` on and each pageview carries the path only.
+
+`src/hooks.client.ts` records errors in load functions and navigation with the same client:
+
+```ts
+import { handleClientError } from "@spoar/sdk/svelte";
+
+export const handleError = handleClientError;
+```
+
+It returns `{ message }`, the message Kit shows on the error page, and skips 404s.
 
 ### Proxy route
 
@@ -153,20 +153,29 @@ Every method resolves to `{ ok, error, accepted, duplicates, failed }` and never
 
 ```svelte
 <script lang="ts">
-  import { analytics } from "$lib/analytics";
+  import { getAnalytics } from "@spoar/sdk/svelte";
+  import type { Events } from "$lib/events";
+
+  const analytics = getAnalytics<Events>();
 </script>
 
 <button onclick={() => analytics.track("signup", { plan: "pro" })}>Upgrade</button>
 ```
 
-The `clicks()` plugin sends `click` events from `data-spoar-click` attributes without code; see [Plugins](/docs/plugins).
+`getAnalytics` reads the context, so call it while the component initialises, not in an event handler. Outside a component below `setAnalytics` it returns a client that does nothing. The `clicks()` plugin sends `click` events from `data-spoar-click` attributes without code; see [Plugins](/docs/plugins).
 
 ## Consent and identity
 
 ```ts
+const analytics = getAnalytics<Events>();
+
 analytics.consent.grant();
 analytics.identify("user_123", { plan: "pro" });
 analytics.reset();
 ```
 
 With `consent: "required"`, events are held until `consent.grant()`. Call `identify` after sign-in and `reset` on logout. See [Consent and opt-out](/docs/getting-started/concepts#consent-and-opt-out).
+
+## Without the adapter
+
+The core client works in Svelte without `@spoar/sdk/svelte`. Create it once in a module, such as `src/lib/analytics.ts`, with `createAnalytics` and import it where you track. In SvelteKit, report route templates from `afterNavigate` with `analytics.route(navigation.to?.route.id ?? null)` followed by `analytics.page()`.

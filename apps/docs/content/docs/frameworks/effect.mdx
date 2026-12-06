@@ -1,0 +1,118 @@
+---
+title: Effect
+description: Apps built on Effect 3, in the browser and on the server, using @spoar/sdk/effect.
+---
+
+`@spoar/sdk/effect` provides analytics as an Effect service. Tracking calls are effects that never fail: when the SDK reports a problem, such as a rejected request, it is logged with `Effect.logWarning` and the program carries on. It needs `effect` 3.10 or later, before 4.0.
+
+| Entry | Export | Use it for |
+| --- | --- | --- |
+| `@spoar/sdk/effect` | `Analytics`, `AnalyticsLive`, `reportDefects` | The service tag, the browser layer and defect reporting |
+| `@spoar/sdk/effect/server` | `ServerAnalyticsLive` | The same service over `createServerAnalytics`, kept out of browser bundles |
+| `@spoar/sdk/effect/platform` | `proxyHandler` | `createProxy` as an `@effect/platform` route, needs `@effect/platform` 0.94 or later |
+
+## Install
+
+```bash
+npm install @spoar/sdk effect
+```
+
+The public and secret key come from [creating a project](/docs/getting-started/quick-start#1-create-a-project). Only the public key (`pk_...`) goes in browser code.
+
+## The service
+
+`Analytics` is a `Context.Tag` for a service with four methods, each returning `Effect.Effect<void>`:
+
+| Method | Does |
+| --- | --- |
+| `track(name, props?)` | Sends a custom event |
+| `identify(userId, traits?)` | Links the visitor to a user id |
+| `captureException(error, tags?)` | Records an error, with optional tags |
+| `flush()` | Sends what is queued now |
+
+```ts
+import { Analytics } from "@spoar/sdk/effect";
+import { Effect } from "effect";
+
+const upgrade = Effect.gen(function* () {
+  const analytics = yield* Analytics;
+  yield* analytics.track("signup", { plan: "pro" });
+});
+```
+
+## Browser
+
+`AnalyticsLive(config)` is a scoped layer that creates the browser client with the same options as [`createAnalytics`](/docs/sdk/client). When its scope closes, it flushes the queue and stops the client's plugins. It works with Effect UI libraries and with any renderer that runs Effect programs.
+
+```ts
+import { AnalyticsLive } from "@spoar/sdk/effect";
+import { errors, speedInsights } from "@spoar/sdk/plugins";
+import { Effect, ManagedRuntime } from "effect";
+
+const runtime = ManagedRuntime.make(
+  AnalyticsLive({
+    project: "example.com",
+    key: "pk_...",
+    endpoint: "/_ra",
+    plugins: [speedInsights(), errors()],
+  }),
+);
+
+runtime.runFork(upgrade);
+```
+
+Keep the runtime for the life of the page, so the client and its plugins are created once. `runtime.dispose()` flushes and stops them.
+
+## Defects
+
+`reportDefects` sends the defects of an effect, thrown exceptions and `Effect.die`, through `captureException`. Expected failures from `Effect.fail` are part of the program's error type and are not reported. The cause passes through unchanged.
+
+```ts
+import { reportDefects } from "@spoar/sdk/effect";
+
+const checkout = submitOrder(cart).pipe(reportDefects);
+```
+
+## Server
+
+`ServerAnalyticsLive(config)` provides the same `Analytics` service over [`createServerAnalytics`](/docs/frameworks/server), with the project's secret key. The queue is flushed when the layer's scope closes, so provide it to a long-lived runtime in a server, or to each run in a script or job.
+
+```ts
+import { Analytics } from "@spoar/sdk/effect";
+import { ServerAnalyticsLive } from "@spoar/sdk/effect/server";
+import { Effect } from "effect";
+
+const job = Effect.gen(function* () {
+  const analytics = yield* Analytics;
+  yield* analytics.track("invoice_sent", { count: 12 });
+});
+
+await Effect.runPromise(
+  job.pipe(
+    Effect.provide(
+      ServerAnalyticsLive({
+        secret: process.env.SPOAR_SECRET,
+        endpoint: process.env.SPOAR_ENDPOINT,
+      }),
+    ),
+  ),
+);
+```
+
+## The proxy route
+
+`proxyHandler(config)` wraps [`createProxy`](/docs/sdk/proxy) for `@effect/platform`'s `HttpRouter`. It turns the `HttpServerRequest` into a web `Request`, forwards it to the API with the secret key, and returns the answer as an `HttpServerResponse`. Point the browser layer's `endpoint` at the same path.
+
+```ts
+import { HttpRouter } from "@effect/platform";
+import { proxyHandler } from "@spoar/sdk/effect/platform";
+
+const router = HttpRouter.empty.pipe(
+  HttpRouter.post(
+    "/_ra",
+    proxyHandler({ secret: process.env.SPOAR_SECRET, endpoint: process.env.SPOAR_ENDPOINT }),
+  ),
+);
+```
+
+Options left out are read from the JSON in `SPOAR_CONFIG`, as for `createProxy`.
