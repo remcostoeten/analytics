@@ -1,5 +1,7 @@
 import { annotationsAdmin } from "./admin/annotations";
 import type { AnnotationsAdmin } from "./admin/annotations";
+import { anomaliesAdmin } from "./admin/anomalies";
+import type { AnomaliesAdmin } from "./admin/anomalies";
 import { membersAdmin } from "./admin/members";
 import type { MembersAdmin } from "./admin/members";
 import { projectsAdmin } from "./admin/projects";
@@ -27,6 +29,7 @@ export type ClientBase<Projects extends string> = AllScope & {
   alerts: AlertsAdmin<Projects>;
   annotations: AnnotationsAdmin<Projects>;
   releases: ReleasesAdmin<Projects>;
+  anomalies: AnomaliesAdmin<Projects>;
   sql: SqlAdmin;
   system: SystemAdmin;
 };
@@ -43,7 +46,7 @@ export type Client<Projects extends string> = ClientBase<Projects> & ProjectProp
  * every project the caller may read, `project(id)` is the scope over one project, and each
  * project named in `projects` is also a property, so `client.skriuw.stats()` works. Scopes chain
  * (`period`, `between`, `traffic`, `human`, `environment`, `where`, `exclude`) and end in one
- * read route. `projects`, `tokens`, `members`, `alerts`, `annotations`, `releases`, `sql` and `system` hold
+ * read route. `projects`, `tokens`, `members`, `alerts`, `annotations`, `releases`, `anomalies`, `sql` and `system` hold
  * the admin routes. Every call resolves to `{ ok: true, value }` or `{ ok: false, error }` and never throws;
  * `error.code` is a code from the contract's error catalog or `NETWORK`, `TIMEOUT`, `ABORTED`,
  * `BAD_URL` or `BAD_RESPONSE`. Pass `token` for an `at_` API token, or `credentials: "include"`
@@ -72,6 +75,7 @@ export function createClient<const Projects extends string = string>(
     alerts: alertsAdmin<Projects>(send),
     annotations: annotationsAdmin<Projects>(send),
     releases: releasesAdmin<Projects>(send),
+    anomalies: anomaliesAdmin<Projects>(send),
     sql: sqlAdmin(send),
     system: systemAdmin(send),
   };

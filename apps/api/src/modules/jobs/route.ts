@@ -1,7 +1,8 @@
 import { JobResult } from "@spoar/contract";
-import { engineError, jobLine, markNewReleases } from "@spoar/engine";
+import { engineError, jobLine, markNewReleases, runDailyAnomalies } from "@spoar/engine";
 import type {
   AnnotationStore,
+  AnomalyOutcome,
   EngineError,
   IssueStore,
   JobName,
@@ -13,7 +14,7 @@ import type {
 import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import { runAlerts, runReleaseAlerts, runSpeedAlerts } from "@spoar/engine/alerts";
-import type { Nullable } from "@spoar/shared/semantic";
+import type { Day, Nullable, ProjectID } from "@spoar/shared/semantic";
 import { Elysia, t } from "elysia";
 
 import type { AccessDeps } from "../../access/types";
@@ -21,6 +22,7 @@ import { access } from "../../plugins/access";
 import { failure } from "../../plugins/error-handler";
 import { errorResponses } from "../../plugins/error-responses";
 import type { AlertsDeps } from "../alerts/service";
+import type { AnomaliesDeps } from "../anomalies/service";
 import { checkCrux } from "./crux";
 import type { CruxOptions } from "./crux";
 
@@ -34,6 +36,7 @@ export type JobsOptions = {
   logs?: Nullable<LogStore>;
   annotations?: Nullable<AnnotationStore>;
   releases?: Nullable<ReleaseStore>;
+  anomalies?: Nullable<AnomaliesDeps>;
 };
 
 type Set = { status?: unknown; headers: { [name: string]: unknown } };
@@ -44,7 +47,10 @@ type Outcome = {
   rowsWritten?: number;
   rowsDeleted?: number;
   releasesMarked?: number;
+  anomalies?: number;
 };
+
+type Checks = Map<ProjectID, AnomalyOutcome>;
 
 const dayMs = 24 * 60 * 60 * 1000;
 const maxDays = 90;
@@ -56,9 +62,24 @@ function note(outcome: Outcome): Nullable<string> {
     ? "1 release marked"
     : `${outcome.releasesMarked} releases marked`;
 }
+// A calendar date written as YYYY-MM-DD.
+const dayPattern = /^\d{4}-\d{2}-\d{2}$/;
 
 function startOfDay(at: Date) {
   return new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()));
+}
+
+function previousDay(now: Date): Day {
+  return new Date(startOfDay(now).getTime() - dayMs).toISOString().slice(0, 10);
+}
+
+function validDay(value: string) {
+  const time = Date.parse(`${value}T00:00:00.000Z`);
+  return (
+    dayPattern.test(value) &&
+    !Number.isNaN(time) &&
+    new Date(time).toISOString().slice(0, 10) === value
+  );
 }
 
 /**
@@ -67,8 +88,9 @@ function startOfDay(at: Date) {
  * `rollup?days=2` runs the session layer of bot detection over the previous UTC day, then rolls
  * the last `days` UTC days of `web_vitals` into `rollup_vitals` and drops raw speed rows past the
  * retention of projects with it on, marks releases first seen in those days with an automatic
- * release annotation, and with alerts on queues speed drops and release regressions; `cleanup` deletes events, sessions, raw speed rows,
- * log lines and finished alert deliveries past a project's retention, 50,000 of each per run, only when `retentionEnabled` is
+ * release annotation, with alerts on queues speed drops and release regressions, and checks the previous UTC day for
+ * traffic anomalies; `anomalies?day=` runs only that check for one day; `cleanup` deletes events, sessions, raw speed rows,
+ * log lines, traffic anomalies and finished alert deliveries past a project's retention, 50,000 of each per run, only when `retentionEnabled` is
  * on, plus expired widget tokens, day-old rate limit rows and the rows of deleted projects; `alerts` queues new
  * issues and regressions and sends due deliveries to the alert targets; `crux` compares each
  * project's p75 with the Chrome UX Report. With `logs`, every run also writes a `jobs` line to
@@ -84,7 +106,12 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
     return failed.body;
   }
 
-  async function run(job: JobName, set: Set, work: () => Promise<Result<Outcome, EngineError>>) {
+  async function run(
+    job: JobName,
+    set: Set,
+    work: () => Promise<Result<Outcome, EngineError>>,
+    checks: Nullable<Checks> = null,
+  ) {
     const startedAt = options.clock();
     const started = performance.now();
     const result = await work();
@@ -98,13 +125,18 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
       rowsDeleted: result.ok ? (result.value.rowsDeleted ?? null) : null,
       message: result.ok ? note(result.value) : result.error.message,
     });
-    await logRun(job, startedAt, {
-      ok: result.ok,
-      durationMs,
-      rowsWritten: result.ok ? (result.value.rowsWritten ?? null) : null,
-      rowsDeleted: result.ok ? (result.value.rowsDeleted ?? null) : null,
-      releasesMarked: result.ok ? (result.value.releasesMarked ?? null) : null,
-    });
+    await logRun(
+      job,
+      startedAt,
+      {
+        ok: result.ok,
+        durationMs,
+        rowsWritten: result.ok ? (result.value.rowsWritten ?? null) : null,
+        rowsDeleted: result.ok ? (result.value.rowsDeleted ?? null) : null,
+        releasesMarked: result.ok ? (result.value.releasesMarked ?? null) : null,
+      },
+      result.ok && checks && checks.size > 0 ? checks : null,
+    );
     if (!result.ok) return reject(result.error, set);
     return { data: { job, status: "ok" as const, ...result.value, durationMs } };
   }
@@ -119,12 +151,19 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
       rowsDeleted: Nullable<number>;
       releasesMarked: Nullable<number>;
     },
+    checks: Nullable<Checks>,
   ) {
     if (!options.logs) return;
     const projects = await deps.projects.list(null);
     if (!projects.ok) return;
     await options.logs.write(
-      projects.value.map((project) => jobLine(project.id, at, { job, ...outcome })),
+      projects.value.map((project) =>
+        jobLine(project.id, at, {
+          job,
+          ...outcome,
+          anomalies: checks ? (checks.get(project.id) ?? { saved: 0 }) : undefined,
+        }),
+      ),
     );
   }
 
@@ -169,6 +208,26 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
     );
   }
 
+  async function checkAnomalies(
+    day: Day,
+    checks: Checks,
+  ): Promise<Result<{ anomalies?: number }, EngineError>> {
+    if (!options.anomalies) return ok({});
+    const checked = await runDailyAnomalies(options.anomalies, day);
+    if (!checked.ok) return checked;
+    for (const one of checked.value) {
+      checks.set(
+        one.project,
+        one.saved.ok ? { saved: one.saved.value } : { failed: one.saved.error.message },
+      );
+    }
+    const anomalies = checked.value.reduce(
+      (sum, one) => sum + (one.saved.ok ? one.saved.value : 0),
+      0,
+    );
+    return ok({ anomalies });
+  }
+
   const route = { access: "cron" as const, response: { 200: JobResult, ...errorResponses } };
   const tags = ["Jobs"];
 
@@ -184,28 +243,37 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
             set,
           );
         }
-        return run("rollup", set, async () => {
-          const now = options.clock();
-          const to = new Date(startOfDay(now).getTime() + dayMs);
-          const from = new Date(to.getTime() - days * dayMs);
-          const scored = await scoreYesterday(now);
-          if (!scored.ok) return scored;
-          const result = await options.speed.rollup(from, to, now);
-          if (!result.ok) return result;
-          const marked = await markReleases(from, now);
-          if (!marked.ok) return marked;
-          const slower = await queueSpeedDrops(now);
-          if (!slower.ok) return slower;
-          const worse = await queueReleaseRegressions(now);
-          if (!worse.ok) return worse;
-          return ok({
-            startDay: from.toISOString().slice(0, 10),
-            days,
-            rowsWritten: result.value.rowsWritten + scored.value,
-            rowsDeleted: result.value.rowsDeleted,
-            releasesMarked: marked.value,
-          });
-        });
+        const checks: Checks = new Map();
+        return run(
+          "rollup",
+          set,
+          async () => {
+            const now = options.clock();
+            const to = new Date(startOfDay(now).getTime() + dayMs);
+            const from = new Date(to.getTime() - days * dayMs);
+            const scored = await scoreYesterday(now);
+            if (!scored.ok) return scored;
+            const result = await options.speed.rollup(from, to, now);
+            if (!result.ok) return result;
+            const marked = await markReleases(from, now);
+            if (!marked.ok) return marked;
+            const slower = await queueSpeedDrops(now);
+            if (!slower.ok) return slower;
+            const worse = await queueReleaseRegressions(now);
+            if (!worse.ok) return worse;
+            const found = await checkAnomalies(previousDay(now), checks);
+            if (!found.ok) return found;
+            return ok({
+              startDay: from.toISOString().slice(0, 10),
+              days,
+              rowsWritten: result.value.rowsWritten + scored.value,
+              rowsDeleted: result.value.rowsDeleted,
+              releasesMarked: marked.value,
+              ...found.value,
+            });
+          },
+          checks,
+        );
       },
       {
         ...route,
@@ -220,7 +288,53 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
         detail: {
           summary: "Roll up speed",
           description:
-            "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) and release regressions (a release first seen in the last 7 days, live for 24 hours or past 500 pageviews, against the release before it) for the next alerts run to send. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
+            "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) and release regressions (a release first seen in the last 7 days, live for 24 hours or past 500 pageviews, against the release before it) for the next alerts run to send. Last it checks the previous UTC day's human, production visitors and pageviews of every project with events in the 28 days before for traffic anomalies and saves them; `anomalies` is how many were saved, and a project whose check fails gets a `warn` line in its log while the others still run. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
+          tags,
+        },
+      },
+    )
+    .post(
+      "/admin/jobs/anomalies",
+      ({ query, set }) => {
+        const day = query.day ?? previousDay(options.clock());
+        if (!validDay(day) || day >= options.clock().toISOString().slice(0, 10)) {
+          return reject(
+            engineError("VALIDATION_FAILED", "day must be a past UTC date written as YYYY-MM-DD"),
+            set,
+          );
+        }
+        const checks: Checks = new Map();
+        return run(
+          "anomalies",
+          set,
+          async () => {
+            if (!options.anomalies) return unset("The anomaly store");
+            const found = await checkAnomalies(day, checks);
+            if (!found.ok) return found;
+            return ok({
+              startDay: day,
+              days: 1,
+              rowsWritten: found.value.anomalies,
+              ...found.value,
+            });
+          },
+          checks,
+        );
+      },
+      {
+        ...route,
+        query: t.Object({
+          day: t.Optional(
+            t.String({
+              description:
+                "The UTC day to check as `YYYY-MM-DD`, before today; the previous UTC day by default.",
+            }),
+          ),
+        }),
+        detail: {
+          summary: "Check one day for traffic anomalies",
+          description:
+            "Runs only the anomaly step of the rollup job for one UTC day, to backfill a day or check it again. A rerun updates the saved numbers and explanation and keeps a dismissed anomaly dismissed. `anomalies` and `rowsWritten` are how many were saved. Needs the cron secret.",
           tags,
         },
       },
@@ -237,7 +351,7 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
         detail: {
           summary: "Delete expired rows",
           description:
-            "For projects with `retentionEnabled` on, deletes events, sessions, raw speed rows, log lines and finished alert deliveries older than `retentionDays`, up to 50,000 of each per run. Other projects keep them. Also deletes expired widget tokens, ingest and sign-in rate limit rows older than a day and the rows of deleted projects; `rowsDeleted` is the total. Needs the cron secret.",
+            "For projects with `retentionEnabled` on, deletes events, sessions, raw speed rows, log lines, traffic anomalies and finished alert deliveries older than `retentionDays`, up to 50,000 of each per run. Other projects keep them. Also deletes expired widget tokens, ingest and sign-in rate limit rows older than a day and the rows of deleted projects; `rowsDeleted` is the total. Needs the cron secret.",
           tags,
         },
       },

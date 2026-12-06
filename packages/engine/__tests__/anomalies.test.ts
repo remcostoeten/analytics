@@ -7,7 +7,11 @@ import { detectAnomaly } from "../src/anomalies/detect";
 import { explainAnomaly } from "../src/anomalies/explain";
 import { anomalyDimensions, findAnomalies } from "../src/anomalies/run";
 import { drizzleAnomalies } from "../src/adapters/drizzle-anomalies";
-import { memoryAnomalies } from "../src/adapters/memory-anomalies";
+import { drizzleAnomalyStore } from "../src/adapters/drizzle-anomaly-store";
+import { memoryAnomalies, memoryAnomalyStore } from "../src/adapters/memory-anomalies";
+import { runDailyAnomalies } from "../src/anomalies/daily";
+import type { Anomaly } from "../src/anomalies/run";
+import type { AnomalyStore } from "../src/ports/anomalies";
 import type { AnomalyEvent } from "../src/adapters/memory-anomalies";
 import { runMigrations } from "../src/db/migrate";
 import { migrationsDirectory, readMigrations } from "../src/db/migration-files";
@@ -236,6 +240,11 @@ describe("drizzle and memory sources", () => {
       },
     );
     if (!report.ok) throw new Error(report.error.message);
+    await database.query(
+      `INSERT INTO projects (id, name, domain, public_key, secret_key_hash, allowed_origins)
+       VALUES ('site', 'site', 'site.test', 'pk_test_site', 'x', '{https://site.test}'),
+         ('quiet', 'quiet', 'quiet.test', 'pk_test_quiet', 'y', '{https://quiet.test}')`,
+    );
     for (const [index, event] of fixture.entries()) {
       await database.query(
         `INSERT INTO events (project_id, type, name, ts, path, country, visitor_id, session_id, bot_score, fingerprint, meta, referrer_domain, channel, device_type)
@@ -296,4 +305,112 @@ describe("drizzle and memory sources", () => {
     expect(fromDrizzle).toEqual(fromMemory);
     expect(fromDrizzle.map((anomaly) => anomaly.metric)).toEqual(["visitors", "pageviews"]);
   });
+
+  test("list the same active projects", async () => {
+    const from = shiftDay(saturday, -28);
+    expect(value(await drizzleSource.activeProjects(from, saturday))).toEqual(["site"]);
+    expect(value(await memorySource.activeProjects(from, saturday))).toEqual(["site"]);
+    expect(value(await drizzleSource.activeProjects("2026-01-01", "2026-01-31"))).toEqual([]);
+  });
+
+  test("runDailyAnomalies saves what it finds per active project", async () => {
+    const store = memoryAnomalyStore(() => new Date("2026-12-06T02:17:00Z"));
+    const checked = value(
+      await runDailyAnomalies({ source: memorySource, store }, saturday, options),
+    );
+    expect(checked).toEqual([{ project: "site", saved: { ok: true, value: 2 } }]);
+    const listed = value(
+      await store.list("site", {
+        from: saturday,
+        to: saturday,
+        status: "open",
+        limit: 10,
+        offset: 0,
+      }),
+    );
+    expect(listed.total).toBe(2);
+  });
+});
+
+const spike: Anomaly = {
+  day: saturday,
+  metric: "visitors",
+  direction: "up",
+  observed: 400,
+  expected: 100,
+  low: 70,
+  high: 130,
+  score: 30,
+  explanation: {
+    dimension: "referrer_domain",
+    broad: false,
+    contributors: [{ value: "news.ycombinator.com", before: 1, after: 290, share: 0.96 }],
+  },
+  botShareBefore: 0.1,
+  botShareAfter: 0.12,
+};
+
+function storeContract(name: string, make: () => Promise<AnomalyStore>) {
+  describe(name, () => {
+    const window = { from: "2026-11-01", to: "2026-12-31", limit: 10, offset: 0 };
+
+    test("a rerun updates the row, keeps it dismissed and never duplicates", async () => {
+      const store = await make();
+      const [first] = value(await store.save("site", [spike]));
+      if (!first) throw new Error("nothing saved");
+      expect(first.id).toStartWith("anm_");
+      expect(first.status).toBe("open");
+      const dismissed = value(await store.setStatus("site", first.id, "dismissed"));
+      expect(dismissed?.status).toBe("dismissed");
+      expect(dismissed?.dismissedAt).toBeInstanceOf(Date);
+      const [again] = value(await store.save("site", [{ ...spike, observed: 420 }]));
+      expect(again).toMatchObject({ id: first.id, observed: 420, status: "dismissed" });
+      expect(again?.dismissedAt).toEqual(dismissed?.dismissedAt ?? null);
+      const all = value(await store.list("site", { ...window, status: "all" }));
+      expect(all.total).toBe(1);
+      expect(value(await store.list("site", { ...window, status: "open" })).total).toBe(0);
+      const restored = value(await store.setStatus("site", first.id, "open"));
+      expect(restored).toMatchObject({ status: "open", dismissedAt: null });
+    });
+
+    test("lists newest day first within the days and per project", async () => {
+      const store = await make();
+      value(
+        await store.save("site", [
+          { ...spike, day: "2026-11-20" },
+          { ...spike, day: "2026-11-27", metric: "pageviews" },
+          { ...spike, day: "2026-10-01" },
+        ]),
+      );
+      const listed = value(await store.list("site", { ...window, status: "all" }));
+      expect(listed.rows.map((row) => row.day)).toEqual(["2026-11-27", "2026-11-20"]);
+      expect(value(await store.list("other", { ...window, status: "all" })).total).toBe(0);
+    });
+
+    test("an unknown id changes nothing", async () => {
+      const store = await make();
+      expect(value(await store.setStatus("site", "anm_missing", "dismissed"))).toBeNull();
+      expect(
+        value(
+          await store.setStatus("site", "anm_00000000-0000-4000-8000-000000000000", "dismissed"),
+        ),
+      ).toBeNull();
+    });
+  });
+}
+
+storeContract("memoryAnomalyStore", async () => memoryAnomalyStore(() => new Date()));
+
+storeContract("drizzleAnomalyStore", async () => {
+  const database = createDatabase();
+  const report = await runMigrations(createClient(database), readMigrations(migrationsDirectory), {
+    dryRun: false,
+    baseline: null,
+  });
+  if (!report.ok) throw new Error(report.error.message);
+  await database.query(
+    `INSERT INTO projects (id, name, domain, public_key, secret_key_hash, allowed_origins)
+     VALUES ('site', 'site', 'site.test', 'pk_test_site', 'x', '{https://site.test}')`,
+  );
+  return drizzleAnomalyStore(drizzle(database));
 });

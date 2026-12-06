@@ -6,6 +6,7 @@ export {
   detectAnomaly,
   explainAnomaly,
   findAnomalies,
+  runDailyAnomalies,
 } from "./anomalies";
 export type {
   Anomaly,
@@ -17,6 +18,7 @@ export type {
   DimensionShifts,
   AnomalyDirection,
   Explanation,
+  ProjectAnomalies,
   ValueShift,
 } from "./anomalies";
 export { authorize } from "./authorize";
@@ -65,6 +67,7 @@ export { botLabel, sessionSignal, signalBreakdown, storedSignals } from "./signa
 export { storeClientReports } from "./logs/client";
 export type { ClientReport, ReportLimit, ReportPorts } from "./logs/client";
 export { jobLine, scrubData, scrubMessage } from "./logs/lines";
+export type { AnomalyOutcome } from "./logs/lines";
 export { composeOverview } from "./widget/overview";
 export type { OverviewPorts } from "./widget/overview";
 export type { Engine } from "./pipeline";

@@ -3,7 +3,7 @@ import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import type { EngineError } from "../errors";
 
-export type JobName = "rollup" | "cleanup" | "alerts" | "crux";
+export type JobName = "rollup" | "cleanup" | "alerts" | "crux" | "anomalies";
 
 export type IngestCount = {
   requests: number;

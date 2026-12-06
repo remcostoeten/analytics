@@ -1,0 +1,30 @@
+{
+  "data": [
+    {
+      "id": "anm_0f8c2a4e-6b1d-4c3a-9e2f-7a8b9c0d1e2f",
+      "project": "skriuw",
+      "day": "2026-12-05",
+      "metric": "visitors",
+      "direction": "up",
+      "observed": 1840,
+      "expected": 410,
+      "low": 290,
+      "high": 530,
+      "score": 35.7,
+      "explanation": {
+        "dimension": "referrer_domain",
+        "broad": false,
+        "contributors": [
+          { "value": "news.ycombinator.com", "before": 2, "after": 1310, "share": 0.915 },
+          { "value": "lobste.rs", "before": 0, "after": 42, "share": 0.029 }
+        ]
+      },
+      "botShareBefore": 0.08,
+      "botShareAfter": 0.11,
+      "status": "open",
+      "dismissedAt": null,
+      "createdAt": "2026-12-06T02:17:41.000Z"
+    }
+  ],
+  "nextCursor": null
+}

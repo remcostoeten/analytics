@@ -15,9 +15,11 @@ import {
   timestamp,
   unique,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
+import type { Explanation } from "../anomalies/explain";
 import type { KeyCheckRecord } from "../ports/access";
 import { baseEntity, timestamps } from "./columns";
 
@@ -581,5 +583,37 @@ export const logs = pgTable(
   (table) => [
     index("logs_project_ts_idx").on(table.project, table.ts),
     index("logs_project_id_idx").on(table.project, table.id),
+  ],
+);
+
+export const trafficAnomalies = pgTable(
+  "traffic_anomalies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: text("project_id").notNull(),
+    day: date("day").notNull(),
+    metric: text("metric", { enum: ["visitors", "pageviews"] }).notNull(),
+    direction: text("direction", { enum: ["up", "down"] }).notNull(),
+    observed: doublePrecision("observed").notNull(),
+    expected: doublePrecision("expected").notNull(),
+    low: doublePrecision("low").notNull(),
+    high: doublePrecision("high").notNull(),
+    score: doublePrecision("score").notNull(),
+    explanation: jsonb("explanation").$type<Explanation>().notNull(),
+    botShareBefore: doublePrecision("bot_share_before").notNull(),
+    botShareAfter: doublePrecision("bot_share_after").notNull(),
+    status: text("status", { enum: ["open", "dismissed"] })
+      .notNull()
+      .default("open"),
+    dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("traffic_anomalies_project_day_metric_idx").on(
+      table.projectId,
+      table.day,
+      table.metric,
+    ),
+    index("traffic_anomalies_project_day_idx").on(table.projectId, table.day),
   ],
 );

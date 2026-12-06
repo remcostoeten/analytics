@@ -46,7 +46,11 @@ export type {
 export type {
   AnomalyDimension,
   AnomalyMetric,
+  AnomalyRecord,
   AnomalySource,
+  AnomalyStatus,
+  AnomalyStore,
+  AnomalyWindow,
   DayTotals,
   ValueCounts,
 } from "./anomalies";

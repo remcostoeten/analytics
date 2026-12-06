@@ -9,6 +9,8 @@ import type { AccessDeps } from "./access/types";
 import { adminModule } from "./modules/admin/route";
 import { alertsModule } from "./modules/alerts/route";
 import { annotationsModule } from "./modules/annotations/route";
+import { anomaliesModule } from "./modules/anomalies/route";
+import type { AnomaliesDeps } from "./modules/anomalies/service";
 import type { AlertsDeps } from "./modules/alerts/service";
 import type { CruxOptions } from "./modules/jobs/crux";
 import { authModule } from "./modules/auth/route";
@@ -60,6 +62,7 @@ export type AppOptions = {
   reads: ReadsOptions;
   query: QueryOptions;
   annotations: AnnotationStore;
+  anomalies?: Nullable<AnomaliesDeps>;
   authHandler: Nullable<(request: Request) => Promise<Response>>;
   ops?: Nullable<OpsStore>;
   alerts?: Nullable<AlertsDeps>;
@@ -87,7 +90,7 @@ async function signedInAdmin(headers: Headers, access: AccessDeps) {
 /**
  * @name createApp
  * @description Builds the v2 API under `/v2`, with the landing page at `/` and `/v2`: request ids, CORS, the error envelope, OpenAPI docs,
- * health, ingest, sign-in, projects, the retired setup page's redirect, tokens, the reads, annotations, the releases (the deploy hook, and the release reads when `reads.releases` is set), the SQL console, the MCP server at `/v2/mcp`, with
+ * health, ingest, sign-in, projects, the retired setup page's redirect, tokens, the reads, annotations, traffic anomalies, the releases (the deploy hook, and the release reads when `reads.releases` is set), the SQL console, the MCP server at `/v2/mcp`, with
  * `alerts` the alert routes, and with `widget` the dev widget's bootstrap, active visitors and
  * sessions, overview, log and the `live` WebSocket, and with `privacy` the public privacy page. The engine is created per request so its
  * log lines carry the request id. Events sent with a signed-in admin's session cookie are
@@ -100,6 +103,7 @@ async function signedInAdmin(headers: Headers, access: AccessDeps) {
  */
 export function createApp(options: AppOptions) {
   const ops = options.ops ?? null;
+  const anomalies = options.anomalies ?? null;
   const widget = options.widget ?? null;
   const reads = widget ? { ...options.reads, widget: widget.store } : options.reads;
   async function widgetOrigin(origin: string, headers: Headers) {
@@ -177,6 +181,7 @@ export function createApp(options: AppOptions) {
         options.docsBase,
       ),
     )
+    .use(anomaliesModule(options.access, options.reads, anomalies, options.docsBase))
     .use(queryModule(options.access, options.query, options.docsBase))
     .use(
       jobsModule(
@@ -191,6 +196,7 @@ export function createApp(options: AppOptions) {
           logs: widget?.logs ?? null,
           annotations: options.annotations,
           releases: options.reads.releases ?? null,
+          anomalies,
         },
         options.docsBase,
       ),
