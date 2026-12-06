@@ -1,0 +1,17 @@
+---
+title: Analytics per release
+description: Traffic, errors, new issues and speed per deploy, release markers on the charts, a deploy hook and an alert when a release is worse.
+date: 2026-12-06
+label: feature
+docs: /docs/guides/releases
+---
+
+Projects have a **Releases** view. It lists each release first seen in the period with its visitors, errors per 1,000 pageviews, new issues and Real Experience Score, and compares two releases metric by metric, the newest against the one before it by default. The same numbers are on `GET /v2/projects/:project/releases` and `GET /v2/projects/:project/releases/compare`, and on `releases()` and `compareReleases()` in `@spoar/client`.
+
+Web vitals now carry the release, so the speed routes take a `release` parameter. Speed per release reads raw samples, which cover the last 30 days: an older release shows traffic and errors without speed numbers.
+
+The SDK fills `release` from build variables when you do not set it. `<Analytics />` from `@spoar/sdk/next` reads `NEXT_PUBLIC_SPOAR_RELEASE` and `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA`. `createServerAnalytics` also reads `SPOAR_RELEASE`, `VERCEL_GIT_COMMIT_SHA`, `CF_PAGES_COMMIT_SHA`, `WORKERS_CI_COMMIT_SHA` and `GITHUB_SHA`. A full commit SHA is shortened to 7 characters.
+
+The daily rollup job adds a `Release <name>` annotation for each new release, dated at its first event, so every chart shows when a deploy went out. To mark a deploy at once, call `POST /v2/projects/:project/releases` from CI with the project's secret key, or `admin.releases.mark()`. Calling it twice for one release adds one marker.
+
+The opt-in `release.regression` alert compares each new release with the one before it once it has been live for 24 hours or has 500 pageviews. It fires when the score fell 10 points, the error rate doubled with at least 10 errors, or 3 new issues appeared.

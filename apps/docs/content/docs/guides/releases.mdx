@@ -1,0 +1,173 @@
+---
+title: Track releases
+description: Tie events, errors and speed to each deploy, mark deploys on the charts, compare two releases and get an alert when one is worse.
+icon: Rocket
+---
+
+A release is a name for one deploy of your site, such as `v1.4.0` or a short commit SHA. When your events carry it, Spoar shows traffic, errors, new issues and speed per release, marks each release on the charts and can alert you when a release is worse than the one before it.
+
+Releases count production events from human visitors only. Events without a release count in no release.
+
+## Set the release
+
+The SDK sends the release on every event, including the web vitals from `speedInsights` and the errors from `errors`. It picks the first of these that has a value:
+
+1. The `release` option of the client.
+2. A `release` in the config variable, such as `NEXT_PUBLIC_SPOAR_CONFIG` or `SPOAR_CONFIG`.
+3. In `<Analytics />` from `@spoar/sdk/next` and in `createServerAnalytics`, a build variable from the list below.
+
+A 40-character commit SHA is shortened to its first 7 characters. Any other value is used as it is, and empty values are skipped.
+
+### Next.js
+
+`<Analytics />` reads `NEXT_PUBLIC_SPOAR_RELEASE`, then `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA`. Next.js only inlines `NEXT_PUBLIC_*` variables into browser code, so these are the only two it can read. On Vercel, expose the commit as `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA` in the project's environment variables. On another host, set `NEXT_PUBLIC_SPOAR_RELEASE` at build time:
+
+```sh
+NEXT_PUBLIC_SPOAR_RELEASE=$(git rev-parse --short HEAD) next build
+```
+
+See [Next.js](/docs/sdk/next).
+
+### Server code
+
+`createServerAnalytics` from `@spoar/sdk/server` reads the first set variable from this list:
+
+1. `NEXT_PUBLIC_SPOAR_RELEASE`
+2. `SPOAR_RELEASE`
+3. `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA`
+4. `VERCEL_GIT_COMMIT_SHA`
+5. `CF_PAGES_COMMIT_SHA`
+6. `WORKERS_CI_COMMIT_SHA`
+7. `GITHUB_SHA`
+
+Each is read with a literal `process.env.NAME` access, so a bundler that inlines `process.env` values at build time replaces it. See [Server](/docs/sdk/server).
+
+### Vite, Astro, SvelteKit and other bundlers
+
+The core entry reads no variables, so pass the value to `release` yourself:
+
+```ts
+createAnalytics({ key: "pk_...", release: import.meta.env.VITE_RELEASE });
+```
+
+```sh
+VITE_RELEASE=$(git rev-parse --short HEAD) vite build
+```
+
+Astro only exposes `PUBLIC_` variables to browser code, so use `PUBLIC_RELEASE` there. [Vue](/docs/frameworks/vue), [Svelte](/docs/frameworks/svelte), [Astro](/docs/frameworks/astro) and [Vanilla](/docs/frameworks/vanilla) show the full setup.
+
+Use the same name everywhere a release appears: in the browser client, in server code and in the deploy hook below. With commit SHAs, use the 7-character short form, because that is what the SDK sends.
+
+## The Releases view
+
+Open a project in the dashboard and choose **Releases**. The table lists the releases first seen in the period, newest first, with:
+
+- **First seen**: the release's first event in the period.
+- **Visitors**.
+- **Error rate**: events named `error` per 1,000 pageviews.
+- **New issues**: issues first seen in this release.
+- **Score**: the Real Experience Score from the p75 of each web vital.
+
+Each row links to the web analytics view filtered on that release. The period defaults to 90 days.
+
+Below the table, **Compare releases** shows two releases side by side, with **Base** and **Head** selects. By default **Head** is the newest release and **Base** the release first seen before it. Every metric shows both values and the change: visitors, sessions, pageviews, errors, error rate, new issues, the score and the p75 of LCP, INP, CLS, FCP and TTFB with their sample counts. **New issues in** lists the issues first seen in the head release.
+
+### Speed per release covers 30 days
+
+Speed per release comes from raw web vitals only, because the daily rollup that keeps older speed data has no release. Raw vitals are read for the last 30 days, so a release older than that shows traffic and errors but no speed numbers.
+
+A vital with fewer than 20 samples shows "not enough samples" and is left out of the score. In a comparison, a vital needs 20 samples on both sides, or it is left out of both scores.
+
+## Release markers on the charts
+
+Spoar adds a release annotation, titled `Release <name>`, for each release it sees. The dashboard draws it on every chart.
+
+The daily `rollup` job adds these markers for the releases it sees in the days it covers, by default the previous and the current UTC day. A marker can appear up to a day late, but its date is the release's first event, so the chart is right once it is there. If you already added a release annotation with the same title by hand, the job adds no second one.
+
+To see the marker at once, call the deploy hook when you deploy.
+
+## Mark a deploy
+
+`POST /v2/projects/:project/releases` adds the release annotation before the release's first event arrives. The body:
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `release` | yes | The release name, as the SDK sends it. Up to 112 characters |
+| `date` | no | When the deploy happened. Defaults to now |
+| `url` | no | A link, such as the commit or the release notes |
+| `note` | no | A note of up to 2,000 characters |
+
+Authorize with the project's secret key in `Authorization: Bearer sk_...`, or as a project admin with an admin session or an `admin` API token. The public key is refused.
+
+The hook answers `201` with the new annotation. When a release annotation with that title already exists, manual or automatic, it answers `200` with that annotation and adds nothing, so calling it twice for one deploy is safe. The rollup job then adds no second marker for that release.
+
+### From GitHub Actions
+
+Add the API's URL, the project id and the secret key as repository secrets, then call the hook after your deploy step:
+
+```yaml
+- name: Mark the release in Spoar
+  env:
+    SPOAR_API: ${{ secrets.SPOAR_API }}
+    SPOAR_PROJECT: ${{ secrets.SPOAR_PROJECT }}
+    SPOAR_SECRET: ${{ secrets.SPOAR_SECRET }}
+  run: |
+    curl -fsS -X POST "$SPOAR_API/v2/projects/$SPOAR_PROJECT/releases" \
+      -H "authorization: Bearer $SPOAR_SECRET" \
+      -H "content-type: application/json" \
+      -d "{\"release\":\"${GITHUB_SHA::7}\",\"url\":\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA\"}"
+```
+
+`SPOAR_API` is the API's base URL, such as `https://api.analytics.remcostoeten.nl`. `${GITHUB_SHA::7}` matches the short SHA the SDK sends when it reads `GITHUB_SHA` or a Vercel or Cloudflare commit variable. If you set the release to a version instead, send that version.
+
+### From TypeScript
+
+`admin.releases.mark()` from `@spoar/sdk/admin` calls the same hook. It takes the secret key or an admin token as `token`:
+
+```ts
+import { createAdmin } from "@spoar/sdk/admin";
+
+const admin = createAdmin<"example.com">({
+  endpoint: "https://api.analytics.remcostoeten.nl",
+  token: process.env.SPOAR_SECRET,
+});
+
+const marked = await admin.releases.mark("example.com", {
+  release: process.env.GITHUB_SHA?.slice(0, 7) ?? "dev",
+  url: `https://github.com/example/site/commit/${process.env.GITHUB_SHA}`,
+});
+
+if (!marked.ok) console.error(marked.error.code, marked.error.message);
+```
+
+`createClient` from `@spoar/client` has the same method as `api.releases.mark()`.
+
+## Get an alert when a release is worse
+
+The `release.regression` alert event is opt-in per alert target. Once a day, in the `rollup` job, the API checks each release first seen in the last 7 days that has been live for 24 hours or has 500 pageviews. It compares that release with the release first seen before it, and fires when:
+
+- the Real Experience Score fell by 10 points or more,
+- the error rate at least doubled, with at least 10 errors, or
+- at least 3 new issues were first seen in it.
+
+Each release alerts once. The alert lists every reason with the value before and after, and links to the comparison. Add `release.regression` to a target's `on` list to subscribe. [Alerts](/docs/api/alerts#release-regressions) shows how to change the thresholds, and [Admin](/docs/sdk/admin) how to set targets.
+
+## Read releases from the API
+
+Two routes read releases at the same access level as the other aggregate reads:
+
+- `GET /v2/projects/:project/releases` lists the releases first seen in the range, newest first and paged. The range defaults to `90d`.
+- `GET /v2/projects/:project/releases/compare?base=<name>&head=<name>` compares two releases. Without `head` it takes the newest release, and without `base` the release first seen before `head`. Each metric answers `base`, `head`, `delta` and `deltaPercent`, which is `null` when `base` is zero. An unknown release answers `404`.
+
+In `@spoar/client` these are `releases()` and `compareReleases()` on a project scope:
+
+```ts
+const scope = api.project("example.com").period("30d");
+
+const list = await scope.releases();
+const diff = await scope.compareReleases({ head: "4f9c2e1" });
+```
+
+Both take only the range. Traffic is always human and the environment production.
+
+The speed routes take a `release` parameter, such as `/v2/projects/:project/speed?release=4f9c2e1`, and read raw samples only. The other reads filter on a release with `filter[release]=4f9c2e1`, and break down by it with the `release` dimension. See the [API reference](/docs/reference).
