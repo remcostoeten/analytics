@@ -6,11 +6,14 @@ import type { Nullable } from "@spoar/shared/semantic";
 import type { EngineError } from "../errors";
 import type { AlertStore } from "../ports/alerts";
 import type { IssueStore } from "../ports/issues";
+import type { ReleaseStore } from "../ports/releases";
 import type { SpeedStore } from "../ports/speed";
 import { dispatchAlerts } from "./dispatch";
 import type { DispatchSummary } from "./dispatch";
 import type { AlertLinks } from "./links";
 import { queueIssueAlerts } from "./queue-issues";
+import { defaultReleaseRegression, queueReleaseAlerts } from "./queue-releases";
+import type { ReleaseRegression } from "./queue-releases";
 import { defaultSpeedDrop, queueSpeedAlerts } from "./queue-speed";
 import type { SpeedDrop } from "./queue-speed";
 import type { ChannelDriver, RetryPolicy } from "./types";
@@ -19,6 +22,7 @@ export type AlertsOptions = {
   channels: ChannelDriver[];
   retry?: Partial<RetryPolicy>;
   speedDrop?: Partial<SpeedDrop>;
+  releaseRegression?: Partial<ReleaseRegression>;
 };
 
 export type AlertsPlugin = {
@@ -26,6 +30,7 @@ export type AlertsPlugin = {
   channels: ChannelDriver[];
   retry: Partial<RetryPolicy>;
   speedDrop: SpeedDrop;
+  releaseRegression: ReleaseRegression;
   channel: (name: ChannelName) => Nullable<ChannelDriver>;
 };
 
@@ -41,7 +46,8 @@ export type AlertsRun = DispatchSummary & { queued: number };
 /**
  * @name alerts
  * @description The alerts plugin: lists the channels this deployment allows, the retry policy
- * for all of them, and when a `speed.drop` fires (`speedDrop`, over `defaultSpeedDrop`). With it in the config the API adds the alert routes and the alerts job; a
+ * for all of them, when a `speed.drop` fires (`speedDrop`, over `defaultSpeedDrop`) and when a
+ * `release.regression` fires (`releaseRegression`, over `defaultReleaseRegression`). With it in the config the API adds the alert routes and the alerts job; a
  * channel left out answers `VALIDATION_FAILED` for targets on it.
  *
  * @example
@@ -53,6 +59,7 @@ export function alerts(options: AlertsOptions): AlertsPlugin {
     channels: options.channels,
     retry: options.retry ?? {},
     speedDrop: { ...defaultSpeedDrop, ...options.speedDrop },
+    releaseRegression: { ...defaultReleaseRegression, ...options.releaseRegression },
     channel: (name) => options.channels.find((channel) => channel.name === name) ?? null,
   };
 }
@@ -103,4 +110,27 @@ export async function runSpeedAlerts(
     drop: plugin.speedDrop,
   });
   return slower.ok ? ok({ queued: slower.value.queued }) : slower;
+}
+
+/**
+ * @name runReleaseAlerts
+ * @description Queues a `release.regression` for each release of a subscribed project that is
+ * worse than the release before it. The daily rollup job runs it next to `runSpeedAlerts`; the
+ * next alerts run sends what it queued.
+ *
+ * @example
+ * await runReleaseAlerts(plugin, { releases, alerts: store, links: apiLinks(apiUrl) }, new Date());
+ */
+export async function runReleaseAlerts(
+  plugin: AlertsPlugin,
+  job: { releases: ReleaseStore; alerts: AlertStore; links: AlertLinks },
+  now: Date,
+): Promise<Result<{ queued: number }, EngineError>> {
+  const worse = await queueReleaseAlerts(job.releases, job.alerts, {
+    links: job.links,
+    channels: plugin.channels.map((channel) => channel.name),
+    now,
+    rules: plugin.releaseRegression,
+  });
+  return worse.ok ? ok({ queued: worse.value.queued }) : worse;
 }

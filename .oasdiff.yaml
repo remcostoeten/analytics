@@ -1,0 +1,2 @@
+severity-levels: .github/oasdiff/severity-levels.txt
+err-ignore: .github/oasdiff/err-ignore.txt

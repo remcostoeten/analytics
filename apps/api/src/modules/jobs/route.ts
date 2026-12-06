@@ -7,11 +7,12 @@ import type {
   JobName,
   LogStore,
   OpsStore,
+  ReleaseStore,
   SpeedStore,
 } from "@spoar/engine";
 import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
-import { runAlerts, runSpeedAlerts } from "@spoar/engine/alerts";
+import { runAlerts, runReleaseAlerts, runSpeedAlerts } from "@spoar/engine/alerts";
 import type { Nullable } from "@spoar/shared/semantic";
 import { Elysia, t } from "elysia";
 
@@ -32,6 +33,7 @@ export type JobsOptions = {
   clock: () => Date;
   logs?: Nullable<LogStore>;
   annotations?: Nullable<AnnotationStore>;
+  releases?: Nullable<ReleaseStore>;
 };
 
 type Set = { status?: unknown; headers: { [name: string]: unknown } };
@@ -65,7 +67,7 @@ function startOfDay(at: Date) {
  * `rollup?days=2` runs the session layer of bot detection over the previous UTC day, then rolls
  * the last `days` UTC days of `web_vitals` into `rollup_vitals` and drops raw speed rows past the
  * retention of projects with it on, marks releases first seen in those days with an automatic
- * release annotation, and with alerts on queues speed drops; `cleanup` deletes events, sessions, raw speed rows,
+ * release annotation, and with alerts on queues speed drops and release regressions; `cleanup` deletes events, sessions, raw speed rows,
  * log lines and finished alert deliveries past a project's retention, 50,000 of each per run, only when `retentionEnabled` is
  * on, plus expired widget tokens, day-old rate limit rows and the rows of deleted projects; `alerts` queues new
  * issues and regressions and sends due deliveries to the alert targets; `crux` compares each
@@ -156,6 +158,17 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
     );
   }
 
+  async function queueReleaseRegressions(
+    now: Date,
+  ): Promise<Result<{ queued: number }, EngineError>> {
+    if (!options.alerts || !options.releases) return ok({ queued: 0 });
+    return runReleaseAlerts(
+      options.alerts.plugin,
+      { releases: options.releases, alerts: options.alerts.store, links: options.alerts.links },
+      now,
+    );
+  }
+
   const route = { access: "cron" as const, response: { 200: JobResult, ...errorResponses } };
   const tags = ["Jobs"];
 
@@ -183,6 +196,8 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
           if (!marked.ok) return marked;
           const slower = await queueSpeedDrops(now);
           if (!slower.ok) return slower;
+          const worse = await queueReleaseRegressions(now);
+          if (!worse.ok) return worse;
           return ok({
             startDay: from.toISOString().slice(0, 10),
             days,
@@ -205,7 +220,7 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
         detail: {
           summary: "Roll up speed",
           description:
-            "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) for the next alerts run to send. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
+            "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) and release regressions (a release first seen in the last 7 days, live for 24 hours or past 500 pageviews, against the release before it) for the next alerts run to send. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
           tags,
         },
       },

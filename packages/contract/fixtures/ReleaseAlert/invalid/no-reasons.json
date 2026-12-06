@@ -1,0 +1,14 @@
+{
+  "expectedPath": "/release/reasons",
+  "value": {
+    "name": "release.regression",
+    "project": "remcostoeten.nl",
+    "release": {
+      "name": "v1.3.0",
+      "previous": "v1.2.0",
+      "firstSeen": "2026-12-04T09:30:00.000Z",
+      "reasons": [],
+      "url": "https://api.analytics.remcostoeten.nl/v2/projects/remcostoeten.nl/releases/compare?base=v1.2.0&head=v1.3.0"
+    }
+  }
+}

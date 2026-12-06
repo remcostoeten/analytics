@@ -82,6 +82,7 @@ discord({ url: string; name?: string; on?: AlertEventName[]; enabled?: boolean }
 - `on` defaults to every issue event, `issue.new` and `issue.regression`.
 - `enabled` defaults to `true`.
 - `speed.drop` is opt-in. List it in `on` to hear when yesterday's Real Experience Score fell 10 points or more, to under 90, against the 7 days before.
+- `release.regression` is opt-in. List it in `on` to hear when a release is worse than the one before it: a lower score, more errors or new issues.
 
 ### `alerts.sync(project, targets)`
 

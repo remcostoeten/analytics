@@ -11,7 +11,7 @@ There are two parts. Whoever runs the API turns alerts on in `apps/api/analytics
 | Word | Means |
 | --- | --- |
 | plugin | An opt-in part of the API, listed in the config: `alerts()` |
-| alert event | Something worth telling: `issue.new`, `issue.regression`, `speed.drop` |
+| alert event | Something worth telling: `issue.new`, `issue.regression`, `speed.drop`, `release.regression` |
 | channel | A way to send alerts, enabled in the config: `mail()`, `webhook()`, `discord()` |
 | target | Where one project's alerts go on one channel: recipients or a URL, and the events it wants |
 | transport | How mail leaves the deployment: `smtp(url)` or `resend(key)` |
@@ -65,6 +65,16 @@ export default defineConfig({
 ```ts
 alerts({ channels, speedDrop: { points: 15, below: 85, baselineDays: 14 } });
 ```
+
+## Release regressions
+
+`release.regression` is opt-in per target. Once a day, in the rollup job, the API looks at each release first seen in the last 7 days that has been live for 24 hours or has 500 pageviews, and compares it with the release first seen before it, over production traffic. It fires when the Real Experience Score fell 10 points or more, the errors per 1,000 pageviews at least doubled with at least 10 errors, or at least 3 new issues first appeared in it. A release alerts once, and the alert lists each reason with the value before and after and links to `GET /v2/projects/:project/releases/compare` with `base` and `head` set. Change the numbers in the config:
+
+```ts
+alerts({ channels, releaseRegression: { points: 15, newIssues: 5 } });
+```
+
+The other settings are `errorFactor`, `minErrors`, `liveHours` and `pageviews`.
 
 ## A project's targets
 

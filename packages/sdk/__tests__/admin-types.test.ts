@@ -114,6 +114,11 @@ describe("admin types", () => {
     expectTypeOf<AlertEventOf<"issue.new">["name"]>().toEqualTypeOf<"issue.new">();
     expectTypeOf<AlertEventOf<"issue.regression">["issue"]["title"]>().toEqualTypeOf<string>();
     expectTypeOf<AlertEventOf<"speed.drop">["speed"]["score"]>().toEqualTypeOf<number>();
-    expectTypeOf<AlertEventName>().toEqualTypeOf<"issue.new" | "issue.regression" | "speed.drop">();
+    expectTypeOf<
+      AlertEventOf<"release.regression">["release"]["previous"]
+    >().toEqualTypeOf<string>();
+    expectTypeOf<AlertEventName>().toEqualTypeOf<
+      "issue.new" | "issue.regression" | "speed.drop" | "release.regression"
+    >();
   });
 });

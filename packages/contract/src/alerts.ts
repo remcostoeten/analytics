@@ -7,10 +7,13 @@ import { Count, dataOf, listOf, nullable, oneOf, Timestamp } from "./schema";
 export const IssueAlertName = oneOf(["issue.new", "issue.regression"]);
 export type IssueAlertName = Static<typeof IssueAlertName>;
 
-export const AlertEventName = oneOf(["issue.new", "issue.regression", "speed.drop"], {
-  description:
-    "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before.",
-});
+export const AlertEventName = oneOf(
+  ["issue.new", "issue.regression", "speed.drop", "release.regression"],
+  {
+    description:
+      "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it.",
+  },
+);
 export type AlertEventName = Static<typeof AlertEventName>;
 
 export const ChannelName = oneOf(["mail", "webhook", "discord"], {
@@ -215,7 +218,41 @@ export const SpeedAlert = Type.Object({
 });
 export type SpeedAlert = Static<typeof SpeedAlert>;
 
-export const AlertEvent = Type.Union([IssueAlert, SpeedAlert]);
+export const ReleaseRegressionReason = oneOf(["score", "errors", "issues"], {
+  description:
+    "`score` when the Real Experience Score fell, `errors` when the error rate grew, `issues` when new issues appeared.",
+});
+export type ReleaseRegressionReason = Static<typeof ReleaseRegressionReason>;
+
+export const ReleaseAlert = Type.Object({
+  name: Type.Literal("release.regression"),
+  project: Type.String(),
+  release: Type.Object({
+    name: Type.String({ description: "The release that regressed." }),
+    previous: Type.String({
+      description: "The release it is compared with: the one first seen just before it.",
+    }),
+    firstSeen: Timestamp,
+    reasons: Type.Array(
+      Type.Object({
+        reason: ReleaseRegressionReason,
+        before: Type.Number({
+          description:
+            "The previous release's value: its score, its errors per 1,000 pageviews or its new issues.",
+        }),
+        after: Type.Number({ description: "The same value for this release." }),
+      }),
+      { minItems: 1, description: "Every check that fired, in the order score, errors, issues." },
+    ),
+    url: Type.String({
+      format: "uri",
+      description: "The comparison of the two releases.",
+    }),
+  }),
+});
+export type ReleaseAlert = Static<typeof ReleaseAlert>;
+
+export const AlertEvent = Type.Union([IssueAlert, SpeedAlert, ReleaseAlert]);
 export type AlertEvent = Static<typeof AlertEvent>;
 
 export const WebhookBody = Type.Object(
@@ -239,7 +276,7 @@ export const AlertDelivery = Type.Object({
   event: AlertEventName,
   subject: Type.String({
     description:
-      "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, or `<project>@<day>` for a speed drop.",
+      "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, `<project>@<day>` for a speed drop, or `<project>@<release>` for a release regression.",
   }),
   status: DeliveryStatus,
   attempts: Type.Integer({ minimum: 0, description: "Tries so far." }),
@@ -249,7 +286,9 @@ export const AlertDelivery = Type.Object({
   lastError: nullable(Type.String({ description: "The error of the last failed try." })),
   sentAt: nullable(Timestamp),
   createdAt: Timestamp,
-  payload: Type.Union([IssueAlert, SpeedAlert], { description: "The alert event as sent." }),
+  payload: Type.Union([IssueAlert, SpeedAlert, ReleaseAlert], {
+    description: "The alert event as sent.",
+  }),
 });
 export type AlertDelivery = Static<typeof AlertDelivery>;
 
