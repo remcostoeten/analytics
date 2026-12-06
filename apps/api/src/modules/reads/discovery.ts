@@ -1,8 +1,10 @@
-import type { EventNamesResponse, PropKeysResponse } from "@spoar/contract";
+import type { EventCatalog, EventNamesResponse, PropKeysResponse } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
 import type { DiscoveryScope, EngineError, ReadStore } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
+
+import { readRange } from "./params";
 
 const windowMs = 30 * 86_400_000;
 const defaultLimit = 100;
@@ -79,5 +81,45 @@ export async function propKeys(
     total: found.value.total,
     sampled: found.value.sampled,
     range: range(scope.value),
+  });
+}
+
+/**
+ * @name eventCatalog
+ * @description Every custom event of the `period` (default `30d`) with its count, first and last
+ * seen, and per prop the value types; `builtin=true` adds the events the SDK sends on its own.
+ * String samples per prop are added only when `samples` is true, which the route sets for `read`
+ * and `admin` API tokens. `truncated` is true when the range held more events than one read scans.
+ *
+ * @example
+ * await eventCatalog(store, "skriuw", params, new Date(), false);
+ */
+export async function eventCatalog(
+  store: ReadStore,
+  projectId: string,
+  params: URLSearchParams,
+  now: Date,
+  samples: boolean,
+): Promise<Result<EventCatalog, EngineError>> {
+  const range = readRange(params, now);
+  if (!range.ok) return range;
+  const builtin = params.get("builtin") === "true";
+  const found = await store.eventCatalog({ projectId, ...range.value }, { builtin, samples });
+  if (!found.ok) return found;
+  return ok({
+    data: found.value.events.map((event) => ({
+      name: event.name,
+      count: event.count,
+      firstSeen: event.firstSeen.toISOString(),
+      lastSeen: event.lastSeen.toISOString(),
+      props: event.props.map((prop) =>
+        samples
+          ? { key: prop.key, types: prop.types, samples: prop.samples }
+          : { key: prop.key, types: prop.types },
+      ),
+    })),
+    builtin,
+    truncated: found.value.truncated,
+    range: { from: range.value.from.toISOString(), to: range.value.to.toISOString() },
   });
 }

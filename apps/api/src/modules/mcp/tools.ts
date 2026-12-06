@@ -5,6 +5,7 @@ import {
   CreateProject,
   CreateToken,
   Environment,
+  EventCatalogQuery,
   FilterQuery,
   IssuesQuery,
   Period,
@@ -249,6 +250,32 @@ const realtime = readTool(
   (input) => `${projectPath(input)}/realtime`,
 );
 
+const eventCatalog: Tool = {
+  name: "event_catalog",
+  title: "Event catalog",
+  description:
+    "Every custom event of the period with its count, first and last seen, and per prop the value types it arrived with; `builtin` adds the events the SDK sends on its own. A `read` or `admin` token also gets up to 5 string samples per prop. For checking which events and props a project really receives.",
+  level: "read",
+  readOnly: true,
+  inputSchema: Type.Object({ project: Project, ...EventCatalogQuery.properties }),
+  call: async (input, context) => {
+    const { picked, rest } = split(input, ["project"]);
+    const response = await context.forward({
+      method: "GET",
+      path: `${projectPath(picked)}/events/catalog`,
+      query: rest,
+    });
+    const payload: Json = response.ok ? await response.clone().json() : null;
+    const truncated = isObject(payload) && payload.truncated === true;
+    return fromResponse(
+      response,
+      truncated
+        ? "The range held more events than one read scans; counts cover the newest only."
+        : undefined,
+    );
+  },
+};
+
 const keyStatus = readTool(
   "key_status",
   "Key status",
@@ -477,6 +504,7 @@ export const tools: Tool[] = [
   speed,
   issues,
   realtime,
+  eventCatalog,
   keyStatus,
   sql,
   createProject,

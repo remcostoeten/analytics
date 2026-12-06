@@ -1,3 +1,4 @@
+import type { PropType } from "@spoar/contract";
 import type { Result } from "@spoar/shared/result";
 import type { ProjectID } from "@spoar/shared/semantic";
 
@@ -103,6 +104,20 @@ export type DiscoveryPage = {
   sampled: boolean;
 };
 
+export type CatalogScope = { projectId: ProjectID; from: Date; to: Date };
+
+export type CatalogOptions = { builtin: boolean; samples: boolean };
+
+export type CatalogEntry = {
+  name: string;
+  count: number;
+  firstSeen: Date;
+  lastSeen: Date;
+  props: { key: string; types: { [type in PropType]: number }; samples: string[] }[];
+};
+
+export type CatalogPage = { events: CatalogEntry[]; truncated: boolean };
+
 export type HeatMetric = "visitors" | "pageviews";
 
 export type HeatCell = { weekday: number; hour: number; value: number };
@@ -139,6 +154,7 @@ export type ReadStore = {
   stickinessPeriods: (scope: ReadScope, interval: StickinessInterval) => Read<StickinessPeriods>;
   eventNames: (scope: DiscoveryScope) => Read<DiscoveryPage>;
   propKeys: (scope: DiscoveryScope, event: string | null) => Read<DiscoveryPage>;
+  eventCatalog: (scope: CatalogScope, options: CatalogOptions) => Read<CatalogPage>;
   heatmap: (scope: ReadScope, metric: HeatMetric, timezone: string) => Read<HeatCell[]>;
   places: (
     scope: ReadScope,

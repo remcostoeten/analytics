@@ -1,0 +1,22 @@
+{
+  "expectedPath": "/data/0/props/0/types/number",
+  "value": {
+    "data": [
+      {
+        "name": "purchase",
+        "count": 7,
+        "firstSeen": "2026-09-20T10:00:00.000Z",
+        "lastSeen": "2026-09-26T18:30:00.000Z",
+        "props": [
+          {
+            "key": "amount",
+            "types": { "string": 0, "number": -1, "boolean": 0, "null": 0, "object": 0, "array": 0 }
+          }
+        ]
+      }
+    ],
+    "builtin": false,
+    "truncated": false,
+    "range": { "from": "2026-08-28T16:00:00.000Z", "to": "2026-09-27T16:00:00.000Z" }
+  }
+}

@@ -1,5 +1,6 @@
 export * from "./alerts";
 export * from "./annotations";
+export * from "./catalog";
 export * from "./common";
 export * from "./enums";
 export * from "./errors";

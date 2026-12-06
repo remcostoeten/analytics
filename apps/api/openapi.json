@@ -8629,6 +8629,371 @@
         "operationId": "getV2ProjectsByProjectPropsKeys"
       }
     },
+    "/v2/projects/{project}/events/catalog": {
+      "get": {
+        "summary": "Event catalog",
+        "description": "Every custom event of the `period` (default `30d`) from human production traffic, with its count, first and last seen, and per prop the value types it arrived with. `builtin=true` adds the events the SDK sends on its own, such as `pageview` and `web_vital`. Callers with a `read` or `admin` API token also get up to 5 distinct string values per prop as `samples`; public access never does, as values can hold personal data. Reads at most the newest 100,000 events and sets `truncated` when it reached that cap.",
+        "tags": [
+          "Reads"
+        ],
+        "security": [
+          {},
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d",
+                "90d",
+                "12mo",
+                "all"
+              ],
+              "description": "A range ending at the start of the current UTC hour, so today is included. Ignored when `from` and `to` are sent; `30d` by default."
+            }
+          },
+          {
+            "name": "builtin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "description": "`true` includes the events the SDK sends on its own; default `false`."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": [
+                        {
+                          "name": "signup",
+                          "count": 42,
+                          "firstSeen": "2026-09-01T08:12:00.000Z",
+                          "lastSeen": "2026-09-27T15:58:00.000Z",
+                          "props": [
+                            {
+                              "key": "plan",
+                              "types": {
+                                "string": 42,
+                                "number": 0,
+                                "boolean": 0,
+                                "null": 0,
+                                "object": 0,
+                                "array": 0
+                              },
+                              "samples": [
+                                "free",
+                                "pro"
+                              ]
+                            },
+                            {
+                              "key": "seats",
+                              "types": {
+                                "string": 3,
+                                "number": 30,
+                                "boolean": 0,
+                                "null": 0,
+                                "object": 0,
+                                "array": 0
+                              },
+                              "samples": [
+                                "5"
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "builtin": false,
+                      "truncated": false,
+                      "range": {
+                        "from": "2026-08-28T16:00:00.000Z",
+                        "to": "2026-09-27T16:00:00.000Z"
+                      }
+                    },
+                    {
+                      "data": [
+                        {
+                          "name": "purchase",
+                          "count": 7,
+                          "firstSeen": "2026-09-20T10:00:00.000Z",
+                          "lastSeen": "2026-09-26T18:30:00.000Z",
+                          "props": [
+                            {
+                              "key": "amount",
+                              "types": {
+                                "string": 0,
+                                "number": 7,
+                                "boolean": 0,
+                                "null": 0,
+                                "object": 0,
+                                "array": 0
+                              }
+                            }
+                          ]
+                        }
+                      ],
+                      "builtin": false,
+                      "truncated": true,
+                      "range": {
+                        "from": "2026-08-28T16:00:00.000Z",
+                        "to": "2026-09-27T16:00:00.000Z"
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "builtin",
+                    "truncated",
+                    "range"
+                  ],
+                  "properties": {
+                    "data": {
+                      "description": "Most used first.",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "count",
+                          "firstSeen",
+                          "lastSeen",
+                          "props"
+                        ],
+                        "properties": {
+                          "name": {
+                            "description": "The event name.",
+                            "type": "string"
+                          },
+                          "count": {
+                            "minimum": 0,
+                            "description": "Events with this name.",
+                            "type": "integer"
+                          },
+                          "firstSeen": {
+                            "format": "date-time",
+                            "description": "The oldest event in the range.",
+                            "type": "string"
+                          },
+                          "lastSeen": {
+                            "format": "date-time",
+                            "description": "The newest event in the range.",
+                            "type": "string"
+                          },
+                          "props": {
+                            "description": "Most used first.",
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "key",
+                                "types"
+                              ],
+                              "properties": {
+                                "key": {
+                                  "description": "The prop key.",
+                                  "type": "string"
+                                },
+                                "types": {
+                                  "description": "Events that carried this key, per value type.",
+                                  "type": "object",
+                                  "required": [
+                                    "string",
+                                    "number",
+                                    "boolean",
+                                    "null",
+                                    "object",
+                                    "array"
+                                  ],
+                                  "properties": {
+                                    "string": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "number": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "boolean": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "null": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "object": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "array": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  }
+                                },
+                                "samples": {
+                                  "maxItems": 5,
+                                  "description": "Up to 5 distinct string values, most frequent first. Only for callers with a `read` or `admin` API token, as values can hold personal data.",
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "builtin": {
+                      "description": "Whether events the SDK sends on its own, such as `pageview`, are included.",
+                      "type": "boolean"
+                    },
+                    "truncated": {
+                      "description": "True when the range held more than the 100,000 newest events one read scans; counts then cover those events only.",
+                      "type": "boolean"
+                    },
+                    "range": {
+                      "description": "The time range the numbers cover, in UTC.",
+                      "type": "object",
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "properties": {
+                        "from": {
+                          "format": "date-time",
+                          "description": "Start of the range, inclusive.",
+                          "type": "string"
+                        },
+                        "to": {
+                          "format": "date-time",
+                          "description": "End of the range, exclusive.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectEventsCatalog"
+      }
+    },
     "/v2/projects/{project}/heatmap": {
       "get": {
         "summary": "Weekday and hour heatmap",
