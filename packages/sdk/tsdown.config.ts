@@ -32,4 +32,12 @@ export default defineConfig([
   { ...adapter, entry: { vue: "src/vue/index.ts" } },
   { ...adapter, entry: { svelte: "src/svelte/index.ts", "svelte-kit": "src/svelte/kit.ts" } },
   { ...adapter, entry: { solid: "src/solid/index.ts", "solid-router": "src/solid/router.ts" } },
+  {
+    ...adapter,
+    entry: {
+      effect: "src/effect/index.ts",
+      "effect-server": "src/effect/server.ts",
+      "effect-platform": "src/effect/platform.ts",
+    },
+  },
 ]);
