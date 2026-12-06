@@ -24,6 +24,9 @@
 		"typecheck": "tsgo --noEmit",
 		"test": "bun test"
 	},
+	"dependencies": {
+		"@spoar/client": "workspace:^"
+	},
 	"peerDependencies": {
 		"typescript": ">=5.5"
 	},
