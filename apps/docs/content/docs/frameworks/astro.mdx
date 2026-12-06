@@ -48,9 +48,12 @@ import { clicks, errors, speedInsights } from "@spoar/sdk/plugins";
 import type { Events } from "./events";
 
 export const analytics = createAnalytics<Events>({
+  release: import.meta.env.PUBLIC_RELEASE,
   plugins: [clicks(), speedInsights(), errors()],
 });
 ```
+
+`release` ties events and errors to a deploy. Astro exposes only `PUBLIC_` variables to browser code, so set `PUBLIC_RELEASE` at build time, for example `PUBLIC_RELEASE=$(git rev-parse --short HEAD)`.
 
 Import it from a `<script>` in the layout every page uses. Astro bundles the script and runs it in the browser only:
 

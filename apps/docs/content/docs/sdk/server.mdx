@@ -59,7 +59,7 @@ type ServerConfig = {
 - `secret`: the project's secret key (`sk_...`).
 - `endpoint`: the API's base URL.
 - `project`: the project id.
-- `release`: attached to every event.
+- `release`: attached to every event. Without it, and without one in `SPOAR_CONFIG`, it comes from the first set build variable among `NEXT_PUBLIC_SPOAR_RELEASE`, `SPOAR_RELEASE`, `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA`, `VERCEL_GIT_COMMIT_SHA`, `CF_PAGES_COMMIT_SHA`, `WORKERS_CI_COMMIT_SHA` and `GITHUB_SHA`, with a full commit SHA shortened to 7 characters. See [`release`](/docs/sdk/options#release).
 - `origin`: the site's origin, such as `https://example.com`. Use it when a call has no `request` or `headers`. The API flags localhost and preview hosts from it. A call's `origin` wins over the request's, which wins over the client's.
 - `fetch`: a custom `fetch`.
 - `waitUntil`: keeps the send alive after the response. On Vercel the runtime's own is used.
