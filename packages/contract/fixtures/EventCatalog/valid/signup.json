@@ -1,0 +1,25 @@
+{
+  "data": [
+    {
+      "name": "signup",
+      "count": 42,
+      "firstSeen": "2026-09-01T08:12:00.000Z",
+      "lastSeen": "2026-09-27T15:58:00.000Z",
+      "props": [
+        {
+          "key": "plan",
+          "types": { "string": 42, "number": 0, "boolean": 0, "null": 0, "object": 0, "array": 0 },
+          "samples": ["free", "pro"]
+        },
+        {
+          "key": "seats",
+          "types": { "string": 3, "number": 30, "boolean": 0, "null": 0, "object": 0, "array": 0 },
+          "samples": ["5"]
+        }
+      ]
+    }
+  ],
+  "builtin": false,
+  "truncated": false,
+  "range": { "from": "2026-08-28T16:00:00.000Z", "to": "2026-09-27T16:00:00.000Z" }
+}

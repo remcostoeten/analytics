@@ -58,6 +58,7 @@ export type { AllReads, AllScope, ProjectReads, ProjectScope } from "./reads/ind
 export type { IssueReads, IssuesOptions, ProjectIssueReads } from "./reads/issues";
 export type {
   AllOnlyReads,
+  EventCatalogOptions,
   EventNamesOptions,
   LiveRowsOptions,
   LiveVisitorsOptions,

@@ -184,6 +184,12 @@ describe("POST /v2/mcp", () => {
     expect(first.result.structuredContent).toHaveProperty("nextCursor");
   });
 
+  test("reads the event catalog", async () => {
+    const result = await call("event_catalog", { project: "site", builtin: "true" });
+    expect(result.result.isError).toBeUndefined();
+    expect(Array.isArray(result.result.structuredContent.data)).toBe(true);
+  });
+
   test("lists tools by token scope", async () => {
     const reads = [
       "list_projects",
@@ -194,6 +200,7 @@ describe("POST /v2/mcp", () => {
       "speed",
       "issues",
       "realtime",
+      "event_catalog",
       "key_status",
     ];
     expect(await listed("at_test_read")).toEqual(reads);

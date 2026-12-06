@@ -1,6 +1,7 @@
 import type {
   ActiveVisitors,
   AnnotationList,
+  EventCatalog,
   EventNamesResponse,
   LineKind,
   LineLevel,
@@ -26,6 +27,8 @@ export type LogsOptions = { level?: LineLevel; kind?: LineKind; q?: string };
 export type EventNamesOptions = { limit?: number };
 
 export type PropKeysOptions = EventNamesOptions & { event?: string };
+
+export type EventCatalogOptions = { builtin?: boolean };
 
 export type LiveVisitorsOptions = LiveRowsOptions & { everyMs?: number; signal?: AbortSignal };
 
@@ -56,6 +59,7 @@ export type ProjectOnlyReads = {
   annotations: (options?: Page) => ClientResult<AnnotationList>;
   eventNames: (options?: EventNamesOptions) => ClientResult<EventNamesResponse>;
   propKeys: (options?: PropKeysOptions) => ClientResult<PropKeysResponse>;
+  eventCatalog: (options?: EventCatalogOptions) => ClientResult<EventCatalog>;
   query: (sql: string, params?: QueryParams) => ClientResult<QueryResult>;
 };
 
@@ -71,7 +75,7 @@ export type AllOnlyReads = {
  * @description The terminals that exist only under `/v2/projects/:project`: the live visitor and
  * session rows, `liveVisitors` as an async iterable that reads `realtime/visitors` every
  * `everyMs` (5 seconds by default) until the signal aborts or a call fails, the dev widget's
- * `overview` and `logs` (the last 100 engine decisions, filtered by level, kind or message text), the `annotations` that overlap the scope's range, the `eventNames` and `propKeys` of the last 30 days for autocomplete, and SQL over the project's views.
+ * `overview` and `logs` (the last 100 engine decisions, filtered by level, kind or message text), the `annotations` that overlap the scope's range, the `eventNames` and `propKeys` of the last 30 days for autocomplete, the `eventCatalog` of event names and prop types over the scope's `period` (with `builtin` for the SDK's own events), and SQL over the project's views.
  *
  * @example
  * const reads = projectOnlyReads(send, { project: "skriuw", period: "7d", filter: {} });
@@ -134,6 +138,12 @@ export function projectOnlyReads(send: Send, state: ScopeState): ProjectOnlyRead
         method: "GET",
         path: `${base}/props/keys`,
         query: { limit: options.limit, event: options.event },
+      }),
+    eventCatalog: (options = {}) =>
+      send.json<EventCatalog>({
+        method: "GET",
+        path: `${base}/events/catalog`,
+        query: { period, builtin: options.builtin },
       }),
     query: (sql, params) =>
       send.json<QueryResult>({

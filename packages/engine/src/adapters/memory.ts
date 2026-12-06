@@ -19,6 +19,7 @@ import type { LogFields, LogLevel } from "../ports/logger";
 export { memoryAlerts } from "./memory-alerts";
 export { memoryAnomalies } from "./memory-anomalies";
 export type { AnomalyEvent } from "./memory-anomalies";
+export { memoryCatalog } from "./memory-catalog";
 export { memoryLogs } from "./memory-logs";
 
 export const emptyRecord: GeoRecord = {

@@ -1,5 +1,7 @@
 import {
   BreakdownResponse,
+  EventCatalog,
+  EventCatalogQuery,
   EventNamesResponse,
   HeatmapResponse,
   LiveEvents,
@@ -20,11 +22,11 @@ import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import { Elysia, t } from "elysia";
 
-import { canReadDetail } from "../../access/rules";
+import { canReadDetail, isListed } from "../../access/rules";
 import type { AccessDeps, Caller } from "../../access/types";
 import { access } from "../../plugins/access";
 import { errorResponses } from "../../plugins/error-responses";
-import { eventNames, propKeys } from "./discovery";
+import { eventCatalog, eventNames, propKeys } from "./discovery";
 import { heatmap, lifecycle, paths, places, retention, stickiness } from "./explore";
 import { download } from "./export";
 import type { Listing } from "./export";
@@ -52,13 +54,18 @@ import {
 
 const tags = ["Reads"];
 
+function readsSamples(caller: Caller, project: ProjectRecord | null) {
+  if (!project || caller.kind !== "token") return false;
+  return (caller.scope === "read" || caller.scope === "admin") && isListed(caller, project.id);
+}
+
 type Route = { request: Request; caller: Caller; project: ProjectRecord | null; set: Set };
 const readResponses = { ...errorResponses, 429: errorResponses[400] };
 
 /**
  * @name readsModule
  * @description The aggregate reads under `/v2/projects/:project`: `stats`, `timeseries`,
- * `breakdown/:dimension`, `paths`, `retention`, `lifecycle`, `stickiness`, `heatmap`, `map`, the autocomplete lists `events/names` and `props/keys`, `realtime` and the live feed
+ * `breakdown/:dimension`, `paths`, `retention`, `lifecycle`, `stickiness`, `heatmap`, `map`, the autocomplete lists `events/names` and `props/keys`, the `events/catalog` of event names and prop types, `realtime` and the live feed
  * `realtime/events`, all at the `project` level; the feed adds visitor and session ids only with
  * `detail` access. Public projects answer with
  * `Cache-Control: public, s-maxage=60`, private ones with `private, max-age=60` (`realtime`
@@ -314,6 +321,32 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
           summary: "Prop keys for autocomplete",
           description:
             "Distinct event prop keys of the last 30 days with counts, optionally for one `event`, from human production traffic. Reads at most the newest 20,000 events, or 5,000 for one event, and sets `sampled` when it reached that cap.",
+          tags,
+        },
+      },
+    )
+    .get(
+      "/projects/:project/events/catalog",
+      ({ request, caller, project, set }) => {
+        const samples = readsSamples(caller, project);
+        return gate.answer(
+          request,
+          caller,
+          project,
+          set,
+          samples ? "private" : "aggregate",
+          (params, id) => eventCatalog(options.store, id, params, options.clock(), samples),
+        );
+      },
+      {
+        params: ProjectParams,
+        query: EventCatalogQuery,
+        access: "project",
+        response: { 200: EventCatalog, ...readResponses },
+        detail: {
+          summary: "Event catalog",
+          description:
+            "Every custom event of the `period` (default `30d`) from human production traffic, with its count, first and last seen, and per prop the value types it arrived with. `builtin=true` adds the events the SDK sends on its own, such as `pageview` and `web_vital`. Callers with a `read` or `admin` API token also get up to 5 distinct string values per prop as `samples`; public access never does, as values can hold personal data. Reads at most the newest 100,000 events and sets `truncated` when it reached that cap.",
           tags,
         },
       },

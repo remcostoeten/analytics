@@ -127,6 +127,7 @@ Added routes, all under `/v2/projects/:project` with the shared query parameters
 | GET | `/stickiness?interval=week` | project | How many visitors were active on 1, 2, 3 and more days in the range, and with `interval` per week or month |
 | GET | `/events/names` | project | Distinct event names of the last 30 days with counts, for autocomplete |
 | GET | `/props/keys?event=signup` | project | Distinct event prop keys of the last 30 days with counts, optionally for one event |
+| GET | `/events/catalog?period=30d&builtin=false` | project | Every custom event with counts, first and last seen, and per prop the value types; string samples for `read` and `admin` tokens |
 | GET | `/heatmap` | project | Visitors or pageviews by weekday and hour of day, in the project's or a given timezone |
 | GET | `/map?level=city` | project | Visitor counts per country, region or city with coordinates for a map |
 | GET | `/realtime/events` | project | Incoming events for the live view, with the same filters: long-polling with `after`, or server-sent events with `Accept: text/event-stream`. Visitor and session ids need `detail` |
@@ -380,6 +381,41 @@ All six take the shared range, traffic and filter parameters, and answer without
   "total": 5,
   "sampled": false,
   "range": { "from": "2026-08-28T16:40:00.000Z", "to": "2026-09-27T16:40:00.000Z" }
+}
+```
+
+### Event catalog
+
+`GET /v2/projects/:project/events/catalog` lists the events a project really receives, for `spoar check` (decision 49). It needs `project` access and covers the `period` (default `30d`) of human production traffic.
+
+- Per event: `name`, `count`, `firstSeen` and `lastSeen`. Per prop: `key` and `types`, the number of events that carried the key with a `string`, `number`, `boolean`, `null`, `object` or `array` value. Fields the SDK stores next to props are left out as on `props/keys`.
+- Events the SDK sends on its own (`builtInEvents` in `@spoar/contract`: `pageview`, `web_vital`, `error`, `autocapture` and the rest) are left out unless `builtin=true`.
+- `samples` holds up to 5 distinct string values per prop, most frequent first, only for callers with a `read` or `admin` API token that lists the project. Public access never gets them, as values can hold personal data. Those answers are `private, no-store`.
+- It scans at most the newest 100,000 events; `truncated: true` means the range held more.
+
+`GET /v2/projects/remcostoeten.nl/events/catalog` with a read token
+
+```json
+200 OK
+{
+  "data": [
+    {
+      "name": "signup",
+      "count": 42,
+      "firstSeen": "2026-09-01T08:12:00.000Z",
+      "lastSeen": "2026-09-27T15:58:00.000Z",
+      "props": [
+        {
+          "key": "plan",
+          "types": { "string": 42, "number": 0, "boolean": 0, "null": 0, "object": 0, "array": 0 },
+          "samples": ["free", "pro"]
+        }
+      ]
+    }
+  ],
+  "builtin": false,
+  "truncated": false,
+  "range": { "from": "2026-08-28T16:00:00.000Z", "to": "2026-09-27T16:00:00.000Z" }
 }
 ```
 

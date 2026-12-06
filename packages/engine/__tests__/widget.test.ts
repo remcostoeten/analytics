@@ -254,6 +254,7 @@ describe("composeOverview", () => {
     stickinessPeriods: async () => ok({ overall: [], periods: [] }),
     eventNames: async () => ok({ rows: [], total: 0, sampled: false }),
     propKeys: async () => ok({ rows: [], total: 0, sampled: false }),
+    eventCatalog: async () => ok({ events: [], truncated: false }),
     heatmap: async () => ok([]),
     places: async () => ok({ rows: [], total: 0, scopeVisitors: 0 }),
   };
