@@ -52,9 +52,9 @@ A private project answers 404, not 403, to callers without access, so its name d
 | GET | `/v2/projects/:project/anomalies` | project | Planned (decision 47): daily traffic anomalies with their explanation, `period` (default `90d`) and `status=open\|dismissed\|all` |
 | POST | `/v2/projects/:project/anomalies/:anomaly/dismiss` | admin | Planned (decision 47): dismiss an anomaly |
 | POST | `/v2/projects/:project/anomalies/:anomaly/restore` | admin | Planned (decision 47): reopen a dismissed anomaly |
-| GET | `/v2/projects/:project/releases` | project | Planned (decision 48): releases seen in the range with traffic, errors, new issues and speed |
-| GET | `/v2/projects/:project/releases/compare` | project | Planned (decision 48): every release metric for `base` and `head` with the delta |
-| POST | `/v2/projects/:project/releases` | admin or project secret key | Planned (decision 48): deploy hook that marks a release before its first event |
+| GET | `/v2/projects/:project/releases` | project | Releases first seen in the range (default `90d`) with traffic, errors, new issues and speed (decision 48) |
+| GET | `/v2/projects/:project/releases/compare` | project | Every release metric for `base` and `head` with the delta (decision 48) |
+| POST | `/v2/projects/:project/releases` | admin or project secret key | Deploy hook that marks a release before its first event (decision 48) |
 | GET | `/v2/projects/:project/events/catalog` | project | Custom event names, counts and prop types; sample values only with a `read` or `admin` token. |
 | GET | `/v2/projects/:project/privacy` | public while `privacyPage` is on | Facts about the project's data handling as JSON, or Markdown with `format=md`; 404 while `privacyPage` is off (decision 50) |
 | GET, POST | `/v2/tokens` | admin | List and create API tokens; widget tokens are never listed |
@@ -1156,7 +1156,7 @@ These counters come from Postgres, not instance memory, so they are correct acro
 
 `POST /v2/admin/jobs/cleanup` deletes events, sessions, raw speed rows, log lines and finished alert deliveries older than `retentionDays` on projects with `retentionEnabled` on, up to 50,000 of each per run, and deletes none of them for other projects. It also deletes expired widget tokens, ingest and sign-in rate limit rows older than a day, and the rows of deleted projects, up to 50,000 per table per run, freeing the project id once none remain. Every job run also writes a `jobs` line to each project's log. `POST /v2/admin/jobs/crux` needs `CRUX_API_KEY` and is meant to run weekly. A job that fails or is not configured answers the error envelope (503 for a missing setting) and is recorded as `failed` with its message.
 
-`POST /v2/admin/jobs/rollup?days=8` with the cron secret rolls the last `days` UTC days of `web_vitals` into `rollup_vitals`, drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on, and runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day. Each reason is added once, so a rerun changes nothing. `rowsWritten` counts rollup rows plus events the session signals raised.
+`POST /v2/admin/jobs/rollup?days=8` with the cron secret rolls the last `days` UTC days of `web_vitals` into `rollup_vitals`, drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on, and runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day. Each reason is added once, so a rerun changes nothing. `rowsWritten` counts rollup rows plus events the session signals raised. It then adds a `release` annotation with `source: auto`, titled `Release <name>` and dated at the release's first sighting, for every release seen on production human events in those days that has none yet, and counts them in `releasesMarked`. With `alerts()` in the config it also queues speed drops and `release.regression` alerts for the next alerts run (see [Releases](#releases)).
 
 ```json
 200 OK
@@ -1165,7 +1165,7 @@ These counters come from Postgres, not instance memory, so they are correct acro
 
 ### Speed insights
 
-Four more routes at the `project` access level, all taking `device=mobile|desktop|all` (mobile includes tablets; default all), `environment=production|preview|all` (default production), `percentile=50|75|90|95|99` (default 75), the date range, and `filter[route]`, `filter[page]` and `filter[country]`: `/v2/projects/:project/speed`, `/speed/timeseries?metric=`, `/speed/routes` and `/speed/elements?metric=`. Without the project prefix they cover every readable project. Speed is human traffic only, and a value, rating or score under 20 samples is `null`; each metric carries its `samples`. Speed reads use raw rows for the last 30 days; days before that come from the daily rollup, where each day keeps a log-spaced histogram (2% steps) per route, device and metric. Percentiles over those days merge the histograms, so they land within about 1% of the exact value; days rolled up before the histogram existed fall back to the sample-weighted mean of their stored percentiles. The rollup has no page, country or selector, so `filter[page]`, `filter[country]` and `/speed/elements` cover the last 30 days only, and `/speed/routes` leaves out rolled-up samples without a route. `/speed/timeseries` takes `interval=hour|day` (default day); hourly series cover at most 7 days and raw rows only. `/speed/routes` takes `group=route|path` (default route; `path` covers raw rows only) and `minShare` (default 0.005), which leaves out entries with under that share of the samples, as Vercel hides URLs under 0.5% of visits; `minShare=0` keeps them all. The rollup holds production rows only, so `environment=preview` covers the last 30 days.
+Four more routes at the `project` access level, all taking `device=mobile|desktop|all` (mobile includes tablets; default all), `environment=production|preview|all` (default production), `percentile=50|75|90|95|99` (default 75), `release` (reads raw rows only, so the last 30 days), the date range, and `filter[route]`, `filter[page]` and `filter[country]`: `/v2/projects/:project/speed`, `/speed/timeseries?metric=`, `/speed/routes` and `/speed/elements?metric=`. Without the project prefix they cover every readable project. Speed is human traffic only, and a value, rating or score under 20 samples is `null`; each metric carries its `samples`. Speed reads use raw rows for the last 30 days; days before that come from the daily rollup, where each day keeps a log-spaced histogram (2% steps) per route, device and metric. Percentiles over those days merge the histograms, so they land within about 1% of the exact value; days rolled up before the histogram existed fall back to the sample-weighted mean of their stored percentiles. The rollup has no page, country or selector, so `filter[page]`, `filter[country]` and `/speed/elements` cover the last 30 days only, and `/speed/routes` leaves out rolled-up samples without a route. `/speed/timeseries` takes `interval=hour|day` (default day); hourly series cover at most 7 days and raw rows only. `/speed/routes` takes `group=route|path` (default route; `path` covers raw rows only) and `minShare` (default 0.005), which leaves out entries with under that share of the samples, as Vercel hides URLs under 0.5% of visits; `minShare=0` keeps them all. The rollup holds production rows only, so `environment=preview` covers the last 30 days.
 
 Each metric's percentile is scored 0 to 100 on a log-normal curve where the good threshold scores 90 and the poor threshold 50, and the score is LCP 30%, INP 30%, CLS 25% and FCP 15% of those (TTFB is shown, not scored); metrics without enough samples drop out and the weights of the rest are scaled up. With the values below, LCP 2710 ms scores 86, INP 140 ms 96, CLS 0.06 98 and FCP 1520 ms 96, so the score is 0.3 × 86 + 0.3 × 96 + 0.25 × 98 + 0.15 × 96 = 93.5, shown as 94.
 
@@ -1492,6 +1492,39 @@ GET /v2/projects/remcostoeten.nl/annotations?from=2026-09-01T00:00:00Z&to=2026-1
 - The list takes the read range (`from` and `to`, or `period`, default `30d`) and answers the annotations that overlap it, oldest first, paged with `limit` (1 to 100, default 20) and `cursor`. A range annotation is listed when any part of it falls inside.
 - `PATCH .../annotations/:annotation` changes the fields sent and leaves the rest; `null` clears `endDate`, `note` or `url`. An empty body answers `VALIDATION_FAILED`. `DELETE` answers 204.
 - An `endDate` before `date`, on create or after a change, answers `VALIDATION_FAILED` with `/endDate` in `details.fields`. An id from another project answers `NOT_FOUND`.
+
+### Releases
+
+A release is the `release` the SDK sends on every event and web vital (decision 48). The two reads use the `project` access level and count production events from human traffic only; events without a release count in no release.
+
+```text
+GET /v2/projects/remcostoeten.nl/releases?period=30d
+
+200 OK
+{ "data": [
+  { "name": "4f9c2e1", "firstSeen": "2026-12-04T10:12:00.000Z", "lastSeen": "2026-12-06T08:40:00.000Z",
+    "visitors": 812, "sessions": 1034, "pageviews": 2950, "errors": 12, "errorRate": 4.07, "newIssues": 1, "score": 91,
+    "vitals": { "lcp": { "value": 1840, "samples": 640 }, "inp": { "value": 120, "samples": 410 }, "cls": { "value": 0.041, "samples": 640 },
+                "fcp": { "value": 1210, "samples": 640 }, "ttfb": { "value": null, "samples": 12 } } }
+], "nextCursor": null, "range": { "from": "2026-11-06T00:00:00.000Z", "to": "2026-12-06T09:00:00.000Z" } }
+```
+
+- The list answers the releases first seen in the range (`from` and `to`, or `period`, default `90d`), newest `firstSeen` first, paged with `limit` and `cursor`. `errors` counts events named `error`, `errorRate` is errors per 1,000 pageviews (`null` without pageviews), and `newIssues` counts issues with `first_release` equal to the release.
+- Vitals are p75 over raw `web_vitals` rows, which cover the last 30 days, because `rollup_vitals` has no release. A vital under 20 samples is `null` and left out of `score`, the Real Experience Score.
+- `GET .../releases/compare?base=<name>&head=<name>` answers `{ base, head, metrics, vitals }`: `base` and `head` with their `name`, `firstSeen` and `lastSeen`, and each metric as `{ base, head, delta, deltaPercent }`, vitals with `samples: { base, head }`. `head` defaults to the newest release and `base` to the release first seen before `head`. A vital under 20 samples on either side is `null` on both and left out of both scores. `deltaPercent` is `null` when `base` is zero. An unknown release, or no release before `head`, answers `404 NOT_FOUND`.
+
+```text
+POST /v2/projects/remcostoeten.nl/releases
+Authorization: Bearer sk_...
+{ "release": "4f9c2e1", "url": "https://github.com/remcostoeten/analytics/commit/4f9c2e1" }
+
+201 Created
+{ "data": { "id": "ann_...", "project": "remcostoeten.nl", "title": "Release 4f9c2e1", "kind": "release", "source": "auto", ... } }
+```
+
+- The deploy hook takes `release` (1 to 112 characters), and optionally `date` (default now), `url` and `note`. It accepts the project's secret key (`Authorization: Bearer sk_...`), a wrong one answering `401`, or a project admin by session or `admin` token. A public key is refused.
+- It adds a `release` annotation with `source: auto` titled `Release <release>` and answers `201`. When a release annotation with that title exists, manual or automatic, it answers `200` with it and adds nothing. The rollup job's first sighting then adds no second one, and a manual release annotation with the same title keeps the rollup from adding one.
+- `release.regression` is an opt-in alert event. The rollup job checks each release first seen in the last 7 days that has been live for 24 hours or has 500 pageviews against the release first seen before it, over 90 days of releases, and queues an alert once per release when the score fell 10 points, the error rate at least doubled with at least 10 errors, or at least 3 new issues appeared. `alerts({ releaseRegression })` changes the thresholds.
 
 ### Dev widget
 
