@@ -20,6 +20,7 @@ export type ProjectRecord = {
   debugConsole: boolean;
   replayEnabled: boolean;
   llmEnabled: boolean;
+  privacyPage: boolean;
   allowedOrigins: string[];
   retentionDays: number;
   retentionEnabled: boolean;
@@ -76,6 +77,7 @@ export type ProjectPatch = Partial<
     | "debugConsole"
     | "replayEnabled"
     | "llmEnabled"
+    | "privacyPage"
     | "allowedOrigins"
     | "retentionDays"
     | "retentionEnabled"

@@ -1,0 +1,39 @@
+{
+  "project": {
+    "name": "Docs",
+    "domain": "docs.remcostoeten.nl"
+  },
+  "generatedAt": "2026-12-06T12:00:00.000Z",
+  "facts": [
+    {
+      "id": "ip-address",
+      "group": "collected",
+      "statement": "Your IP address is used to look up an approximate location and to make a hash with a salt that changes every day. The address itself is never stored, and the hash cannot link visits across days.",
+      "source": "always"
+    },
+    {
+      "id": "speed-insights",
+      "group": "collected",
+      "statement": "Page load and interaction timings are recorded to measure the site's speed.",
+      "source": "observed"
+    },
+    {
+      "id": "no-cookies",
+      "group": "not-collected",
+      "statement": "No cookies are set to recognise you.",
+      "source": "always"
+    },
+    {
+      "id": "retention",
+      "group": "storage",
+      "statement": "Data is deleted after 90 days.",
+      "source": "setting"
+    },
+    {
+      "id": "hosting",
+      "group": "runs",
+      "statement": "Hosting: Cloudflare Workers, worldwide",
+      "source": "deployment"
+    }
+  ]
+}

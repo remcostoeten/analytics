@@ -10,6 +10,7 @@ export * from "./limits";
 export * from "./live";
 export * from "./members";
 export * from "./projects";
+export * from "./privacy";
 export * from "./query";
 export * from "./releases";
 export * from "./schema";

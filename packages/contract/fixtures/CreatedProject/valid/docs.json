@@ -10,6 +10,7 @@
     "debugConsole": false,
     "replayEnabled": false,
     "llmEnabled": false,
+    "privacyPage": false,
     "allowedOrigins": [
       "https://docs.remcostoeten.nl"
     ],

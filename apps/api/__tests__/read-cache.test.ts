@@ -26,6 +26,7 @@ const site: ProjectRecord = {
   debugConsole: false,
   replayEnabled: false,
   llmEnabled: false,
+  privacyPage: false,
   allowedOrigins: [],
   retentionDays: 365,
   retentionEnabled: false,

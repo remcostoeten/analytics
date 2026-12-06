@@ -121,6 +121,7 @@ describe("read terminals", () => {
     await reads.eventCatalog({ builtin: true });
     await reads.heatmap({ metric: "pageviews", timezone: "Europe/Amsterdam" });
     await reads.map({ level: "city", limit: 100 });
+    await reads.privacy();
     expect(api.paths()).toEqual([
       "/v2/projects/skriuw/timeseries?period=7d&metric=avg:prop.duration&interval=day&compare=previous",
       "/v2/projects/skriuw/breakdown/prop:plan?period=7d&metrics=visitors,conversion_rate&cursor=20",
@@ -136,6 +137,7 @@ describe("read terminals", () => {
       "/v2/projects/skriuw/events/catalog?period=7d&builtin=true",
       "/v2/projects/skriuw/heatmap?period=7d&metric=pageviews&timezone=Europe/Amsterdam",
       "/v2/projects/skriuw/map?period=7d&level=city&limit=100",
+      "/v2/projects/skriuw/privacy",
     ]);
     expect(api.calls.every((call) => call.method === "GET")).toBe(true);
     expect(api.calls.every((call) => call.authorization === "Bearer at_read")).toBe(true);

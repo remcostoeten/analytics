@@ -1,0 +1,15 @@
+{
+  "expectedPath": "/facts/0/source",
+  "value": {
+    "project": { "name": "Docs", "domain": "docs.remcostoeten.nl" },
+    "generatedAt": "2026-12-06T12:00:00.000Z",
+    "facts": [
+      {
+        "id": "no-cookies",
+        "group": "not-collected",
+        "statement": "No cookies are set to recognise you.",
+        "source": "guessed"
+      }
+    ]
+  }
+}
