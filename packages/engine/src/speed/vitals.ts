@@ -1,5 +1,5 @@
 import type { Nullable } from "@spoar/shared/semantic";
-import { botThreshold } from "@spoar/contract";
+import { botThreshold, maxReleaseLength } from "@spoar/contract";
 
 import type { EventDraft } from "../draft";
 import { vitalRating } from "./score";
@@ -23,6 +23,7 @@ export type VitalRow = {
   navigationType: Nullable<string>;
   botScore: number;
   isPreview: boolean;
+  release: Nullable<string>;
 };
 
 const metrics = new Set<string>(["lcp", "inp", "cls", "fcp", "ttfb"]);
@@ -33,6 +34,11 @@ const pathSuffix = /[?#].*$/;
 
 function text(value: unknown): Nullable<string> {
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function release(value: string | undefined): Nullable<string> {
+  const trimmed = value?.trim().slice(0, maxReleaseLength) ?? "";
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 function device(draft: EventDraft) {
@@ -46,7 +52,8 @@ function device(draft: EventDraft) {
  * bots, internal and localhost traffic, unknown metrics or ratings, and impossible
  * values (negative, CLS above 10, a timing above 120 s). The row id is the project plus the
  * web-vitals metric id, so a later report of the same INP or CLS replaces the earlier one.
- * Tablets count as mobile, and preview deployments are kept with `isPreview` set. The path loses
+ * Tablets count as mobile, and preview deployments are kept with `isPreview` set. The release is
+ * the event's `context.release`, trimmed and capped, or null when empty. The path loses
  * any query string or fragment, and the rating is worked out from the value here rather than
  * taken from the client.
  *
@@ -85,5 +92,6 @@ export function vitalRow(draft: EventDraft): VitalRow | null {
     navigationType: text(props.navigationType),
     botScore: draft.bot.score,
     isPreview: flags.preview,
+    release: release(event.context?.release),
   };
 }

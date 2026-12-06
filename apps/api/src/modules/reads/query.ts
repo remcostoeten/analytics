@@ -14,6 +14,7 @@ import {
   SpeedEnvironment,
   SpeedGroup,
   SpeedInterval,
+  SpeedRelease,
   StickinessInterval,
   TimeseriesQuery,
   VitalMetric,
@@ -258,7 +259,7 @@ export const pageQuery = Type.Object(listFields);
  * @name speedQuery
  * @description The speed reads' query: the date range, `device`, `environment`, `percentile`,
  * `metric` where the route needs one, `interval` for the series, `group` and `minShare` for the
- * routes, the route, page and country filters, and paging.
+ * routes, `release`, the route, page and country filters, and paging.
  *
  * @example
  * app.get("/projects/:project/speed", handler, { query: speedQuery });
@@ -289,6 +290,7 @@ export const speedQuery = Type.Composite([
           "The Web Vital: `lcp`, `inp`, `cls`, `fcp` or `ttfb`. Required on `speed/timeseries` and `speed/elements`.",
       }),
     ),
+    release: Type.Optional(SpeedRelease),
     ...pageFields,
   }),
 ]);

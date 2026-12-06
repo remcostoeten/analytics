@@ -39,8 +39,8 @@ type Read<Value> = (
  * @name speedModule
  * @description Speed insights under `/v2/projects/:project` at the `project` level, so public
  * projects show speed publicly: `speed`, `speed/timeseries`, `speed/routes` and
- * `speed/elements`, each with `device`, `percentile`, the date range and the route, page and
- * country filters, over human traffic only.
+ * `speed/elements`, each with `device`, `percentile`, `release`, the date range and the route,
+ * page and country filters, over human traffic only.
  *
  * @example
  * app.use(speedModule(deps, reads, docsBase));

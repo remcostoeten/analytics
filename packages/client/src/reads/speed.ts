@@ -24,7 +24,8 @@ export type SpeedReads = {
  * @name speedReads
  * @description The speed insights terminals of a scope: the summary score, the metric over time,
  * the per-route table and the slowest elements. Speed routes take the scope's range, environment
- * and `filter[route]`, `filter[page]` and `filter[country]`, never `traffic`.
+ * and `filter[route]`, `filter[page]` and `filter[country]`, never `traffic`, and `release` keeps
+ * one release's samples.
  *
  * @example
  * const reads = speedReads(send, { project: "skriuw", period: "7d", filter: {} });
@@ -47,6 +48,7 @@ export function speedReads(send: Send, state: ScopeState): SpeedReads {
         minShare: options.minShare,
         percentile: options.percentile,
         metric: options.metric,
+        release: options.release,
         limit: options.limit,
         cursor: options.cursor,
       },

@@ -3,6 +3,7 @@ import type { Static } from "@sinclair/typebox";
 
 import { Range } from "./common";
 import { Environment, Percentile, TrafficFilter, VitalMetric, VitalRating } from "./enums";
+import { maxReleaseLength } from "./limits";
 import { listOf, nullable, oneOf, Ratio } from "./schema";
 import speedElementsLcp from "../fixtures/SpeedElementList/valid/lcp.json";
 import speedMobile from "../fixtures/SpeedResponse/valid/mobile.json";
@@ -39,6 +40,13 @@ const ChosenPercentile = Type.Union(Percentile.anyOf, {
 
 const Metric = Type.Union(VitalMetric.anyOf, { description: "The Web Vital as requested." });
 
+export const SpeedRelease = Type.String({
+  minLength: 1,
+  maxLength: maxReleaseLength,
+  description:
+    "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+});
+
 export const SpeedQuery = Type.Object({
   device: Type.Optional(SpeedDevice),
   environment: Type.Optional(SpeedEnvironment),
@@ -54,6 +62,7 @@ export const SpeedQuery = Type.Object({
   ),
   percentile: Type.Optional(Percentile),
   metric: Type.Optional(VitalMetric),
+  release: Type.Optional(SpeedRelease),
 });
 export type SpeedQuery = Static<typeof SpeedQuery>;
 

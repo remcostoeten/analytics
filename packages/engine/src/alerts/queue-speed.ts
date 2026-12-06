@@ -37,6 +37,7 @@ function scopeOf(project: ProjectID, from: Date, to: Date, now: Date): SpeedScop
     route: null,
     path: null,
     country: null,
+    release: null,
     rawFrom: rawVitalsFrom(now),
   };
 }

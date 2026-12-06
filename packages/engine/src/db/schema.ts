@@ -288,9 +288,11 @@ export const webVitals = pgTable(
     botScore: smallint("bot_score").notNull().default(0),
     isInternal: boolean("is_internal").notNull().default(false),
     isPreview: boolean("is_preview").notNull().default(false),
+    release: text("release"),
   },
   (table) => [
     index("web_vitals_project_metric_ts_idx").on(table.projectId, table.metric, table.ts),
+    index("web_vitals_project_release_ts_idx").on(table.projectId, table.release, table.ts),
   ],
 );
 

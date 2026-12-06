@@ -14,6 +14,7 @@ import { defaultEnrichers } from "../src/enrichers";
 import { createEngine } from "../src/pipeline";
 import { syncSessionScores } from "../src/jobs";
 import { defaultSignals } from "../src/signals";
+import type { SpeedScope } from "../src/ports/speed";
 import { experienceScore, metricScore, scoreRating, vitalRating } from "../src/speed/score";
 import { defaultStages } from "../src/stages";
 import { browserEvents, browserRequest, now, project, settings } from "./batch";
@@ -35,15 +36,16 @@ const engine = createEngine(
   settings,
 );
 const speed = drizzleSpeed(drizzle(database));
-const month = {
+const month: SpeedScope = {
   projectIds: ["site"],
   from: new Date("2026-09-01T00:00:00Z"),
   to: new Date("2026-09-04T00:00:00Z"),
-  device: "all" as const,
-  environment: "production" as const,
+  device: "all",
+  environment: "production",
   route: null,
   path: null,
   country: null,
+  release: null,
   rawFrom: new Date("2026-08-29T00:00:00Z"),
 };
 
@@ -78,14 +80,15 @@ async function seed(
     selector?: string;
     path?: string;
     preview?: boolean;
+    release?: string;
   }[],
 ) {
   for (const [index, row] of rows.entries()) {
     await database.query(
-      `INSERT INTO web_vitals (id, project_id, ts, metric, value, rating, route, path, device, selector, is_preview)
-       VALUES ($1, 'site', $2, $3, $4, $5, $6, $9, $7, $8, $10)`,
+      `INSERT INTO web_vitals (id, project_id, ts, metric, value, rating, route, path, device, selector, is_preview, release)
+       VALUES ($1, 'site', $2, $3, $4, $5, $6, $9, $7, $8, $10, $11)`,
       [
-        `seed-${row.metric}-${index}-${row.value}-${row.preview ? "preview" : "production"}`,
+        `seed-${row.metric}-${index}-${row.value}-${row.preview ? "preview" : "production"}-${row.release ?? ""}`,
         `${row.day ?? "2026-09-02"}T${row.hour ?? "10"}:00:00Z`,
         row.metric,
         row.value,
@@ -95,6 +98,7 @@ async function seed(
         row.selector ?? null,
         row.path ?? row.route ?? "/",
         row.preview ?? false,
+        row.release ?? null,
       ],
     );
   }
@@ -192,6 +196,28 @@ describe("ingest", () => {
       "SELECT path, rating FROM web_vitals WHERE id LIKE '%v5-lcp-query'",
     );
     expect(rows.rows).toEqual([{ path: "/checkout", rating: "poor" }]);
+  });
+
+  test("stores the event's trimmed release, and null without one", async () => {
+    const event = vital({ metric: "lcp", id: "v5-lcp-release", value: 900 });
+    const bare = vital({ metric: "lcp", id: "v5-lcp-bare", value: 900 });
+    const blank = vital({ metric: "lcp", id: "v5-lcp-blank", value: 900 });
+    await send(
+      [
+        { ...event, context: { ...event.context, release: " v1.2.0 " } },
+        bare,
+        { ...blank, context: { ...blank.context, release: "  " } },
+      ],
+      browserHeaders.chrome,
+    );
+    const rows = await database.query<{ id: string; release: string | null }>(
+      "SELECT id, release FROM web_vitals WHERE id LIKE '%v5-lcp-release' OR id LIKE '%v5-lcp-bare' OR id LIKE '%v5-lcp-blank' ORDER BY id",
+    );
+    expect(rows.rows).toEqual([
+      { id: `${project.id}:v5-lcp-bare`, release: null },
+      { id: `${project.id}:v5-lcp-blank`, release: null },
+      { id: `${project.id}:v5-lcp-release`, release: "v1.2.0" },
+    ]);
   });
 
   test("a later bot score or internal mark reaches the session's speed rows", async () => {
@@ -477,5 +503,56 @@ describe("environments, hours and paths", () => {
       "SELECT sum(samples)::int AS samples FROM rollup_vitals WHERE project_id = 'site' AND metric = 'ttfb' AND day = '2026-09-10'",
     );
     expect(rolled.rows).toEqual([{ samples: 4 }]);
+  });
+});
+
+describe("releases", () => {
+  const span = {
+    ...month,
+    from: new Date("2026-10-01T00:00:00Z"),
+    to: new Date("2026-10-03T00:00:00Z"),
+  };
+
+  beforeAll(async () => {
+    await seed([
+      ...Array.from({ length: 3 }, (_, index) => ({
+        metric: "fcp",
+        value: 400 + index,
+        day: "2026-10-01",
+        release: "v1",
+      })),
+      ...Array.from({ length: 2 }, (_, index) => ({
+        metric: "fcp",
+        value: 2000 + index,
+        day: "2026-10-02",
+        release: "v2",
+      })),
+      { metric: "fcp", value: 900, day: "2026-10-02" },
+    ]);
+    await speed.rollup(span.from, span.to, new Date("2026-09-01T00:00:00Z"));
+  });
+
+  async function fcpSamples(scope: SpeedScope) {
+    const result = await speed.summary(scope, 75);
+    return result.ok ? result.value.find((row) => row.metric === "fcp")?.samples : null;
+  }
+
+  test("a release keeps only its own samples", async () => {
+    expect(await fcpSamples(span)).toBe(6);
+    expect(await fcpSamples({ ...span, release: "v1" })).toBe(3);
+    expect(await fcpSamples({ ...span, release: "v2" })).toBe(2);
+    expect(await fcpSamples({ ...span, release: "v3" })).toBeUndefined();
+  });
+
+  test("a release reads raw rows even inside the rolled-up range", async () => {
+    const rolled = { ...span, rawFrom: new Date("2026-10-05T00:00:00Z") };
+    expect(await fcpSamples(rolled)).toBe(6);
+    expect(await fcpSamples({ ...rolled, release: "v2" })).toBe(2);
+    const daily = await speed.series({ ...rolled, release: "v1" }, 75, "fcp", "day");
+    expect(daily.ok ? daily.value.map((day) => day.samples) : null).toEqual([3, 0]);
+    const routes = await speed.routes({ ...rolled, release: "v2" }, 75, "route");
+    expect(routes.ok ? routes.value.filter((row) => row.metric === "fcp") : null).toEqual([
+      { route: "/", metric: "fcp", samples: 2, value: 2000.75 },
+    ]);
   });
 });
