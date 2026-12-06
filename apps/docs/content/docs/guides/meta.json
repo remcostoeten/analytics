@@ -2,6 +2,7 @@
   "title": "Guides",
   "pages": [
     "custom-events",
+    "schema-check",
     "identify-users",
     "proxy",
     "server-side-tracking",

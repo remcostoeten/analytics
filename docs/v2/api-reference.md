@@ -55,7 +55,7 @@ A private project answers 404, not 403, to callers without access, so its name d
 | GET | `/v2/projects/:project/releases` | project | Planned (decision 48): releases seen in the range with traffic, errors, new issues and speed |
 | GET | `/v2/projects/:project/releases/compare` | project | Planned (decision 48): every release metric for `base` and `head` with the delta |
 | POST | `/v2/projects/:project/releases` | admin or project secret key | Planned (decision 48): deploy hook that marks a release before its first event |
-| GET | `/v2/projects/:project/events/catalog` | project | Planned (decision 49): custom event names, counts and prop types; sample values only with a `read` or `admin` token |
+| GET | `/v2/projects/:project/events/catalog` | project | Custom event names, counts and prop types; sample values only with a `read` or `admin` token. `spoar check` from `@spoar/cli` reads it (decision 49) |
 | GET | `/v2/projects/:project/privacy` | public while `privacyPage` is on | Planned (decision 50): facts about the project's data handling as JSON, or Markdown with `format=md` |
 | GET, POST | `/v2/tokens` | admin | List and create API tokens; widget tokens are never listed |
 | DELETE | `/v2/tokens/:token` | admin | Revoke a token |
@@ -386,7 +386,7 @@ All six take the shared range, traffic and filter parameters, and answer without
 
 ### Event catalog
 
-`GET /v2/projects/:project/events/catalog` lists the events a project really receives, for `spoar check` (decision 49). It needs `project` access and covers the `period` (default `30d`) of human production traffic.
+`GET /v2/projects/:project/events/catalog` lists the events a project really receives. `spoar check` from `@spoar/cli` compares it with the app's `Events` type (decision 49). The docs guide is `apps/docs/content/docs/guides/schema-check.mdx`. It needs `project` access and covers the `period` (default `30d`) of human production traffic.
 
 - Per event: `name`, `count`, `firstSeen` and `lastSeen`. Per prop: `key` and `types`, the number of events that carried the key with a `string`, `number`, `boolean`, `null`, `object` or `array` value. Fields the SDK stores next to props are left out as on `props/keys`.
 - Events the SDK sends on its own (`builtInEvents` in `@spoar/contract`: `pageview`, `web_vital`, `error`, `autocapture` and the rest) are left out unless `builtin=true`.
