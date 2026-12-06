@@ -49,9 +49,9 @@ A private project answers 404, not 403, to callers without access, so its name d
 | GET | `/v2/projects/:project/annotations` | project | Annotations that overlap the range, by date, paged |
 | POST | `/v2/projects/:project/annotations` | admin | Add an annotation |
 | PATCH, DELETE | `/v2/projects/:project/annotations/:annotation` | admin | Change or delete one annotation |
-| GET | `/v2/projects/:project/anomalies` | project | Planned (decision 47): daily traffic anomalies with their explanation, `period` (default `90d`) and `status=open\|dismissed\|all` |
-| POST | `/v2/projects/:project/anomalies/:anomaly/dismiss` | admin | Planned (decision 47): dismiss an anomaly |
-| POST | `/v2/projects/:project/anomalies/:anomaly/restore` | admin | Planned (decision 47): reopen a dismissed anomaly |
+| GET | `/v2/projects/:project/anomalies` | project | Daily traffic anomalies with their explanation, newest day first; `period` (default `90d`) or `from` and `to`, `status=open\|dismissed\|all` (default `open`), paged (decision 47) |
+| POST | `/v2/projects/:project/anomalies/:anomaly/dismiss` | admin | Dismiss an anomaly; a later check of the day keeps it dismissed (decision 47) |
+| POST | `/v2/projects/:project/anomalies/:anomaly/restore` | admin | Reopen a dismissed anomaly (decision 47) |
 | GET | `/v2/projects/:project/releases` | project | Releases first seen in the range (default `90d`) with traffic, errors, new issues and speed (decision 48) |
 | GET | `/v2/projects/:project/releases/compare` | project | Every release metric for `base` and `head` with the delta (decision 48) |
 | POST | `/v2/projects/:project/releases` | admin or project secret key | Deploy hook that marks a release before its first event (decision 48) |
@@ -63,7 +63,7 @@ A private project answers 404, not 403, to callers without access, so its name d
 | GET | `/v2/members/lookup/:login` | owner | Look a login up on GitHub: canonical casing, numeric id, name and avatar |
 | PATCH, DELETE | `/v2/members/:login` | owner | Change a member's role or projects; remove it and sign it out |
 | GET | `/v2/admin/metrics` | admin | Ingest counters and job history |
-| POST | `/v2/admin/jobs/:job` | cron | Run `rollup`, `cleanup`, `alerts` or `crux`; each run is recorded in the job history |
+| POST | `/v2/admin/jobs/:job` | cron | Run `rollup`, `cleanup`, `alerts` or `crux`, or `anomalies?day=YYYY-MM-DD` to check one past UTC day for traffic anomalies; each run is recorded in the job history |
 | GET, PUT | `/v2/projects/:project/alerts/targets` | admin | The project's alert targets; `PUT` replaces them all (`sync`). Only with `alerts()` in the config |
 | PUT, DELETE | `/v2/projects/:project/alerts/targets/:name` | admin | Create, replace or remove one target |
 | POST | `/v2/projects/:project/alerts/targets/:name/test` | admin | Send a sample alert now |
@@ -1156,7 +1156,7 @@ These counters come from Postgres, not instance memory, so they are correct acro
 
 `POST /v2/admin/jobs/cleanup` deletes events, sessions, raw speed rows, log lines and finished alert deliveries older than `retentionDays` on projects with `retentionEnabled` on, up to 50,000 of each per run, and deletes none of them for other projects. It also deletes expired widget tokens, ingest and sign-in rate limit rows older than a day, and the rows of deleted projects, up to 50,000 per table per run, freeing the project id once none remain. Every job run also writes a `jobs` line to each project's log. `POST /v2/admin/jobs/crux` needs `CRUX_API_KEY` and is meant to run weekly. A job that fails or is not configured answers the error envelope (503 for a missing setting) and is recorded as `failed` with its message.
 
-`POST /v2/admin/jobs/rollup?days=8` with the cron secret rolls the last `days` UTC days of `web_vitals` into `rollup_vitals`, drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on, and runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day. Each reason is added once, so a rerun changes nothing. `rowsWritten` counts rollup rows plus events the session signals raised. It then adds a `release` annotation with `source: auto`, titled `Release <name>` and dated at the release's first sighting, for every release seen on production human events in those days that has none yet, and counts them in `releasesMarked`. With `alerts()` in the config it also queues speed drops and `release.regression` alerts for the next alerts run (see [Releases](#releases)).
+`POST /v2/admin/jobs/rollup?days=8` with the cron secret rolls the last `days` UTC days of `web_vitals` into `rollup_vitals`, drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on, and runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day. Each reason is added once, so a rerun changes nothing. `rowsWritten` counts rollup rows plus events the session signals raised. It then adds a `release` annotation with `source: auto`, titled `Release <name>` and dated at the release's first sighting, for every release seen on production human events in those days that has none yet, and counts them in `releasesMarked`. With `alerts()` in the config it also queues speed drops and `release.regression` alerts for the next alerts run (see [Releases](#releases)). Last it checks the previous UTC day for traffic anomalies, counts the saved rows in `anomalies`, and with `alerts()` queues a `traffic.anomaly` for each new open one (see [Traffic anomalies](#traffic-anomalies)).
 
 ```json
 200 OK
@@ -1525,6 +1525,35 @@ Authorization: Bearer sk_...
 - The deploy hook takes `release` (1 to 112 characters), and optionally `date` (default now), `url` and `note`. It accepts the project's secret key (`Authorization: Bearer sk_...`), a wrong one answering `401`, or a project admin by session or `admin` token. A public key is refused.
 - It adds a `release` annotation with `source: auto` titled `Release <release>` and answers `201`. When a release annotation with that title exists, manual or automatic, it answers `200` with it and adds nothing. The rollup job's first sighting then adds no second one, and a manual release annotation with the same title keeps the rollup from adding one.
 - `release.regression` is an opt-in alert event. The rollup job checks each release first seen in the last 7 days that has been live for 24 hours or has 500 pageviews against the release first seen before it, over 90 days of releases, and queues an alert once per release when the score fell 10 points, the error rate at least doubled with at least 10 errors, or at least 3 new issues appeared. `alerts({ releaseRegression })` changes the thresholds.
+
+### Traffic anomalies
+
+A traffic anomaly is a UTC day whose human, production visitors or pageviews fell outside the usual range for the project (decision 47). The engine code is in `packages/engine/src/anomalies` and the routes in `apps/api/src/modules/anomalies`.
+
+```text
+GET /v2/projects/skriuw/anomalies?period=30d
+
+200 OK
+{ "data": [
+  { "id": "anm_0f8c2a4e-...", "project": "skriuw", "day": "2026-12-05", "metric": "visitors", "direction": "up",
+    "observed": 1840, "expected": 410, "low": 290, "high": 530, "score": 35.7,
+    "explanation": { "dimension": "referrer_domain", "broad": false, "contributors": [
+      { "value": "news.ycombinator.com", "before": 2, "after": 1310, "share": 0.915 },
+      { "value": "lobste.rs", "before": 0, "after": 42, "share": 0.029 } ] },
+    "botShareBefore": 0.08, "botShareAfter": 0.11, "status": "open", "dismissedAt": null, "createdAt": "2026-12-06T02:17:41.000Z" }
+], "nextCursor": null }
+```
+
+- **When it runs.** As the last step of `POST /v2/admin/jobs/rollup`, for the previous UTC day. It checks every project with events in the 28 days before that day (or on it) and reads 29 days of events per project: the checked day and the 28 before it. A failure for one project writes a `warn` line to that project's log and the next project still runs. `POST /v2/admin/jobs/anomalies?day=YYYY-MM-DD` runs only this step for one past UTC day, the previous one by default; a day that is today or later, or not a valid date, answers `400`. This route never queues alerts.
+- **Baseline.** The previous 7 days and the same weekday in each of the 4 weeks before, so the day 7 days back counts twice: up to 11 values. Missing days count as zero, and days before the project's first day with events are left out. Nothing is checked until 14 days after that first day. `expected` is the median; `low` and `high` are the median plus or minus 3 × 1.4826 × MAD, where 10 % of the median, at least 1, stands in for 1.4826 × MAD when the MAD is zero. `score` is the signed change in those units.
+- **Minimum change.** A day outside the band is saved only when it differs from the median by at least 30 visitors or 100 pageviews (`defaultAnomalyOptions` in the engine).
+- **Explanation.** The dimensions are `referrer_domain`, `utm_source`, `utm_campaign`, `channel`, `country`, `page`, `device`, `browser` and `release`. Per value, `before` is its median over the baseline days, `after` its count on the day, and `share` its change divided by the metric's total change. Only values with a positive share rank. The dimension whose top 3 values explain the largest share wins, and those 3 are the `contributors`; `broad` is `true` when they explain less than half. `dimension` is `null` when nothing moved. The breakdowns only run for a project with an anomaly.
+- **Bot share.** `botShareBefore` is the baseline median and `botShareAfter` the day's share of all visitors the human filter removes, 0 to 1.
+- **Reruns.** Rows are unique on project, day and metric. A rerun updates the numbers and the explanation and keeps `status` and `dismissedAt`; a rerun that finds no anomaly leaves an existing row alone.
+- **List.** `project` access, like the aggregate reads. The range is `from` and `to`, or `period` (`24h`, `7d`, `30d`, `90d`, `12mo`, `all`), `90d` by default; `status` is `open` (default), `dismissed` or `all`; `limit` 1 to 100 and `cursor` page it. Newest day first.
+- **Dismiss and restore.** `POST .../anomalies/:anomaly/dismiss` and `.../restore` need `admin` and answer `{ data: anomaly }`. Dismissing keeps the first `dismissedAt`; restoring clears it. An id the project does not have answers `404 NOT_FOUND`.
+- **Alert.** `traffic.anomaly` is opt-in per target. The rollup job queues it once for each new row that is open; the subject is the anomaly id, so a rerun never alerts again. The payload carries `id`, `day`, `metric`, `direction`, `observed`, `expected`, `explanation`, `botShareBefore`, `botShareAfter` and a `url` to this list for that day with `status=all`.
+- **Retention.** The cleanup job deletes rows past `retentionDays` only for projects with `retentionEnabled` on. Deleting a project removes its rows.
 
 ### Dev widget
 

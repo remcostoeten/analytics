@@ -1,0 +1,111 @@
+---
+title: Read traffic anomalies
+description: How Spoar finds days with unusual visitors or pageviews, how it explains them, and how to get an alert or dismiss one.
+icon: TriangleAlert
+---
+
+Spoar checks each project's traffic once a day and saves a traffic anomaly when a day's visitors or pageviews came in far above or below the usual level. Each anomaly says which referrer, campaign, country, page, release or other value accounts for most of the change, and how the bot share moved. This page explains what is checked, how to read an anomaly, and how to get an alert or dismiss one.
+
+## What is checked
+
+The daily `rollup` job checks the previous UTC day as its last step. It counts human visitors and pageviews in the production environment, the same traffic the dashboard shows by default. Bots and events from other environments do not count.
+
+The job checks every project with events in the 28 days before that day. A project that was quiet for those 28 days is skipped. Detection starts 14 days after a project's first event, so a new project gets no anomalies in its first two weeks.
+
+There is no hourly or realtime check. A spike shows up the day after it happened.
+
+## The baseline
+
+Spoar compares the day with up to 11 earlier days: each of the previous 7 days, and the same weekday in each of the 4 weeks before. The day one week back is in both sets, so it counts twice. Days without events count as zero, and days before the project's first event are left out.
+
+- **Expected**: the median of those days.
+- **Usual range**: the median plus or minus 3 times the spread. The spread is 1.4826 times the median absolute deviation. When all baseline days are equal, 10 % of the median stands in for the spread, and at least 1.
+- **Score**: how far the day is from the median in units of the spread, negative for a drop.
+
+A Saturday is compared with the days around it and with earlier Saturdays, so a site that is quiet every weekend does not get a drop each Saturday.
+
+## Why small sites see fewer anomalies
+
+A day only counts as an anomaly when it falls outside the usual range and its change from the median is at least 30 visitors or 100 pageviews. On a site with 15 visitors a day, a jump to 40 is outside the range but changes the count by 25, so nothing is saved. These minimums are fixed in the engine's defaults.
+
+## How an anomaly is explained
+
+For each dimension below, Spoar compares each value's count on the day with its median over the same baseline days:
+
+| Dimension | Values |
+| --- | --- |
+| `referrer_domain` | The referring domain, such as `news.ycombinator.com` |
+| `utm_source` | The `utm_source` of the landing URL |
+| `utm_campaign` | The `utm_campaign` of the landing URL |
+| `channel` | The traffic channel, such as search or social |
+| `country` | The visitor's country |
+| `page` | The page path |
+| `device` | The device type |
+| `browser` | The browser |
+| `release` | The site release the events carry, see [Track releases](/docs/guides/releases) |
+
+A value's share is its change divided by the total change of the metric, so `0.8` means the value accounts for 80 % of it. Only values that moved in the same direction as the anomaly count. Spoar keeps the dimension whose top 3 values explain the largest share and reports those values as `contributors`, each with `before` (the baseline median), `after` (the count on the day) and `share`.
+
+When those 3 values explain less than half of the change, the anomaly is `broad`. The traffic moved across many values at once, such as a general rise from search. A broad anomaly still lists the dimension's top values.
+
+## Read the bot share
+
+`botShareBefore` and `botShareAfter` are the share of all visitors that the human filter removes, as the baseline median and on the day. They range from 0 to 1.
+
+A drop in human visitors together with a rise in bot share means part of the traffic was scored as bots. Check the bot verdicts in the project's logs before you assume fewer people came. A spike with a steady bot share is real human traffic.
+
+## In the dashboard
+
+Open anomalies show as markers on the visitors and pageviews charts of a project, next to its annotations, when the chart is not split. Click a marker to open the explanation panel. It shows the day against the expected count and the usual range, the contributors with their counts before and on the day, and a line on the bot share when it moved 5 points or more.
+
+Click a contributor to filter the view on that value. The dashboard has no filter for `utm_source` and `utm_campaign`, so those contributors show as text. On the home page, a project with an open anomaly in the last 7 days shows **Unusual traffic on** and the day, which links to the panel.
+
+## Read anomalies from the API
+
+`GET /v2/projects/:project/anomalies` lists anomalies newest day first, with the same access as the aggregate reads. It takes `period` (`90d` by default) or `from` and `to`, `status` (`open` by default, `dismissed` or `all`), and `limit` and `cursor` for paging.
+
+```sh
+curl -H "Authorization: Bearer $SPOAR_TOKEN" \
+  "https://api.example.com/v2/projects/example.com/anomalies?period=30d"
+```
+
+`@spoar/client` reads the same list with `anomalies()` on a project scope, and the MCP server has an `anomalies` tool. The full response is in the [API reference](/docs/reference/anomalies/get-v2-projects-project-anomalies).
+
+## Get an alert
+
+`traffic.anomaly` is an opt-in [alert](/docs/api/alerts) event, so a target only gets it when its `on` list names it. The deployment needs `alerts()` in its config. Add the event to a project's targets with the [admin client](/docs/sdk/admin):
+
+```ts
+import { createAdmin, discord, mail } from "@spoar/sdk/admin";
+
+const admin = createAdmin<"example.com">({
+  endpoint: "https://api.example.com",
+  token: process.env.SPOAR_TOKEN,
+});
+
+await admin.alerts.sync("example.com", [
+  mail({ to: ["you@example.com"], on: ["issue.new", "issue.regression", "traffic.anomaly"] }),
+  discord({ url: "https://discord.com/api/webhooks/...", on: ["traffic.anomaly"] }),
+]);
+```
+
+The rollup job queues one alert for each new anomaly that is open, and the hourly `alerts` job sends it. A rerun that updates an anomaly does not alert again, and the backfill route below never sends alerts. A webhook target receives the event as described in [Alert webhooks](/docs/sdk/server#alert-webhooks).
+
+## Dismiss an anomaly
+
+An anomaly you have explained, such as a launch you posted yourself, can be dismissed. Admins see **Dismiss** in the explanation panel, and **Restore** on a dismissed one. A dismissed anomaly leaves the charts and the default list. The API routes are `POST /v2/projects/:project/anomalies/:anomaly/dismiss` and `POST /v2/projects/:project/anomalies/:anomaly/restore`, and [`@spoar/client`](/docs/sdk/read-client) has `anomalies.dismiss(project, id)` and `anomalies.restore(project, id)`.
+
+A later check of the same day updates the numbers and keeps the anomaly dismissed.
+
+## Check a past day
+
+`POST /v2/admin/jobs/anomalies?day=YYYY-MM-DD` with the cron secret runs only the anomaly check for one past UTC day, to backfill or check it again. Without `day` it checks the previous UTC day.
+
+```sh
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" \
+  "$API_URL/v2/admin/jobs/anomalies?day=2026-12-01"
+```
+
+A rerun updates an existing anomaly. If the day no longer counts as an anomaly, the saved one stays as it is.
+
+Anomalies are deleted after `retentionDays` only when automatic deletion is on for the project. Deleting a project removes its anomalies.

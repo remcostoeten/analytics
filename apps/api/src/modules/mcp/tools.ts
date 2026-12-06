@@ -1,6 +1,7 @@
 import { Type } from "@sinclair/typebox";
 import type { TObject } from "@sinclair/typebox";
 import {
+  AnomaliesQuery,
   CheckKeys,
   CreateProject,
   CreateToken,
@@ -249,6 +250,19 @@ const compareReleases = readTool(
   "One release against another: traffic, errors, new issues, the score and each web vital as base, head and the change. Without `head` the newest release; without `base` the release before it.",
   Type.Object({ project: Project, ...ReleaseCompareQuery.properties }),
   (input) => `${projectPath(input)}/releases/compare`,
+);
+
+const anomalies = readTool(
+  "anomalies",
+  "Traffic anomalies",
+  "Days whose human, production visitors or pageviews fell outside the expected band, newest day first; the daily rollup finds them for the previous UTC day. `observed` is the count on the day, `expected` the median of up to 11 baseline days (the previous 7 days and the same weekday in the 4 weeks before), `low` and `high` the band, and `score` the signed distance from the median in robust standard deviations. `explanation.dimension` is the dimension whose values explain the change best and `contributors` its top 3 values, each with `before` (baseline median), `after` (count on the day) and `share` of the total change (`0.8` is 80%). `broad: true` means those values explain less than half of the change. `botShareBefore` and `botShareAfter` are the share of all visitors the human filter removed; a drop in human traffic with a rise in bot share points at bot scoring, not at fewer visitors. `status` is `open` (default), `dismissed` or `all`; the period is `90d` by default.",
+  Type.Object({
+    project: Project,
+    ...AnomaliesQuery.properties,
+    limit: Limit,
+    cursor: Cursor,
+  }),
+  (input) => `${projectPath(input)}/anomalies`,
 );
 
 const issues = readTool(
@@ -521,6 +535,7 @@ export const tools: Tool[] = [
   speed,
   releases,
   compareReleases,
+  anomalies,
   issues,
   realtime,
   eventCatalog,

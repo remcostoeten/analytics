@@ -67,6 +67,7 @@ const api = createApp({
     perMinute: 30,
   },
   annotations: stores.annotations,
+  anomalies: { store: stores.anomalies, source: stores.anomalySource },
   authHandler: null,
 });
 
@@ -121,6 +122,17 @@ beforeAll(async () => {
       await hasher.sha256("at_test_admin"),
       await hasher.sha256("at_test_read"),
       await hasher.sha256("at_test_sql"),
+    ],
+  );
+  await database.query(
+    `INSERT INTO traffic_anomalies (project_id, day, metric, direction, observed, expected, low, high, score, explanation, bot_share_before, bot_share_after)
+     VALUES ('site', '2026-09-26', 'visitors', 'up', 240, 20, 14, 26, 37, $1, 0.1, 0.12)`,
+    [
+      JSON.stringify({
+        dimension: "referrer_domain",
+        broad: false,
+        contributors: [{ value: "news.ycombinator.com", before: 0, after: 220, share: 1 }],
+      }),
     ],
   );
   await database.query(
@@ -190,6 +202,17 @@ describe("POST /v2/mcp", () => {
     expect(Array.isArray(result.result.structuredContent.data)).toBe(true);
   });
 
+  test("reads anomalies through the anomalies route", async () => {
+    const json = await call("anomalies", { project: "site", period: "7d" }, "at_test_read");
+    expect(json.result.isError).toBeUndefined();
+    const [anomaly] = json.result.structuredContent.data;
+    expect(anomaly.id).toStartWith("anm_");
+    expect(anomaly).toMatchObject({ day: "2026-09-26", metric: "visitors", status: "open" });
+    expect(anomaly.explanation.contributors[0].value).toBe("news.ycombinator.com");
+    const dismissed = await call("anomalies", { project: "site", status: "dismissed" });
+    expect(dismissed.result.structuredContent.data).toHaveLength(0);
+  });
+
   test("lists tools by token scope", async () => {
     const reads = [
       "list_projects",
@@ -200,6 +223,7 @@ describe("POST /v2/mcp", () => {
       "speed",
       "releases",
       "compare_releases",
+      "anomalies",
       "issues",
       "realtime",
       "event_catalog",
