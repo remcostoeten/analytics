@@ -20,7 +20,7 @@ Every type, file and route uses these words and no synonyms.
 | Word | Means | Type |
 | --- | --- | --- |
 | plugin | An opt-in part of the API, listed in the config: `alerts()` now, later email reports | `ServerPlugin` |
-| alert event | Something worth telling, with a typed payload: `issue.new`, `issue.regression`, `speed.drop`, `release.regression` | `AlertEvent` |
+| alert event | Something worth telling, with a typed payload: `issue.new`, `issue.regression`, `speed.drop`, `release.regression`, `traffic.anomaly` | `AlertEvent` |
 | channel | A way to send alerts, enabled in the config: `mail()`, `webhook()`, `discord()` | `ChannelDriver` |
 | target | Where one project's alerts go on one channel: recipients, a URL, and the events it wants | `AlertTarget` |
 | transport | How mail leaves the deployment: `smtp(url)` or `resend(key)` | `MailTransport` |
@@ -234,9 +234,9 @@ The contract is the single source of every shape: the API validates with it, Ope
 
 ### Flow
 
-Both steps run in `POST /v2/admin/jobs/alerts`, which `jobs.yml` calls every hour (every 10 minutes until 11 November 2026, which woke the database 144 times a day, then every 30 minutes until 20 November 2026). The `speed.drop` and `release.regression` producers are the exception: their answers change once a day, so the daily `rollup` job queues them and the next alerts run sends them.
+Both steps run in `POST /v2/admin/jobs/alerts`, which `jobs.yml` calls every hour (every 10 minutes until 11 November 2026, which woke the database 144 times a day, then every 30 minutes until 20 November 2026). The `speed.drop`, `release.regression` and `traffic.anomaly` producers are the exception: their answers change once a day, so the daily `rollup` job queues them and the next alerts run sends them.
 
-1. **Queue.** Producers turn what happened into alert events. For each event, one delivery per enabled target of that project subscribed to it, inserted with `ON CONFLICT DO NOTHING` on `(target_id, event_name, subject_id)`, so a retried run never queues twice. `subject_id` is the issue id for `issue.new`, the issue id with its `regressed_at` for `issue.regression`, so every regression alerts once, the project with the UTC day for `speed.drop`, so a drop alerts once a day, and the project with the release name for `release.regression`, so a release alerts once.
+1. **Queue.** Producers turn what happened into alert events. For each event, one delivery per enabled target of that project subscribed to it, inserted with `ON CONFLICT DO NOTHING` on `(target_id, event_name, subject_id)`, so a retried run never queues twice. `subject_id` is the issue id for `issue.new`, the issue id with its `regressed_at` for `issue.regression`, so every regression alerts once, the project with the UTC day for `speed.drop`, so a drop alerts once a day, the project with the release name for `release.regression`, so a release alerts once, and the anomaly id for `traffic.anomaly`.
 2. **Dispatch.** Due deliveries are grouped per target into a batch, and the target's channel sends the batch as one mail or one request. Success marks them `sent`; failure keeps them `pending` with the error and the next attempt from the retry policy, until the policy runs out and they turn `failed`. One failing target never holds back another.
 
 ### Speed drops
@@ -287,6 +287,38 @@ Both steps run in `POST /v2/admin/jobs/alerts`, which `jobs.yml` calls every hou
 }
 ```
 
+### Traffic anomalies
+
+`traffic.anomaly` is opt-in like `speed.drop`, decision 47. The daily `rollup` job checks the previous UTC day for anomalies in human, production visitors and pageviews and saves them in `traffic_anomalies`. Right after that step it queues one `traffic.anomaly` per row it newly created that is still open, to every enabled target of the project subscribed to the event. A rerun that only updates an existing row queues nothing, and the subject is the anomaly id, so an anomaly alerts once. `POST /v2/admin/jobs/anomalies?day=` saves and updates rows but queues no alerts.
+
+The payload carries the day, the metric, the direction, the count against the expected one, the explanation from the anomaly row and the bot share before and after. The renderers tag it `UP` or `DOWN`, title it like "Visitors 2.4x higher than usual on 3 Dec, mostly news.ycombinator.com", list the top values with their counts before and after, add the bot share when it moved more than 10 points, and link to the project's anomalies on that day.
+
+```json
+{
+  "name": "traffic.anomaly",
+  "project": "skriuw",
+  "anomaly": {
+    "id": "anm_0f8c2a4e-6b1d-4c3a-9e2f-7a8b9c0d1e2f",
+    "day": "2026-12-05",
+    "metric": "visitors",
+    "direction": "up",
+    "observed": 1840,
+    "expected": 410,
+    "explanation": {
+      "dimension": "referrer_domain",
+      "broad": false,
+      "contributors": [
+        { "value": "news.ycombinator.com", "before": 2, "after": 1310, "share": 0.915 },
+        { "value": "lobste.rs", "before": 0, "after": 42, "share": 0.029 }
+      ]
+    },
+    "botShareBefore": 0.08,
+    "botShareAfter": 0.11,
+    "url": "https://api.analytics.remcostoeten.nl/v2/projects/skriuw/anomalies?from=2026-12-05T00%3A00%3A00.000Z&to=2026-12-06T00%3A00%3A00.000Z&status=all"
+  }
+}
+```
+
 ### Contract
 
 `packages/contract/src/alerts.ts`: finite sets are literal unions, and a target is a discriminated union on `channel`.
@@ -297,6 +329,7 @@ export const AlertEventName = oneOf([
   "issue.regression",
   "speed.drop",
   "release.regression",
+  "traffic.anomaly",
 ]);
 export const ChannelName = oneOf(["mail", "webhook", "discord"]);
 export const TargetName = Type.String({ minLength: 1, maxLength: 40, pattern: "^[a-z0-9][a-z0-9-]*$" });

@@ -1,6 +1,7 @@
 import type {
   AlertEvent,
   AlertEventName,
+  AnomalyAlert,
   IssueAlert,
   ReleaseAlert,
   SpeedAlert,
@@ -12,6 +13,7 @@ export type AlertEvents = {
   "issue.regression": IssueAlert;
   "speed.drop": SpeedAlert;
   "release.regression": ReleaseAlert;
+  "traffic.anomaly": AnomalyAlert;
 };
 
 export type AlertOf<Name extends AlertEventName> = AlertEvents[Name] & { name: Name };
@@ -21,12 +23,13 @@ export const alertEventNames = [
   "issue.regression",
   "speed.drop",
   "release.regression",
+  "traffic.anomaly",
 ] as const satisfies readonly AlertEventName[];
 
 /**
  * @name defaultAlertEvents
  * @description The events a target subscribes to when it names none: every issue event. Speed
- * drops and release regressions are opt-in.
+ * drops, release regressions and traffic anomalies are opt-in.
  *
  * @example
  * const on = input.on ?? [...defaultAlertEvents];
@@ -42,6 +45,7 @@ export const alertLabels: { [Name in AlertEventName]: { one: string; many: strin
     "issue.regression": { one: "regression", many: "regressions", tag: "REGRESSION" },
     "speed.drop": { one: "speed drop", many: "speed drops", tag: "SLOWER" },
     "release.regression": { one: "release regression", many: "release regressions", tag: "WORSE" },
+    "traffic.anomaly": { one: "traffic change", many: "traffic changes", tag: "TRAFFIC" },
   };
 
 const metricNames = { lcp: "LCP", inp: "INP", cls: "CLS", fcp: "FCP", ttfb: "TTFB" };
@@ -52,19 +56,121 @@ const reasonNames = {
   issues: "new issues",
 };
 
+const dimensionNames = {
+  referrer_domain: "referrer",
+  utm_source: "UTM source",
+  utm_campaign: "campaign",
+  channel: "channel",
+  country: "country",
+  page: "page",
+  device: "device",
+  browser: "browser",
+  release: "release",
+};
+
+const metricLabels = { visitors: "Visitors", pageviews: "Pageviews" };
+
+const monthNames = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+const botShareStep = 10;
+
 function times(count: number) {
   return count === 1 ? "once" : `${count} times`;
+}
+
+function amount(value: number) {
+  return value.toLocaleString("en-US", { maximumFractionDigits: 1 });
+}
+
+function percent(share: number) {
+  return Math.round(share * 100);
+}
+
+function dayLabel(day: string) {
+  return `${Number(day.slice(8, 10))} ${monthNames[Number(day.slice(5, 7)) - 1]}`;
+}
+
+function nextDay(day: string) {
+  return new Date(Date.parse(`${day}T00:00:00.000Z`) + 86_400_000).toISOString();
+}
+
+function anomalyChange({ observed, expected, direction }: AnomalyAlert["anomaly"]) {
+  if (expected <= 0) return null;
+  if (direction === "up" && observed >= expected * 2) {
+    return `${(observed / expected).toFixed(1)}x higher`;
+  }
+  const change = Math.round((Math.abs(observed - expected) / expected) * 100);
+  return `${change}% ${direction === "up" ? "higher" : "lower"}`;
+}
+
+function anomalyTitle(anomaly: AnomalyAlert["anomaly"]) {
+  const metric = metricLabels[anomaly.metric];
+  const day = dayLabel(anomaly.day);
+  const change = anomalyChange(anomaly);
+  const headline = change
+    ? `${metric} ${change} than usual on ${day}`
+    : `${metric} at ${amount(anomaly.observed)} on ${day}, usually 0`;
+  const [top] = anomaly.explanation.contributors;
+  return !anomaly.explanation.broad && top ? `${headline}, mostly ${top.value}` : headline;
+}
+
+function anomalyDetail(anomaly: AnomalyAlert["anomaly"]) {
+  const { explanation } = anomaly;
+  const listed = explanation.contributors
+    .map(({ value, before, after }) => `${value} ${amount(before)} to ${amount(after)}`)
+    .join(", ");
+  const dimension = explanation.dimension ? dimensionNames[explanation.dimension] : null;
+  const before = percent(anomaly.botShareBefore);
+  const after = percent(anomaly.botShareAfter);
+  const parts: Nullable<string>[] = [
+    `${amount(anomaly.observed)} ${anomaly.metric} against ${amount(anomaly.expected)} expected`,
+    dimension && listed
+      ? `${explanation.broad ? "spread out, top " : ""}${dimension}: ${listed}`
+      : explanation.broad
+        ? "spread out"
+        : null,
+    Math.abs(after - before) > botShareStep ? `bot share ${before}% to ${after}%` : null,
+  ];
+  return parts.filter((part) => part !== null).join(" · ");
+}
+
+/**
+ * @name alertTag
+ * @description The short tag in front of an alert event: `UP` or `DOWN` for a traffic anomaly,
+ * otherwise the event's tag from `alertLabels`.
+ *
+ * @example
+ * alertTag(event); // "UP"
+ */
+export function alertTag(event: AlertEvent): string {
+  if (event.name === "traffic.anomaly") return event.anomaly.direction.toUpperCase();
+  return alertLabels[event.name].tag;
 }
 
 /**
  * @name alertTime
  * @description When an alert event happened: the issue's last sighting, the end of the window
- * a speed drop was measured over, or the first sighting of a regressed release.
+ * a speed drop was measured over, the first sighting of a regressed release, or the end of the
+ * day a traffic anomaly was found on.
  *
  * @example
  * alertTime(event); // "2026-09-30T00:00:00.000Z"
  */
 export function alertTime(event: AlertEvent): string {
+  if (event.name === "traffic.anomaly") return nextDay(event.anomaly.day);
   if (event.name === "release.regression") return event.release.firstSeen;
   return event.name === "speed.drop" ? event.speed.to : event.issue.lastSeen;
 }
@@ -72,12 +178,14 @@ export function alertTime(event: AlertEvent): string {
 /**
  * @name alertTitle
  * @description The headline of an alert event: the issue title, the project's Real Experience
- * Score before and after a speed drop, or the regressed release and the one before it.
+ * Score before and after a speed drop, the regressed release and the one before it, or how far a
+ * day's traffic moved and the value that explains most of it.
  *
  * @example
  * alertTitle(event); // "Real Experience Score 92 to 74"
  */
 export function alertTitle(event: AlertEvent): string {
+  if (event.name === "traffic.anomaly") return anomalyTitle(event.anomaly);
   if (event.name === "release.regression") {
     return `Release ${event.release.name} is worse than ${event.release.previous}`;
   }
@@ -90,12 +198,13 @@ export function alertTitle(event: AlertEvent): string {
 /**
  * @name alertUrl
  * @description Where an alert event links to: the issue, the project's speed read, or the
- * comparison of a regressed release with the one before it.
+ * comparison of a regressed release with the one before it, or the project's anomalies on the day.
  *
  * @example
  * alertUrl(event); // "https://api.analytics.remcostoeten.nl/v2/projects/remcostoeten.nl/speed"
  */
 export function alertUrl(event: AlertEvent): string {
+  if (event.name === "traffic.anomaly") return event.anomaly.url;
   if (event.name === "release.regression") return event.release.url;
   return event.name === "speed.drop" ? event.speed.url : event.issue.url;
 }
@@ -104,12 +213,15 @@ export function alertUrl(event: AlertEvent): string {
  * @name alertDetail
  * @description The second line of an alert event: for an issue its culprit, count and release,
  * for a speed drop the rating, the metric that fell most and the sample count, for a release
- * regression each reason with its value before and after.
+ * regression each reason with its value before and after, for a traffic anomaly the count against
+ * the expected one, the top values with their counts before and after, and the bot share when it
+ * moved more than 10 points.
  *
  * @example
  * alertDetail(event); // "needs improvement · LCP fell most · 1,240 samples"
  */
 export function alertDetail(event: AlertEvent): string {
+  if (event.name === "traffic.anomaly") return anomalyDetail(event.anomaly);
   if (event.name === "release.regression") {
     return event.release.reasons
       .map(

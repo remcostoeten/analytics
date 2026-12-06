@@ -9,11 +9,17 @@ import type {
   LogStore,
   OpsStore,
   ReleaseStore,
+  SavedAnomaly,
   SpeedStore,
 } from "@spoar/engine";
 import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
-import { runAlerts, runReleaseAlerts, runSpeedAlerts } from "@spoar/engine/alerts";
+import {
+  runAlerts,
+  runAnomalyAlerts,
+  runReleaseAlerts,
+  runSpeedAlerts,
+} from "@spoar/engine/alerts";
 import type { Day, Nullable, ProjectID } from "@spoar/shared/semantic";
 import { Elysia, t } from "elysia";
 
@@ -89,7 +95,7 @@ function validDay(value: string) {
  * the last `days` UTC days of `web_vitals` into `rollup_vitals` and drops raw speed rows past the
  * retention of projects with it on, marks releases first seen in those days with an automatic
  * release annotation, with alerts on queues speed drops and release regressions, and checks the previous UTC day for
- * traffic anomalies; `anomalies?day=` runs only that check for one day; `cleanup` deletes events, sessions, raw speed rows,
+ * traffic anomalies, queueing a `traffic.anomaly` alert for each new one; `anomalies?day=` runs only that check for one day; `cleanup` deletes events, sessions, raw speed rows,
  * log lines, traffic anomalies and finished alert deliveries past a project's retention, 50,000 of each per run, only when `retentionEnabled` is
  * on, plus expired widget tokens, day-old rate limit rows and the rows of deleted projects; `alerts` queues new
  * issues and regressions and sends due deliveries to the alert targets; `crux` compares each
@@ -211,21 +217,34 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
   async function checkAnomalies(
     day: Day,
     checks: Checks,
-  ): Promise<Result<{ anomalies?: number }, EngineError>> {
-    if (!options.anomalies) return ok({});
+  ): Promise<Result<SavedAnomaly[], EngineError>> {
+    if (!options.anomalies) return ok([]);
     const checked = await runDailyAnomalies(options.anomalies, day);
     if (!checked.ok) return checked;
     for (const one of checked.value) {
       checks.set(
         one.project,
-        one.saved.ok ? { saved: one.saved.value } : { failed: one.saved.error.message },
+        one.saved.ok ? { saved: one.saved.value.length } : { failed: one.saved.error.message },
       );
     }
-    const anomalies = checked.value.reduce(
-      (sum, one) => sum + (one.saved.ok ? one.saved.value : 0),
-      0,
+    return ok(checked.value.flatMap((one) => (one.saved.ok ? one.saved.value : [])));
+  }
+
+  function anomalyCount(saved: SavedAnomaly[]): { anomalies?: number } {
+    return options.anomalies ? { anomalies: saved.length } : {};
+  }
+
+  async function queueAnomalies(
+    saved: SavedAnomaly[],
+    now: Date,
+  ): Promise<Result<{ queued: number }, EngineError>> {
+    if (!options.alerts) return ok({ queued: 0 });
+    return runAnomalyAlerts(
+      options.alerts.plugin,
+      { alerts: options.alerts.store, links: options.alerts.links },
+      saved,
+      now,
     );
-    return ok({ anomalies });
   }
 
   const route = { access: "cron" as const, response: { 200: JobResult, ...errorResponses } };
@@ -263,13 +282,15 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
             if (!worse.ok) return worse;
             const found = await checkAnomalies(previousDay(now), checks);
             if (!found.ok) return found;
+            const changed = await queueAnomalies(found.value, now);
+            if (!changed.ok) return changed;
             return ok({
               startDay: from.toISOString().slice(0, 10),
               days,
               rowsWritten: result.value.rowsWritten + scored.value,
               rowsDeleted: result.value.rowsDeleted,
               releasesMarked: marked.value,
-              ...found.value,
+              ...anomalyCount(found.value),
             });
           },
           checks,
@@ -288,7 +309,7 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
         detail: {
           summary: "Roll up speed",
           description:
-            "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) and release regressions (a release first seen in the last 7 days, live for 24 hours or past 500 pageviews, against the release before it) for the next alerts run to send. Last it checks the previous UTC day's human, production visitors and pageviews of every project with events in the 28 days before for traffic anomalies and saves them; `anomalies` is how many were saved, and a project whose check fails gets a `warn` line in its log while the others still run. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
+            "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) and release regressions (a release first seen in the last 7 days, live for 24 hours or past 500 pageviews, against the release before it) for the next alerts run to send. Last it checks the previous UTC day's human, production visitors and pageviews of every project with events in the 28 days before for traffic anomalies and saves them; `anomalies` is how many were saved, and a project whose check fails gets a `warn` line in its log while the others still run. With `alerts()` in the config each newly found anomaly that is open queues a `traffic.anomaly` for the next alerts run to send; a rerun that only updates a row queues nothing. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
           tags,
         },
       },
@@ -314,8 +335,8 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
             return ok({
               startDay: day,
               days: 1,
-              rowsWritten: found.value.anomalies,
-              ...found.value,
+              rowsWritten: found.value.length,
+              anomalies: found.value.length,
             });
           },
           checks,

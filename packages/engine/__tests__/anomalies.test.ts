@@ -318,7 +318,15 @@ describe("drizzle and memory sources", () => {
     const checked = value(
       await runDailyAnomalies({ source: memorySource, store }, saturday, options),
     );
-    expect(checked).toEqual([{ project: "site", saved: { ok: true, value: 2 } }]);
+    expect(
+      checked.map((one) => [one.project, one.saved.ok ? one.saved.value.length : null]),
+    ).toEqual([["site", 2]]);
+    const [first] = checked;
+    expect(first?.saved.ok && first.saved.value.every((row) => row.created)).toBe(true);
+    const again = value(
+      await runDailyAnomalies({ source: memorySource, store }, saturday, options),
+    );
+    expect(again[0]?.saved.ok && again[0].saved.value.some((row) => row.created)).toBe(false);
     const listed = value(
       await store.list("site", {
         from: saturday,
@@ -360,11 +368,17 @@ function storeContract(name: string, make: () => Promise<AnomalyStore>) {
       if (!first) throw new Error("nothing saved");
       expect(first.id).toStartWith("anm_");
       expect(first.status).toBe("open");
+      expect(first.created).toBe(true);
       const dismissed = value(await store.setStatus("site", first.id, "dismissed"));
       expect(dismissed?.status).toBe("dismissed");
       expect(dismissed?.dismissedAt).toBeInstanceOf(Date);
       const [again] = value(await store.save("site", [{ ...spike, observed: 420 }]));
-      expect(again).toMatchObject({ id: first.id, observed: 420, status: "dismissed" });
+      expect(again).toMatchObject({
+        id: first.id,
+        observed: 420,
+        status: "dismissed",
+        created: false,
+      });
       expect(again?.dismissedAt).toEqual(dismissed?.dismissedAt ?? null);
       const all = value(await store.list("site", { ...window, status: "all" }));
       expect(all.total).toBe(1);

@@ -5,6 +5,7 @@ import {
   alertDetail,
   alertEventNames,
   alertLabels,
+  alertTag,
   alertTitle,
   alertUrl,
   newestFirst,
@@ -43,14 +44,14 @@ function projectsOf(events: AlertEvent[]) {
 function textBlock(event: AlertEvent) {
   const indent = " ".repeat(tagWidth);
   return [
-    `${alertLabels[event.name].tag.padEnd(tagWidth)}${alertTitle(event)}`,
+    `${alertTag(event).padEnd(tagWidth)}${alertTitle(event)}`,
     `${indent}${alertDetail(event)}`,
     `${indent}${alertUrl(event)}`,
   ].join("\n");
 }
 
 function htmlRow(event: AlertEvent) {
-  return `<tr><td style="padding:12px 16px 12px 0;vertical-align:top;color:#a3a3a3;font-size:11px;letter-spacing:0.08em;white-space:nowrap">${alertLabels[event.name].tag}</td><td style="padding:12px 0;border-top:1px solid #262626"><a href="${escapeHtml(alertUrl(event))}" style="color:#fafafa;text-decoration:none;font-weight:600">${escapeHtml(alertTitle(event))}</a><div style="color:#a3a3a3;font-size:13px;margin-top:4px">${escapeHtml(alertDetail(event))}</div></td></tr>`;
+  return `<tr><td style="padding:12px 16px 12px 0;vertical-align:top;color:#a3a3a3;font-size:11px;letter-spacing:0.08em;white-space:nowrap">${alertTag(event)}</td><td style="padding:12px 0;border-top:1px solid #262626"><a href="${escapeHtml(alertUrl(event))}" style="color:#fafafa;text-decoration:none;font-weight:600">${escapeHtml(alertTitle(event))}</a><div style="color:#a3a3a3;font-size:13px;margin-top:4px">${escapeHtml(alertDetail(event))}</div></td></tr>`;
 }
 
 /**

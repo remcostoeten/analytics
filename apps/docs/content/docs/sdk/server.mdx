@@ -267,3 +267,4 @@ The body is `{ v: 1, sentAt, events }`. Each event is one of:
 | `issue.new`, `issue.regression` | `{ name, project, issue: { id, title, culprit, level, count, firstSeen, lastSeen, lastRelease, url } }` |
 | `speed.drop` | `{ name, project, speed: { score, previous, rating, worst, samples, from, to, url } }` |
 | `release.regression` | `{ name, project, release: { name, previous, firstSeen, reasons: [{ reason, before, after }], url } }` |
+| `traffic.anomaly` | `{ name, project, anomaly: { id, day, metric, direction, observed, expected, explanation: { dimension, broad, contributors: [{ value, before, after, share }] }, botShareBefore, botShareAfter, url } }` |

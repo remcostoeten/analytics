@@ -1,7 +1,7 @@
 import type { AlertEvent, ChannelName } from "@spoar/contract";
 
 import type { DeliveryBatch } from "../ports/alerts";
-import { alertDetail, alertLabels, alertTime, alertTitle, alertUrl, newestFirst } from "./events";
+import { alertDetail, alertTag, alertTime, alertTitle, alertUrl, newestFirst } from "./events";
 import { alertSubject } from "./render-mail";
 
 export type DiscordEmbed = {
@@ -27,7 +27,7 @@ function clip(text: string, length: number) {
 
 function embed(event: AlertEvent): DiscordEmbed {
   return {
-    title: clip(`${alertLabels[event.name].tag}  ${alertTitle(event)}`, maxTitle),
+    title: clip(`${alertTag(event)}  ${alertTitle(event)}`, maxTitle),
     url: alertUrl(event),
     description: clip(alertDetail(event), maxDescription),
     timestamp: alertTime(event),

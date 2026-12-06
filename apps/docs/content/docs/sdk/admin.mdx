@@ -83,6 +83,7 @@ discord({ url: string; name?: string; on?: AlertEventName[]; enabled?: boolean }
 - `enabled` defaults to `true`.
 - `speed.drop` is opt-in. List it in `on` to hear when yesterday's Real Experience Score fell 10 points or more, to under 90, against the 7 days before.
 - `release.regression` is opt-in. List it in `on` to hear when a release is worse than the one before it: a lower score, more errors or new issues.
+- `traffic.anomaly` is opt-in. List it in `on` to hear when a day's visitors or pageviews came in far above or below the usual, with the values that explain it.
 
 ### `alerts.sync(project, targets)`
 

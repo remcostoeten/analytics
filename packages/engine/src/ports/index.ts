@@ -51,6 +51,7 @@ export type {
   AnomalyStatus,
   AnomalyStore,
   AnomalyWindow,
+  SavedAnomaly,
   DayTotals,
   ValueCounts,
 } from "./anomalies";

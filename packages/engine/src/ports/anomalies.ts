@@ -39,6 +39,8 @@ export type AnomalyRecord = Anomaly & {
   createdAt: Date;
 };
 
+export type SavedAnomaly = AnomalyRecord & { created: boolean };
+
 export type AnomalyWindow = {
   from: Day;
   to: Day;
@@ -48,7 +50,7 @@ export type AnomalyWindow = {
 };
 
 export type AnomalyStore = {
-  save: (project: ProjectID, anomalies: Anomaly[]) => Read<AnomalyRecord[]>;
+  save: (project: ProjectID, anomalies: Anomaly[]) => Read<SavedAnomaly[]>;
   list: (
     project: ProjectID,
     window: AnomalyWindow,

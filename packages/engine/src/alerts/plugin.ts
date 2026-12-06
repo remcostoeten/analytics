@@ -5,12 +5,14 @@ import type { Nullable } from "@spoar/shared/semantic";
 
 import type { EngineError } from "../errors";
 import type { AlertStore } from "../ports/alerts";
+import type { SavedAnomaly } from "../ports/anomalies";
 import type { IssueStore } from "../ports/issues";
 import type { ReleaseStore } from "../ports/releases";
 import type { SpeedStore } from "../ports/speed";
 import { dispatchAlerts } from "./dispatch";
 import type { DispatchSummary } from "./dispatch";
 import type { AlertLinks } from "./links";
+import { queueAnomalyAlerts } from "./queue-anomalies";
 import { queueIssueAlerts } from "./queue-issues";
 import { defaultReleaseRegression, queueReleaseAlerts } from "./queue-releases";
 import type { ReleaseRegression } from "./queue-releases";
@@ -133,4 +135,27 @@ export async function runReleaseAlerts(
     rules: plugin.releaseRegression,
   });
   return worse.ok ? ok({ queued: worse.value.queued }) : worse;
+}
+
+/**
+ * @name runAnomalyAlerts
+ * @description Queues a `traffic.anomaly` for each anomaly the daily rollup job just created and
+ * that is still open. The rollup job runs it right after its anomaly step saves the rows; the next
+ * alerts run sends what it queued.
+ *
+ * @example
+ * await runAnomalyAlerts(plugin, { alerts: store, links: apiLinks(apiUrl) }, saved, new Date());
+ */
+export async function runAnomalyAlerts(
+  plugin: AlertsPlugin,
+  job: { alerts: AlertStore; links: AlertLinks },
+  saved: SavedAnomaly[],
+  now: Date,
+): Promise<Result<{ queued: number }, EngineError>> {
+  const changed = await queueAnomalyAlerts(saved, job.alerts, {
+    links: job.links,
+    channels: plugin.channels.map((channel) => channel.name),
+    now,
+  });
+  return changed.ok ? ok({ queued: changed.value.queued }) : changed;
 }

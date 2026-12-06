@@ -11,7 +11,7 @@ There are two parts. Whoever runs the API turns alerts on in `apps/api/analytics
 | Word | Means |
 | --- | --- |
 | plugin | An opt-in part of the API, listed in the config: `alerts()` |
-| alert event | Something worth telling: `issue.new`, `issue.regression`, `speed.drop`, `release.regression` |
+| alert event | Something worth telling: `issue.new`, `issue.regression`, `speed.drop`, `release.regression`, `traffic.anomaly` |
 | channel | A way to send alerts, enabled in the config: `mail()`, `webhook()`, `discord()` |
 | target | Where one project's alerts go on one channel: recipients or a URL, and the events it wants |
 | transport | How mail leaves the deployment: `smtp(url)` or `resend(key)` |
@@ -75,6 +75,10 @@ alerts({ channels, releaseRegression: { points: 15, newIssues: 5 } });
 ```
 
 The other settings are `errorFactor`, `minErrors`, `liveHours` and `pageviews`.
+
+## Traffic anomalies
+
+`traffic.anomaly` is opt-in per target. Once a day, in the rollup job, the API checks the previous UTC day's human, production visitors and pageviews against a baseline that respects weekdays and saves each day that falls far outside it as a traffic anomaly. Each new anomaly that is still open alerts once; a rerun that updates the numbers does not alert again. The alert shows the count against the expected one, the values that explain most of the change with their counts before and after, the bot share when it moved more than 10 points, and links to `GET /v2/projects/:project/anomalies` with that day selected.
 
 ## A project's targets
 
