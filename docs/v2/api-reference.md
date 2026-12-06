@@ -49,6 +49,14 @@ A private project answers 404, not 403, to callers without access, so its name d
 | GET | `/v2/projects/:project/annotations` | project | Annotations that overlap the range, by date, paged |
 | POST | `/v2/projects/:project/annotations` | admin | Add an annotation |
 | PATCH, DELETE | `/v2/projects/:project/annotations/:annotation` | admin | Change or delete one annotation |
+| GET | `/v2/projects/:project/anomalies` | project | Planned (decision 47): daily traffic anomalies with their explanation, `period` (default `90d`) and `status=open\|dismissed\|all` |
+| POST | `/v2/projects/:project/anomalies/:anomaly/dismiss` | admin | Planned (decision 47): dismiss an anomaly |
+| POST | `/v2/projects/:project/anomalies/:anomaly/restore` | admin | Planned (decision 47): reopen a dismissed anomaly |
+| GET | `/v2/projects/:project/releases` | project | Planned (decision 48): releases seen in the range with traffic, errors, new issues and speed |
+| GET | `/v2/projects/:project/releases/compare` | project | Planned (decision 48): every release metric for `base` and `head` with the delta |
+| POST | `/v2/projects/:project/releases` | admin or project secret key | Planned (decision 48): deploy hook that marks a release before its first event |
+| GET | `/v2/projects/:project/events/catalog` | project | Planned (decision 49): custom event names, counts and prop types; sample values only with a `read` or `admin` token |
+| GET | `/v2/projects/:project/privacy` | public while `privacyPage` is on | Planned (decision 50): facts about the project's data handling as JSON, or Markdown with `format=md` |
 | GET, POST | `/v2/tokens` | admin | List and create API tokens; widget tokens are never listed |
 | DELETE | `/v2/tokens/:token` | admin | Revoke a token |
 | GET, POST | `/v2/members` | owner | List the GitHub logins that may sign in; allow one after GitHub confirms it exists |
