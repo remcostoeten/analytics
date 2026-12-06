@@ -44,9 +44,12 @@ import { errors, speedInsights } from "@spoar/sdk/plugins";
 import type { Events } from "./events";
 
 export const analytics = createAnalytics<Events>({
+  release: import.meta.env.VITE_RELEASE,
   plugins: [speedInsights(), errors()],
 });
 ```
+
+`release` ties events and errors to a deploy. Set `VITE_RELEASE` at build time, for example `VITE_RELEASE=$(git rev-parse --short HEAD)`.
 
 `src/main.ts`:
 

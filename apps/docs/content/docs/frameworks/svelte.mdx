@@ -42,9 +42,12 @@ import { errors, speedInsights } from "@spoar/sdk/plugins";
 import type { Events } from "./events";
 
 export const analytics = createAnalytics<Events>({
+  release: import.meta.env.VITE_RELEASE,
   plugins: [speedInsights(), errors()],
 });
 ```
+
+`release` ties events and errors to a deploy. Set `VITE_RELEASE` at build time, for example `VITE_RELEASE=$(git rev-parse --short HEAD)`.
 
 Import it from `src/main.ts` so it starts with the app. A static build sends to the API directly; when a server on the same origin runs `createProxy`, use `/_ra` instead (see [Server](/docs/frameworks/server)).
 
@@ -73,6 +76,7 @@ export const analytics = createAnalytics<Events>({
   key: PUBLIC_SPOAR_KEY,
   endpoint: "/ra",
   pageviews: false,
+  release: import.meta.env.VITE_RELEASE,
   plugins: [speedInsights(), errors()],
 });
 ```
