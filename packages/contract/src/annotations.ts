@@ -6,12 +6,19 @@ import { dataOf, Day, listOf, nullable, oneOf, Timestamp } from "./schema";
 import annotationList from "../fixtures/AnnotationList/valid/week.json";
 import annotationResponse from "../fixtures/AnnotationResponse/valid/incident.json";
 import createAnnotation from "../fixtures/CreateAnnotation/valid/release.json";
+import markRelease from "../fixtures/MarkRelease/valid/deploy.json";
 import updateAnnotation from "../fixtures/UpdateAnnotation/valid/clear-end-date.json";
 
 export const AnnotationKind = oneOf(["release", "post", "content", "incident", "other"], {
   description: "What the label marks; `other` by default.",
 });
 export type AnnotationKind = Static<typeof AnnotationKind>;
+
+export const AnnotationSource = oneOf(["manual", "auto"], {
+  description:
+    "`auto` when the API added it for a release, from its first sighting or the deploy hook; editing it makes it `manual`. Read-only.",
+});
+export type AnnotationSource = Static<typeof AnnotationSource>;
 
 const Title = Type.String({ minLength: 1, maxLength: 120 });
 const Note = Type.String({ minLength: 1, maxLength: 2000, description: "Longer free text." });
@@ -44,6 +51,7 @@ export const Annotation = Type.Object(
     kind: AnnotationKind,
     note: nullable(Note),
     url: nullable(Link),
+    source: AnnotationSource,
     createdAt: Timestamp,
     updatedAt: Timestamp,
   },
@@ -97,3 +105,23 @@ export type UpdateAnnotation = Static<typeof UpdateAnnotation>;
 
 export const AnnotationsQuery = Type.Intersect([RangeQuery, PageQuery]);
 export type AnnotationsQuery = Static<typeof AnnotationsQuery>;
+
+export const MarkRelease = Type.Object(
+  {
+    release: Type.String({
+      minLength: 1,
+      maxLength: 112,
+      pattern: "\\S",
+      description: "The release name, as the SDK sends it in `release`.",
+    }),
+    date: Type.Optional(DateInput),
+    url: Type.Optional(nullable(Link)),
+    note: Type.Optional(nullable(Note)),
+  },
+  {
+    description:
+      "Marks a deploy before its first event arrives. `date` defaults to now. The annotation is titled `Release <release>`.",
+    examples: [markRelease],
+  },
+);
+export type MarkRelease = Static<typeof MarkRelease>;

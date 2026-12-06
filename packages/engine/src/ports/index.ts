@@ -98,9 +98,11 @@ export type {
   AnnotationKind,
   AnnotationPatch,
   AnnotationRecord,
+  AnnotationSource,
   AnnotationStore,
   AnnotationWindow,
   NewAnnotation,
+  ReleaseSighting,
 } from "./annotations";
 export type {
   IgnoreRule,

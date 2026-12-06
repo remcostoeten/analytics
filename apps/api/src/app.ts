@@ -18,6 +18,7 @@ import { eventsModule } from "./modules/events/route";
 import { healthModule } from "./modules/health/route";
 import { issuesModule } from "./modules/issues/route";
 import { jobsModule } from "./modules/jobs/route";
+import { releasesModule } from "./modules/releases/route";
 import { landingModule } from "./modules/landing/route";
 import { projectsModule } from "./modules/projects/route";
 import { queryModule } from "./modules/query/route";
@@ -159,6 +160,7 @@ export function createApp(options: AppOptions) {
     .use(detailsModule(options.access, options.reads, options.docsBase))
     .use(combinedModule(options.access, options.reads, options.docsBase))
     .use(annotationsModule(options.access, options.reads, options.annotations, options.docsBase))
+    .use(releasesModule(options.access, options.annotations, options.clock, options.docsBase))
     .use(queryModule(options.access, options.query, options.docsBase))
     .use(
       jobsModule(
@@ -171,6 +173,7 @@ export function createApp(options: AppOptions) {
           crux: options.crux ?? null,
           clock: options.clock,
           logs: widget?.logs ?? null,
+          annotations: options.annotations,
         },
         options.docsBase,
       ),

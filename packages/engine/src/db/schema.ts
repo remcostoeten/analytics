@@ -16,6 +16,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 import type { KeyCheckRecord } from "../ports/access";
 import { baseEntity, timestamps } from "./columns";
@@ -548,8 +549,16 @@ export const annotations = pgTable(
       .default("other"),
     note: text("note"),
     url: text("url"),
+    source: text("source", { enum: ["manual", "auto"] })
+      .notNull()
+      .default("manual"),
   },
-  (table) => [index("annotations_project_date_idx").on(table.projectId, table.date, table.id)],
+  (table) => [
+    index("annotations_project_date_idx").on(table.projectId, table.date, table.id),
+    uniqueIndex("annotations_auto_release_idx")
+      .on(table.projectId, table.title)
+      .where(sql`source = 'auto' AND kind = 'release'`),
+  ],
 );
 
 export const logs = pgTable(

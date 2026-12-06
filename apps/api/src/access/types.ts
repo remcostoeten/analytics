@@ -22,6 +22,7 @@ export type SessionReader = (headers: Headers) => Promise<Nullable<SignedIn>>;
 export type Caller =
   | { kind: "anonymous" }
   | { kind: "cron" }
+  | { kind: "secret"; projectId: ProjectID }
   | { kind: "user"; signedIn: SignedIn; role: Role; projectIds: Nullable<ProjectID[]> }
   | {
       kind: "token";
@@ -31,7 +32,15 @@ export type Caller =
       projectIds: Nullable<ProjectID[]>;
     };
 
-export type Level = "public" | "project" | "detail" | "logs" | "annotate" | "admin" | "cron";
+export type Level =
+  | "public"
+  | "project"
+  | "detail"
+  | "logs"
+  | "annotate"
+  | "deploy"
+  | "admin"
+  | "cron";
 
 export type AccessDeps = {
   projects: ProjectAdmin;

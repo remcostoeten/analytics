@@ -90,6 +90,9 @@ export {
 } from "./speed/score";
 export type { VitalName, VitalRating } from "./speed/score";
 export { rawVitalsFrom } from "./speed/retention";
+export { markNewReleases, markRelease } from "./releases/marks";
+export type { ReleaseMark } from "./releases/marks";
+export { maxReleaseTitleName, releaseTitle } from "./releases/title";
 export { parseStack } from "./errors/stack";
 export type { Frame } from "./errors/stack";
 export { defaultOrigins, envBlock, suggestProjectId } from "./projects/setup";

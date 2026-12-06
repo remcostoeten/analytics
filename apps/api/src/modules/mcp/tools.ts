@@ -500,7 +500,9 @@ export const tools: Tool[] = [
  * mayUse({ kind: "token", scope: "read", ... }, rotateKey); // false
  */
 export function mayUse(caller: Caller, tool: Tool): boolean {
-  if (caller.kind === "anonymous" || caller.kind === "cron") return false;
+  if (caller.kind === "anonymous" || caller.kind === "cron" || caller.kind === "secret") {
+    return false;
+  }
   if (tool.level === "read") return true;
   if (caller.kind === "token") {
     return tool.level === "sql" ? caller.scope === "sql" : caller.scope === "admin";
