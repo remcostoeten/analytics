@@ -18,4 +18,11 @@ describe("robots.txt", () => {
 
     expect(ai?.allow).toEqual(["/", "/docs", "/llms.txt", "/llms-full.txt"]);
   });
+
+  test("lets crawlers index the public privacy pages", () => {
+    const rules = [robots().rules].flat();
+    const everyone = rules.find((rule) => rule.userAgent === "*");
+
+    expect(everyone?.allow).toContain("/dashboard/privacy/");
+  });
 });

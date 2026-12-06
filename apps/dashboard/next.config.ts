@@ -17,7 +17,8 @@ const config: NextConfig = {
   async headers() {
     return [
       {
-        source: "/:path*",
+        // Every path except the public privacy pages, which may be indexed.
+        source: "/:path((?!privacy(?:/|$)).*)",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
       },
     ];

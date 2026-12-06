@@ -1,74 +1,26 @@
 "use client";
 
 import { notify } from "@remcostoeten/notifier";
-import type { Project, UpdateProject } from "@spoar/contract";
+import type { Project } from "@spoar/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { projectsKey } from "@/modules/analytics/use-projects";
 
+import { privacyUrl } from "@/modules/privacy/facts";
+
 import { Button } from "@/shared/ui/button";
+import { CopyButton } from "@/shared/ui/copy-button";
 import { ChoiceCards } from "@/shared/ui/choice-cards";
 import { Field } from "@/shared/ui/field";
 import { SwitchRow } from "@/shared/ui/switch-row";
 import { TagInput } from "@/shared/ui/tag-input";
 import { updateProject } from "../actions";
+import { changesOf, draftOf } from "../settings-draft";
 import { fieldErrors, isOrigin, originOf, visibilityChoices } from "../form";
 import type { FieldErrors } from "../form";
 
 type Props = { project: Project };
-
-type Draft = {
-  name: string;
-  visibility: Project["visibility"];
-  allowedOrigins: string[];
-  retentionEnabled: boolean;
-  retentionDays: string;
-  publicVisitorData: boolean;
-  sqlEnabled: boolean;
-  widgetReports: boolean;
-  debugConsole: boolean;
-  replayEnabled: boolean;
-  llmEnabled: boolean;
-};
-
-function draftOf(project: Project): Draft {
-  return {
-    name: project.name,
-    visibility: project.visibility,
-    allowedOrigins: project.allowedOrigins,
-    retentionEnabled: project.retentionEnabled,
-    retentionDays: String(project.retentionDays),
-    publicVisitorData: project.publicVisitorData,
-    sqlEnabled: project.sqlEnabled,
-    widgetReports: project.widgetReports,
-    debugConsole: project.debugConsole,
-    replayEnabled: project.replayEnabled,
-    llmEnabled: project.llmEnabled,
-  };
-}
-
-function changesOf(project: Project, draft: Draft): UpdateProject {
-  const changes: UpdateProject = {};
-  const name = draft.name.trim();
-  if (name !== project.name) changes.name = name;
-  if (draft.visibility !== project.visibility) changes.visibility = draft.visibility;
-  if (draft.allowedOrigins.join("\n") !== project.allowedOrigins.join("\n"))
-    changes.allowedOrigins = draft.allowedOrigins;
-  if (draft.retentionEnabled !== project.retentionEnabled)
-    changes.retentionEnabled = draft.retentionEnabled;
-  const retention = Number(draft.retentionDays);
-  if (draft.retentionEnabled && retention !== project.retentionDays)
-    changes.retentionDays = retention;
-  if (draft.publicVisitorData !== project.publicVisitorData)
-    changes.publicVisitorData = draft.publicVisitorData;
-  if (draft.sqlEnabled !== project.sqlEnabled) changes.sqlEnabled = draft.sqlEnabled;
-  if (draft.widgetReports !== project.widgetReports) changes.widgetReports = draft.widgetReports;
-  if (draft.debugConsole !== project.debugConsole) changes.debugConsole = draft.debugConsole;
-  if (draft.replayEnabled !== project.replayEnabled) changes.replayEnabled = draft.replayEnabled;
-  if (draft.llmEnabled !== project.llmEnabled) changes.llmEnabled = draft.llmEnabled;
-  return changes;
-}
 
 export function ProjectSettingsForm({ project }: Props) {
   const [draft, setDraft] = useState(() => draftOf(project));
@@ -226,6 +178,32 @@ export function ProjectSettingsForm({ project }: Props) {
             onChange={(llmEnabled) => setDraft({ ...draft, llmEnabled })}
           />
         </div>
+      </section>
+      <section className="grid gap-3">
+        <h3 className="text-sm font-medium">Privacy</h3>
+        <div className="settings-group">
+          <SwitchRow
+            id="privacyPage"
+            label="Public privacy page"
+            tip="A public page that lists what this project collects, what it does not, how long data is kept and where it runs, taken from these settings and the last 30 days of data. Link it from your privacy policy. It shows no analytics numbers, so it is public even for a private project. It is not a privacy policy."
+            hint="Off by default. While off, the page and its API route answer 404."
+            checked={draft.privacyPage}
+            onChange={(privacyPage) => setDraft({ ...draft, privacyPage })}
+          />
+        </div>
+        {draft.privacyPage ? (
+          <div className="grid gap-1.5">
+            <div className="flex items-center gap-2">
+              <code className="card min-w-0 flex-1 truncate px-3 py-1.5 font-mono text-xs">
+                {privacyUrl(project.id)}
+              </code>
+              <CopyButton value={privacyUrl(project.id)} />
+            </div>
+            {project.privacyPage ? null : (
+              <p className="text-muted text-xs">The page goes live when you save.</p>
+            )}
+          </div>
+        ) : null}
       </section>
       <div className="flex items-center gap-3 border-line border-t pt-4">
         <Button type="submit" disabled={busy || !dirty}>

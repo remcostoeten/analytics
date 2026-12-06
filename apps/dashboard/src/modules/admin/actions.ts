@@ -18,9 +18,10 @@ import type {
 } from "@spoar/contract";
 import type { Result } from "@spoar/shared/result";
 import type { TokenID } from "@spoar/shared/semantic";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { privacyTag } from "@/modules/privacy/facts";
 import { serverClient } from "@/shared/api/server-client";
 
 /**
@@ -42,7 +43,8 @@ export async function createProject(
 
 /**
  * @name updateProject
- * @description Changes the given settings of one project and refreshes its page.
+ * @description Changes the given settings of one project and refreshes its admin page and its
+ * public privacy page.
  *
  * @example
  * await updateProject("example.com", { visibility: "private" });
@@ -56,6 +58,7 @@ export async function updateProject(
   if (result.ok) {
     revalidatePath("/admin/projects");
     revalidatePath(`/admin/projects/${encodeURIComponent(project)}`);
+    updateTag(privacyTag(project));
   }
   return result;
 }
