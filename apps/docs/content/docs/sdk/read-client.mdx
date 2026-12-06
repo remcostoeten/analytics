@@ -291,6 +291,7 @@ Runs [SQL](/docs/api/sql) over the project's views. Needs a token with the `sql`
 A project scope adds:
 
 - `realtimeVisitors(options?)`, `realtimeSessions(options?)`, `overview()` and `annotations(page?)`.
+- `anomalies({ status? })`: the traffic anomalies in the scope's period, `open` by default, newest day first. See [Traffic anomalies](/docs/guides/anomalies).
 - `issue(id)`, `issueEvents(id, page?)`, `updateIssue(id, changes)`, `errorRules()`, `createErrorRule(rule)` and `removeErrorRule(rule)`.
 - `visitor(id)`, `visitorVisits(id, page?)`, `updateVisitor(id, changes)` and `sessionEvents(id, page?)`.
 
@@ -358,6 +359,11 @@ await api.tokens.create({ name: "ci", scope: "read" });
 - `status()`
 
 `mail`, `webhook` and `discord` build the targets for `sync` and `set`. [Admin](/docs/sdk/admin) shows them in use.
+
+### anomalies
+
+- `dismiss(project, id)`
+- `restore(project, id)`
 
 ### annotations
 
