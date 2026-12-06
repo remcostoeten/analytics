@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 
 import manifest from "../package.json" with { type: "json" };
+import { runCheck } from "./commands/check";
 import { defaultApi, resolveConfig } from "./config";
 import { createOutput } from "./output";
 
@@ -44,7 +45,7 @@ const options = {
   version: { type: "boolean", short: "v" },
 } as const;
 
-function main(argv: string[]): number {
+async function main(argv: string[]): Promise<number> {
   const out = createOutput(process.stdout, process.env);
   const fail = createOutput(process.stderr, process.env);
   if (argv.some((arg) => arg === "--token" || arg.startsWith("--token="))) {
@@ -91,8 +92,7 @@ function main(argv: string[]): number {
     for (const problem of config.error) fail.line(fail.red(problem));
     return configError;
   }
-  fail.line(`spoar ${manifest.version} cannot run check yet; it arrives in a later release.`);
-  return configError;
+  return runCheck({ config: config.value, json: values.json === true, out, fail });
 }
 
-process.exitCode = main(process.argv.slice(2));
+process.exitCode = await main(process.argv.slice(2));

@@ -101,6 +101,7 @@
     "**/*.d.ts",
     "tools/oxlint/anti-slop/**",
     "tools/oxlint/house/__tests__/fixtures/**",
-    "packages/cli/__tests__/fixtures/**"
+    "packages/cli/__tests__/fixtures/**",
+    "e2e/cli/fixtures/**"
   ]
 }

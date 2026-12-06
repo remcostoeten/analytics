@@ -145,9 +145,12 @@
     },
     "packages/cli": {
       "name": "@spoar/cli",
-      "version": "0.1.0",
+      "version": "0.0.0",
       "bin": {
         "spoar": "./dist/bin.mjs",
+      },
+      "dependencies": {
+        "@spoar/client": "workspace:^",
       },
       "devDependencies": {
         "@spoar/contract": "workspace:*",
@@ -256,9 +259,11 @@
         "vue-router": "5.6.1",
       },
       "peerDependencies": {
+        "@effect/platform": ">=0.94",
         "@solidjs/router": ">=0.13",
         "@sveltejs/kit": ">=2",
         "@types/react": ">=19",
+        "effect": "^3.10.0",
         "next": ">=15",
         "react": ">=19",
         "solid-js": ">=1.8",
@@ -266,9 +271,11 @@
         "vue": ">=3.4",
       },
       "optionalPeers": [
+        "@effect/platform",
         "@solidjs/router",
         "@sveltejs/kit",
         "@types/react",
+        "effect",
         "next",
         "react",
         "solid-js",
