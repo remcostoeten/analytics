@@ -1,17 +1,18 @@
 import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
+import { AnomalyDirection, AnomalyExplanation, AnomalyMetric } from "./anomalies";
 import { IssueLevel, VitalMetric, VitalRating } from "./enums";
-import { Count, dataOf, listOf, nullable, oneOf, Timestamp } from "./schema";
+import { Count, dataOf, Day, listOf, nullable, oneOf, Timestamp } from "./schema";
 
 export const IssueAlertName = oneOf(["issue.new", "issue.regression"]);
 export type IssueAlertName = Static<typeof IssueAlertName>;
 
 export const AlertEventName = oneOf(
-  ["issue.new", "issue.regression", "speed.drop", "release.regression"],
+  ["issue.new", "issue.regression", "speed.drop", "release.regression", "traffic.anomaly"],
   {
     description:
-      "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it.",
+      "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual.",
   },
 );
 export type AlertEventName = Static<typeof AlertEventName>;
@@ -252,7 +253,33 @@ export const ReleaseAlert = Type.Object({
 });
 export type ReleaseAlert = Static<typeof ReleaseAlert>;
 
-export const AlertEvent = Type.Union([IssueAlert, SpeedAlert, ReleaseAlert]);
+export const AnomalyAlert = Type.Object({
+  name: Type.Literal("traffic.anomaly"),
+  project: Type.String(),
+  anomaly: Type.Object({
+    id: Type.String({ minLength: 1, description: "The anomaly id (`anm_...`)." }),
+    day: Day,
+    metric: AnomalyMetric,
+    direction: AnomalyDirection,
+    observed: Type.Number({ minimum: 0, description: "The count on the day." }),
+    expected: Type.Number({ minimum: 0, description: "The median of the baseline days." }),
+    explanation: AnomalyExplanation,
+    botShareBefore: Type.Number({
+      minimum: 0,
+      maximum: 1,
+      description: "The baseline median of the share of all visitors the human filter removes.",
+    }),
+    botShareAfter: Type.Number({
+      minimum: 0,
+      maximum: 1,
+      description: "The share of all visitors the human filter removes on the day.",
+    }),
+    url: Type.String({ format: "uri", description: "The project's anomalies on that day." }),
+  }),
+});
+export type AnomalyAlert = Static<typeof AnomalyAlert>;
+
+export const AlertEvent = Type.Union([IssueAlert, SpeedAlert, ReleaseAlert, AnomalyAlert]);
 export type AlertEvent = Static<typeof AlertEvent>;
 
 export const WebhookBody = Type.Object(
@@ -276,7 +303,7 @@ export const AlertDelivery = Type.Object({
   event: AlertEventName,
   subject: Type.String({
     description:
-      "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, `<project>@<day>` for a speed drop, or `<project>@<release>` for a release regression.",
+      "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, `<project>@<day>` for a speed drop, or `<project>@<release>` for a release regression, or the anomaly id for a traffic anomaly.",
   }),
   status: DeliveryStatus,
   attempts: Type.Integer({ minimum: 0, description: "Tries so far." }),
@@ -286,7 +313,7 @@ export const AlertDelivery = Type.Object({
   lastError: nullable(Type.String({ description: "The error of the last failed try." })),
   sentAt: nullable(Timestamp),
   createdAt: Timestamp,
-  payload: Type.Union([IssueAlert, SpeedAlert, ReleaseAlert], {
+  payload: Type.Union([IssueAlert, SpeedAlert, ReleaseAlert, AnomalyAlert], {
     description: "The alert event as sent.",
   }),
 });

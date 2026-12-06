@@ -34354,7 +34354,7 @@
     "/v2/admin/jobs/rollup": {
       "post": {
         "summary": "Roll up speed",
-        "description": "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) and release regressions (a release first seen in the last 7 days, live for 24 hours or past 500 pageviews, against the release before it) for the next alerts run to send. Last it checks the previous UTC day's human, production visitors and pageviews of every project with events in the 28 days before for traffic anomalies and saves them; `anomalies` is how many were saved, and a project whose check fails gets a `warn` line in its log while the others still run. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
+        "description": "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) and release regressions (a release first seen in the last 7 days, live for 24 hours or past 500 pageviews, against the release before it) for the next alerts run to send. Last it checks the previous UTC day's human, production visitors and pageviews of every project with events in the 28 days before for traffic anomalies and saves them; `anomalies` is how many were saved, and a project whose check fails gets a `warn` line in its log while the others still run. With `alerts()` in the config each newly found anomaly that is open queues a `traffic.anomaly` for the next alerts run to send; a rerun that only updates a row queues nothing. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
         "tags": [
           "Jobs"
         ],
@@ -35756,9 +35756,10 @@
                                     "issue.new",
                                     "issue.regression",
                                     "speed.drop",
-                                    "release.regression"
+                                    "release.regression",
+                                    "traffic.anomaly"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                                 }
                               },
                               "enabled": {
@@ -35851,9 +35852,10 @@
                                     "issue.new",
                                     "issue.regression",
                                     "speed.drop",
-                                    "release.regression"
+                                    "release.regression",
+                                    "traffic.anomaly"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                                 }
                               },
                               "enabled": {
@@ -35941,9 +35943,10 @@
                                     "issue.new",
                                     "issue.regression",
                                     "speed.drop",
-                                    "release.regression"
+                                    "release.regression",
+                                    "traffic.anomaly"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                                 }
                               },
                               "enabled": {
@@ -36143,9 +36146,10 @@
                                   "issue.new",
                                   "issue.regression",
                                   "speed.drop",
-                                  "release.regression"
+                                  "release.regression",
+                                  "traffic.anomaly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                               }
                             },
                             "enabled": {
@@ -36195,9 +36199,10 @@
                                   "issue.new",
                                   "issue.regression",
                                   "speed.drop",
-                                  "release.regression"
+                                  "release.regression",
+                                  "traffic.anomaly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                               }
                             },
                             "enabled": {
@@ -36242,9 +36247,10 @@
                                   "issue.new",
                                   "issue.regression",
                                   "speed.drop",
-                                  "release.regression"
+                                  "release.regression",
+                                  "traffic.anomaly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                               }
                             },
                             "enabled": {
@@ -36308,9 +36314,10 @@
                                   "issue.new",
                                   "issue.regression",
                                   "speed.drop",
-                                  "release.regression"
+                                  "release.regression",
+                                  "traffic.anomaly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                               }
                             },
                             "enabled": {
@@ -36360,9 +36367,10 @@
                                   "issue.new",
                                   "issue.regression",
                                   "speed.drop",
-                                  "release.regression"
+                                  "release.regression",
+                                  "traffic.anomaly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                               }
                             },
                             "enabled": {
@@ -36407,9 +36415,10 @@
                                   "issue.new",
                                   "issue.regression",
                                   "speed.drop",
-                                  "release.regression"
+                                  "release.regression",
+                                  "traffic.anomaly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                               }
                             },
                             "enabled": {
@@ -36473,9 +36482,10 @@
                                   "issue.new",
                                   "issue.regression",
                                   "speed.drop",
-                                  "release.regression"
+                                  "release.regression",
+                                  "traffic.anomaly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                               }
                             },
                             "enabled": {
@@ -36525,9 +36535,10 @@
                                   "issue.new",
                                   "issue.regression",
                                   "speed.drop",
-                                  "release.regression"
+                                  "release.regression",
+                                  "traffic.anomaly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                               }
                             },
                             "enabled": {
@@ -36572,9 +36583,10 @@
                                   "issue.new",
                                   "issue.regression",
                                   "speed.drop",
-                                  "release.regression"
+                                  "release.regression",
+                                  "traffic.anomaly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                               }
                             },
                             "enabled": {
@@ -36813,9 +36825,10 @@
                             "issue.new",
                             "issue.regression",
                             "speed.drop",
-                            "release.regression"
+                            "release.regression",
+                            "traffic.anomaly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                         }
                       },
                       "enabled": {
@@ -36865,9 +36878,10 @@
                             "issue.new",
                             "issue.regression",
                             "speed.drop",
-                            "release.regression"
+                            "release.regression",
+                            "traffic.anomaly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                         }
                       },
                       "enabled": {
@@ -36912,9 +36926,10 @@
                             "issue.new",
                             "issue.regression",
                             "speed.drop",
-                            "release.regression"
+                            "release.regression",
+                            "traffic.anomaly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                         }
                       },
                       "enabled": {
@@ -36965,9 +36980,10 @@
                             "issue.new",
                             "issue.regression",
                             "speed.drop",
-                            "release.regression"
+                            "release.regression",
+                            "traffic.anomaly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                         }
                       },
                       "enabled": {
@@ -37017,9 +37033,10 @@
                             "issue.new",
                             "issue.regression",
                             "speed.drop",
-                            "release.regression"
+                            "release.regression",
+                            "traffic.anomaly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                         }
                       },
                       "enabled": {
@@ -37064,9 +37081,10 @@
                             "issue.new",
                             "issue.regression",
                             "speed.drop",
-                            "release.regression"
+                            "release.regression",
+                            "traffic.anomaly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                         }
                       },
                       "enabled": {
@@ -37117,9 +37135,10 @@
                             "issue.new",
                             "issue.regression",
                             "speed.drop",
-                            "release.regression"
+                            "release.regression",
+                            "traffic.anomaly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                         }
                       },
                       "enabled": {
@@ -37169,9 +37188,10 @@
                             "issue.new",
                             "issue.regression",
                             "speed.drop",
-                            "release.regression"
+                            "release.regression",
+                            "traffic.anomaly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                         }
                       },
                       "enabled": {
@@ -37216,9 +37236,10 @@
                             "issue.new",
                             "issue.regression",
                             "speed.drop",
-                            "release.regression"
+                            "release.regression",
+                            "traffic.anomaly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                         }
                       },
                       "enabled": {
@@ -37892,12 +37913,13 @@
                               "issue.new",
                               "issue.regression",
                               "speed.drop",
-                              "release.regression"
+                              "release.regression",
+                              "traffic.anomaly"
                             ],
-                            "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it."
+                            "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
                           },
                           "subject": {
-                            "description": "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, `<project>@<day>` for a speed drop, or `<project>@<release>` for a release regression.",
+                            "description": "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, `<project>@<day>` for a speed drop, or `<project>@<release>` for a release regression, or the anomaly id for a traffic anomaly.",
                             "type": "string"
                           },
                           "status": {
@@ -38186,6 +38208,158 @@
                                       "url": {
                                         "format": "uri",
                                         "description": "The comparison of the two releases.",
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "project",
+                                  "anomaly"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "const": "traffic.anomaly",
+                                    "type": "string"
+                                  },
+                                  "project": {
+                                    "type": "string"
+                                  },
+                                  "anomaly": {
+                                    "type": "object",
+                                    "required": [
+                                      "id",
+                                      "day",
+                                      "metric",
+                                      "direction",
+                                      "observed",
+                                      "expected",
+                                      "explanation",
+                                      "botShareBefore",
+                                      "botShareAfter",
+                                      "url"
+                                    ],
+                                    "properties": {
+                                      "id": {
+                                        "minLength": 1,
+                                        "description": "The anomaly id (`anm_...`).",
+                                        "type": "string"
+                                      },
+                                      "day": {
+                                        "format": "date",
+                                        "type": "string"
+                                      },
+                                      "metric": {
+                                        "type": "string",
+                                        "enum": [
+                                          "visitors",
+                                          "pageviews"
+                                        ],
+                                        "description": "The daily human, production count that was checked."
+                                      },
+                                      "direction": {
+                                        "type": "string",
+                                        "enum": [
+                                          "up",
+                                          "down"
+                                        ],
+                                        "description": "Whether the day came in above or below the band."
+                                      },
+                                      "observed": {
+                                        "minimum": 0,
+                                        "description": "The count on the day.",
+                                        "type": "number"
+                                      },
+                                      "expected": {
+                                        "minimum": 0,
+                                        "description": "The median of the baseline days.",
+                                        "type": "number"
+                                      },
+                                      "explanation": {
+                                        "type": "object",
+                                        "required": [
+                                          "dimension",
+                                          "broad",
+                                          "contributors"
+                                        ],
+                                        "properties": {
+                                          "dimension": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ],
+                                            "enum": [
+                                              "referrer_domain",
+                                              "utm_source",
+                                              "utm_campaign",
+                                              "channel",
+                                              "country",
+                                              "page",
+                                              "device",
+                                              "browser",
+                                              "release"
+                                            ],
+                                            "description": "The dimension whose values explain the change best."
+                                          },
+                                          "broad": {
+                                            "description": "True when the top 3 values of the best dimension explain less than half of the change.",
+                                            "type": "boolean"
+                                          },
+                                          "contributors": {
+                                            "maxItems": 3,
+                                            "description": "Up to 3 values that moved in the anomaly's direction, largest share first.",
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "required": [
+                                                "value",
+                                                "before",
+                                                "after",
+                                                "share"
+                                              ],
+                                              "properties": {
+                                                "value": {
+                                                  "description": "The dimension value, such as a referrer domain.",
+                                                  "type": "string"
+                                                },
+                                                "before": {
+                                                  "minimum": 0,
+                                                  "description": "The value's median over the baseline days.",
+                                                  "type": "number"
+                                                },
+                                                "after": {
+                                                  "minimum": 0,
+                                                  "description": "The value's count on the day.",
+                                                  "type": "number"
+                                                },
+                                                "share": {
+                                                  "description": "The value's change divided by the metric's total change; `0.8` is 80%.",
+                                                  "type": "number"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "botShareBefore": {
+                                        "minimum": 0,
+                                        "maximum": 1,
+                                        "description": "The baseline median of the share of all visitors the human filter removes.",
+                                        "type": "number"
+                                      },
+                                      "botShareAfter": {
+                                        "minimum": 0,
+                                        "maximum": 1,
+                                        "description": "The share of all visitors the human filter removes on the day.",
+                                        "type": "number"
+                                      },
+                                      "url": {
+                                        "format": "uri",
+                                        "description": "The project's anomalies on that day.",
                                         "type": "string"
                                       }
                                     }

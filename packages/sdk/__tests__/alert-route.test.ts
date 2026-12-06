@@ -55,6 +55,27 @@ const releaseRegression: AlertEvent = {
   },
 };
 
+const trafficAnomaly: AlertEvent = {
+  name: "traffic.anomaly",
+  project: "remcostoeten.nl",
+  anomaly: {
+    id: "anm_0f8c2a4e-6b1d-4c3a-9e2f-7a8b9c0d1e2f",
+    day: "2026-09-28",
+    metric: "visitors",
+    direction: "up",
+    observed: 1040,
+    expected: 430,
+    explanation: {
+      dimension: "referrer_domain",
+      broad: false,
+      contributors: [{ value: "news.ycombinator.com", before: 2, after: 540, share: 0.88 }],
+    },
+    botShareBefore: 0.08,
+    botShareAfter: 0.11,
+    url: "https://api.analytics.remcostoeten.nl/v2/projects/remcostoeten.nl/anomalies?from=2026-09-28T00%3A00%3A00.000Z&to=2026-09-29T00%3A00%3A00.000Z&status=all",
+  },
+};
+
 const body: WebhookBody = {
   v: 1,
   sentAt: "2026-09-29T10:00:00.000Z",
@@ -63,6 +84,7 @@ const body: WebhookBody = {
     issueEvent("issue.regression", "iss_17"),
     speedDrop,
     releaseRegression,
+    trafficAnomaly,
   ],
 };
 
@@ -167,6 +189,11 @@ describe("alertRoute", () => {
         "release.regression": (event) => {
           seen.push(`worse ${event.release.previous} to ${event.release.name}`);
         },
+        "traffic.anomaly": (event) => {
+          seen.push(
+            `${event.anomaly.direction} ${event.anomaly.expected} to ${event.anomaly.observed}`,
+          );
+        },
       },
     });
     const response = await route(await signed());
@@ -177,6 +204,7 @@ describe("alertRoute", () => {
       "regression iss_17",
       "slower 90 to 78",
       "worse 1.4.1 to 1.4.2",
+      "up 430 to 1040",
     ]);
   });
 

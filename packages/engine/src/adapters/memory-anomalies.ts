@@ -123,7 +123,7 @@ export function memoryAnomalies(events: AnomalyEvent[]): AnomalySource {
 /**
  * @name memoryAnomalyStore
  * @description An `AnomalyStore` in memory with the rules of the Drizzle store: `save` updates the
- * row for the same project, day and metric and keeps its status, `list` answers newest day first,
+ * row for the same project, day and metric and keeps its status, with `created` false for it, `list` answers newest day first,
  * and ids read `anm_` plus a random UUID.
  *
  * @example
@@ -159,7 +159,7 @@ export function memoryAnomalyStore(now: () => Date): AnomalyStore {
               };
           if (current) rows[index] = saved;
           else rows.push(saved);
-          return saved;
+          return { ...saved, created: !current };
         }),
       ),
     list: async (project, window) => {

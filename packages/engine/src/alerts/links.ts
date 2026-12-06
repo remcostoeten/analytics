@@ -1,15 +1,16 @@
-import type { IssueID, ProjectID } from "@spoar/shared/semantic";
+import type { Day, IssueID, ProjectID } from "@spoar/shared/semantic";
 
 export type AlertLinks = {
   issue: (project: ProjectID, issue: IssueID) => string;
   speed: (project: ProjectID) => string;
   release: (project: ProjectID, base: string, head: string) => string;
+  anomalies: (project: ProjectID, day: Day) => string;
 };
 
 /**
  * @name apiLinks
- * @description The links alerts point to, on the API's issue, speed and release compare routes
- * until the v2 dashboard exists.
+ * @description The links alerts point to, on the API's issue, speed, release compare and anomaly
+ * routes, the anomaly link with its day selected.
  * The one place alert links are built.
  *
  * @example
@@ -25,5 +26,10 @@ export function apiLinks(base: string): AlertLinks {
     speed: (project) => `${root}/v2/projects/${encodeURIComponent(project)}/speed`,
     release: (project, base, head) =>
       `${root}/v2/projects/${encodeURIComponent(project)}/releases/compare?${new URLSearchParams({ base, head })}`,
+    anomalies: (project, day) => {
+      const from = `${day}T00:00:00.000Z`;
+      const to = new Date(Date.parse(from) + 86_400_000).toISOString();
+      return `${root}/v2/projects/${encodeURIComponent(project)}/anomalies?${new URLSearchParams({ from, to, status: "all" })}`;
+    },
   };
 }

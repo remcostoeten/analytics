@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, gte, lte, sql } from "drizzle-orm";
 import type { Nullable } from "@spoar/shared/semantic";
 
 import type { Anomaly } from "../anomalies/run";
@@ -55,7 +55,8 @@ function measured(anomaly: Anomaly) {
  * @name drizzleAnomalyStore
  * @description The `AnomalyStore` on the `traffic_anomalies` table (decision 47). `save` upserts on
  * `(project_id, day, metric)`: a rerun for a day updates the numbers and the explanation and keeps
- * `status` and `dismissed_at`, so a dismissed anomaly stays dismissed. `list` answers a project's
+ * `status` and `dismissed_at`, so a dismissed anomaly stays dismissed, and `created` tells a new
+ * row from an updated one. `list` answers a project's
  * anomalies between two UTC days, newest day first, and ids read `anm_` plus the row's UUID.
  *
  * @example
@@ -91,8 +92,8 @@ export function drizzleAnomalyStore(db: Database): AnomalyStore {
               botShareAfter: sql`excluded.bot_share_after`,
             },
           })
-          .returning();
-        return rows.map(toRecord);
+          .returning({ ...getTableColumns(trafficAnomalies), created: sql<boolean>`xmax = 0` });
+        return rows.map(({ created, ...row }) => ({ ...toRecord(row), created }));
       }),
     list: (project, window) =>
       attempt("Could not list the anomalies", async () => {
