@@ -13,6 +13,7 @@ import { visitorMapReads } from "./components/visitor-map";
 import { visitorSummaryReads } from "./components/visitor-summary";
 import { logTraffic } from "./logs";
 import { metricView, metricViews } from "./metrics";
+import { compareReleasesQuery, readReleasePair, releasesQuery } from "./releases";
 import {
   eventsQuery,
   issuesQuery,
@@ -21,7 +22,7 @@ import {
   speedSummaryQuery,
   visitorsQuery,
 } from "./queries";
-import { speedViewScope, viewScope } from "./scope";
+import { releaseViewScope, speedViewScope, viewScope } from "./scope";
 import { vitalView } from "./speed";
 
 const projectPath = /^\/projects\/([^/]+)(\/.*)?$/;
@@ -61,6 +62,17 @@ export function prefetchHref(client: QueryClient, api: Client<string>, href: str
   }
   if (rest === "/overview") {
     prefetchReads(client, overviewReads(scope));
+    return;
+  }
+  if (rest === "/releases") {
+    const releaseScope = releaseViewScope(api, project, state);
+    const pair = readReleasePair(
+      Object.fromEntries(new URL(href, "http://dashboard.local").searchParams),
+    );
+    prefetchReads(client, [
+      releasesQuery(releaseScope, target.cursor),
+      compareReleasesQuery(releaseScope, pair),
+    ]);
     return;
   }
   if (rest === "/issues") {

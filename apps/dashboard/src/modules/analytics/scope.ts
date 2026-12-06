@@ -37,3 +37,20 @@ export function speedViewScope(
 ): ProjectScope {
   return api.project(project).period(state.period).where(speedFilters(state.filters));
 }
+
+/**
+ * @name releaseViewScope
+ * @description The read scope for the release routes of one project: only its period, since
+ * they fix traffic, environment and filters themselves.
+ *
+ * @example
+ * const scope = releaseViewScope(browserClient(), "skriuw", state);
+ * const releases = await scope.releases();
+ */
+export function releaseViewScope(
+  api: Client<string>,
+  project: string,
+  state: ViewState,
+): ProjectScope {
+  return api.project(project).period(state.period);
+}

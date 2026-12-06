@@ -27,5 +27,7 @@ export const ghostSizes = {
   visits: 204,
   sessionTrail: 360,
   issueList: 357,
+  releaseList: 357,
+  releaseCompare: 560,
   issueEvents: 320,
 } as const;

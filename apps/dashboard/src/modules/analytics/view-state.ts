@@ -9,7 +9,8 @@ export type FilterDimension =
   | "browser"
   | "os"
   | "device"
-  | "channel";
+  | "channel"
+  | "release";
 
 export type ViewFilters = { [Name in FilterDimension]?: string };
 
@@ -45,6 +46,7 @@ export const dimensions = [
   { value: "os", label: "Operating system" },
   { value: "device", label: "Device type" },
   { value: "channel", label: "Channel" },
+  { value: "release", label: "Release" },
 ] as const satisfies readonly { value: FilterDimension; label: string }[];
 
 export const percentiles = [50, 75, 90, 95, 99] as const satisfies readonly Percentile[];

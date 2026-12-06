@@ -25,6 +25,7 @@ import {
   KeyIcon,
   ListIcon,
   PulseIcon,
+  TagIcon,
   UsersIcon,
 } from "@/shared/ui/icons";
 import { Logo } from "@/shared/ui/logo";
@@ -54,7 +55,16 @@ type Item = {
 
 type NavItemProps = { item: Item; open: boolean; onToggle: () => void };
 
-const projectSections = ["overview", "speed", "issues", "realtime", "logs", "visitors", "sessions"];
+const projectSections = [
+  "overview",
+  "speed",
+  "releases",
+  "issues",
+  "realtime",
+  "logs",
+  "visitors",
+  "sessions",
+];
 
 export function currentProject(pathname: string) {
   const match = /^\/(?:admin\/)?projects\/([^/]+)/.exec(pathname);
@@ -203,6 +213,12 @@ export function Sidebar({ projects, projectsKnown, isAdmin, isOwner, signedIn }:
           href: `${projectPath}/speed/${view.slug}`,
           active: section === "speed" && view.slug === currentVital.slug,
         })),
+      },
+      {
+        label: "Releases",
+        href: `${projectPath}/releases`,
+        icon: TagIcon,
+        active: section === "releases",
       },
       {
         label: "Realtime",

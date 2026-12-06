@@ -67,6 +67,16 @@ const routes: Route[] = [
     deferred: text("Largest Contentful Paint at p75"),
   },
   {
+    name: "releases",
+    skeleton: "panel",
+    path: `${project}/releases`,
+    from: project,
+    link: "Releases",
+    shell: heading("Releases for site"),
+    deferred: (page) =>
+      page.getByText(/^(No releases yet|Compare releases)$/).filter({ visible: true }),
+  },
+  {
     name: "realtime",
     skeleton: "realtime",
     path: `${project}/realtime`,
