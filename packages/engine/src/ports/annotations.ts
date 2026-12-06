@@ -7,6 +7,8 @@ type Reply<Value> = Promise<Result<Value, EngineError>>;
 
 export type AnnotationKind = "release" | "post" | "content" | "incident" | "other";
 
+export type AnnotationSource = "manual" | "auto";
+
 export type AnnotationRecord = {
   id: string;
   projectId: ProjectID;
@@ -16,6 +18,7 @@ export type AnnotationRecord = {
   kind: AnnotationKind;
   note: Nullable<string>;
   url: Nullable<string>;
+  source: AnnotationSource;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -26,6 +29,8 @@ export type NewAnnotation = Pick<
 >;
 
 export type AnnotationPatch = Partial<NewAnnotation>;
+
+export type ReleaseSighting = { projectId: ProjectID; release: string; firstSeen: Date };
 
 export type AnnotationWindow = { from: Date; to: Date; limit: number; offset: number };
 
@@ -42,4 +47,7 @@ export type AnnotationStore = {
     patch: AnnotationPatch,
   ) => Reply<Nullable<AnnotationRecord>>;
   remove: (project: ProjectID, id: string) => Reply<boolean>;
+  findRelease: (project: ProjectID, title: string) => Reply<Nullable<AnnotationRecord>>;
+  createAuto: (project: ProjectID, annotation: NewAnnotation) => Reply<Nullable<AnnotationRecord>>;
+  releaseSightings: (from: Date, to: Date) => Reply<ReleaseSighting[]>;
 };

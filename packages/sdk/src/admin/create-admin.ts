@@ -8,6 +8,7 @@ import type {
   LifecycleOptions,
   Metric,
   ReadOptions,
+  ReleasesAdmin,
   StickinessOptions,
   TimeseriesOptions,
 } from "@spoar/client";
@@ -54,12 +55,14 @@ export type ReadsAdmin<Projects extends string> = {
 export type Admin<Projects extends string> = ReadsAdmin<Projects> & {
   alerts: AlertsAdmin<Projects>;
   annotations: AnnotationsAdmin<Projects>;
+  releases: ReleasesAdmin<Projects>;
 };
 
 /**
  * @name createAdmin
  * @description The token client for server code and scripts, kept for 2.0 callers: the same
- * `alerts`, `annotations` and read methods as before, now over `@spoar/client`, which has every
+ * `alerts`, `annotations` and read methods as before, plus `releases.mark` for the deploy hook,
+ * now over `@spoar/client`, which has every
  * read route as a chainable scope. Every method resolves to `{ ok: true, value }` or
  * `{ ok: false, error }` and never throws; a missing token answers `NO_TOKEN` without a request.
  *
@@ -91,5 +94,6 @@ export function createAdmin<Projects extends string = string>(
     issues: (project, options = {}) => client.project(project).issues(options),
     alerts: client.alerts,
     annotations: client.annotations,
+    releases: client.releases,
   };
 }

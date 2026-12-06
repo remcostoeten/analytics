@@ -17,6 +17,7 @@ function annotation(id: string, date: string, endDate: string | null = null): An
     kind: "release",
     note: null,
     url: null,
+    source: "manual",
     createdAt: date,
     updatedAt: date,
   };

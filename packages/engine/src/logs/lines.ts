@@ -266,11 +266,11 @@ export function verdictLines(drafts: EventDraft[], at: Date): NewLogLine[] {
 
 /**
  * @name jobLine
- * @description The `jobs` line a cron run writes for a project: `ok` or `error`, the duration and
- * the rows it wrote and deleted.
+ * @description The `jobs` line a cron run writes for a project: `ok` or `error`, the duration,
+ * the rows it wrote and deleted and, for the rollup, how many release annotations it added.
  *
  * @example
- * jobLine("docs", at, { job: "cleanup", ok: true, durationMs: 120, rowsWritten: null, rowsDeleted: 4 });
+ * jobLine("docs", at, { job: "cleanup", ok: true, durationMs: 120, rowsWritten: null, rowsDeleted: 4, releasesMarked: null });
  */
 export function jobLine(
   project: ProjectID,
@@ -281,6 +281,7 @@ export function jobLine(
     durationMs: number;
     rowsWritten: Nullable<number>;
     rowsDeleted: Nullable<number>;
+    releasesMarked: Nullable<number>;
   },
 ): NewLogLine {
   return {
@@ -297,6 +298,7 @@ export function jobLine(
       durationMs: run.durationMs,
       rowsWritten: run.rowsWritten,
       rowsDeleted: run.rowsDeleted,
+      releasesMarked: run.releasesMarked,
     },
     visitor: null,
     session: null,

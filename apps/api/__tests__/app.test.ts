@@ -403,6 +403,7 @@ describe("GET /v2/openapi/json", () => {
       "/v2/projects/{project}/query",
       "/v2/projects/{project}/realtime",
       "/v2/projects/{project}/realtime/events",
+      "/v2/projects/{project}/releases",
       "/v2/projects/{project}/retention",
       "/v2/projects/{project}/sessions",
       "/v2/projects/{project}/sessions/{session}/events",

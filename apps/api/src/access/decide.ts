@@ -13,6 +13,8 @@ export type Decision = {
   project: Nullable<ProjectRecord>;
 };
 
+const secretPrefix = "sk_";
+
 function notFound(): Result<Decision, EngineError> {
   return err(engineError("NOT_FOUND", "Project not found"));
 }
@@ -28,6 +30,20 @@ function cron(headers: Headers, secret: Nullable<string>): Result<Decision, Engi
   if (secret && given && sameSecret(given, secret))
     return ok({ caller: { kind: "cron" }, project: null });
   return err(engineError("UNAUTHORIZED", "The cron secret is missing or wrong"));
+}
+
+async function secretKey(
+  given: string,
+  projectId: ProjectID,
+  deps: AccessDeps,
+): Promise<Result<Decision, EngineError>> {
+  const project = await deps.projects.find(projectId);
+  if (!project.ok) return project;
+  if (!project.value) return notFound();
+  const matched = await deps.projects.secretMatches(projectId, await deps.hasher.sha256(given));
+  if (!matched.ok) return matched;
+  if (!matched.value) return err(engineError("UNAUTHORIZED", "The secret key is not valid"));
+  return ok({ caller: { kind: "secret", projectId }, project: project.value });
 }
 
 function judge(
@@ -53,6 +69,11 @@ function judge(
       ? decision
       : refused(caller, "The log stream needs a project admin");
   }
+  if (level === "deploy") {
+    return canAdmin(caller, project.id)
+      ? decision
+      : refused(caller, "Marking a release needs a project admin or the project's secret key");
+  }
   if (level === "annotate") {
     return canAnnotate(caller, project.id)
       ? decision
@@ -67,6 +88,8 @@ function judge(
  * `/projects/:project`, the project. A private project the caller cannot read is `NOT_FOUND`, so
  * its name does not leak; a readable project the caller may not change or see in detail is
  * `UNAUTHORIZED` when signed out and `FORBIDDEN` otherwise. `cron` only accepts the cron secret.
+ * `deploy` passes project admins and the project's own secret key (`Bearer sk_...`); a wrong
+ * secret key is `UNAUTHORIZED`.
  *
  * @example
  * const decision = await decide("admin", request.headers, "docs", deps);
@@ -78,6 +101,10 @@ export async function decide(
   deps: AccessDeps,
 ): Promise<Result<Decision, EngineError>> {
   if (level === "cron") return cron(headers, deps.cronSecret);
+  const given = bearerToken(headers);
+  if (level === "deploy" && projectId && given?.startsWith(secretPrefix)) {
+    return secretKey(given, projectId, deps);
+  }
   const caller = await resolveCaller(headers, deps);
   if (!caller.ok) return caller;
   if (!projectId) return judge(level, caller.value, null);

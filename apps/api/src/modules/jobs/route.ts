@@ -1,6 +1,7 @@
 import { JobResult } from "@spoar/contract";
-import { engineError, jobLine } from "@spoar/engine";
+import { engineError, jobLine, markNewReleases } from "@spoar/engine";
 import type {
+  AnnotationStore,
   EngineError,
   IssueStore,
   JobName,
@@ -30,6 +31,7 @@ export type JobsOptions = {
   crux: Nullable<CruxOptions>;
   clock: () => Date;
   logs?: Nullable<LogStore>;
+  annotations?: Nullable<AnnotationStore>;
 };
 
 type Set = { status?: unknown; headers: { [name: string]: unknown } };
@@ -39,11 +41,19 @@ type Outcome = {
   days?: number;
   rowsWritten?: number;
   rowsDeleted?: number;
+  releasesMarked?: number;
 };
 
 const dayMs = 24 * 60 * 60 * 1000;
 const maxDays = 90;
 const cleanupBatch = 50_000;
+
+function note(outcome: Outcome): Nullable<string> {
+  if (!outcome.releasesMarked) return null;
+  return outcome.releasesMarked === 1
+    ? "1 release marked"
+    : `${outcome.releasesMarked} releases marked`;
+}
 
 function startOfDay(at: Date) {
   return new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()));
@@ -54,7 +64,8 @@ function startOfDay(at: Date) {
  * @description Scheduled jobs behind the cron secret, each recorded in the job history:
  * `rollup?days=2` runs the session layer of bot detection over the previous UTC day, then rolls
  * the last `days` UTC days of `web_vitals` into `rollup_vitals` and drops raw speed rows past the
- * retention of projects with it on, and with alerts on queues speed drops; `cleanup` deletes events, sessions, raw speed rows,
+ * retention of projects with it on, marks releases first seen in those days with an automatic
+ * release annotation, and with alerts on queues speed drops; `cleanup` deletes events, sessions, raw speed rows,
  * log lines and finished alert deliveries past a project's retention, 50,000 of each per run, only when `retentionEnabled` is
  * on, plus expired widget tokens, day-old rate limit rows and the rows of deleted projects; `alerts` queues new
  * issues and regressions and sends due deliveries to the alert targets; `crux` compares each
@@ -83,13 +94,14 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
       durationMs,
       rowsWritten: result.ok ? (result.value.rowsWritten ?? null) : null,
       rowsDeleted: result.ok ? (result.value.rowsDeleted ?? null) : null,
-      message: result.ok ? null : result.error.message,
+      message: result.ok ? note(result.value) : result.error.message,
     });
     await logRun(job, startedAt, {
       ok: result.ok,
       durationMs,
       rowsWritten: result.ok ? (result.value.rowsWritten ?? null) : null,
       rowsDeleted: result.ok ? (result.value.rowsDeleted ?? null) : null,
+      releasesMarked: result.ok ? (result.value.releasesMarked ?? null) : null,
     });
     if (!result.ok) return reject(result.error, set);
     return { data: { job, status: "ok" as const, ...result.value, durationMs } };
@@ -103,6 +115,7 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
       durationMs: number;
       rowsWritten: Nullable<number>;
       rowsDeleted: Nullable<number>;
+      releasesMarked: Nullable<number>;
     },
   ) {
     if (!options.logs) return;
@@ -122,6 +135,11 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
     const to = startOfDay(now);
     const scored = await options.ops.scoreSessions(new Date(to.getTime() - dayMs), to);
     return scored.ok ? ok(scored.value.velocity + scored.value.fanout) : scored;
+  }
+
+  async function markReleases(from: Date, to: Date): Promise<Result<number, EngineError>> {
+    if (!options.annotations) return ok(0);
+    return markNewReleases(options.annotations, from, to);
   }
 
   async function queueSpeedDrops(now: Date): Promise<Result<{ queued: number }, EngineError>> {
@@ -161,6 +179,8 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
           if (!scored.ok) return scored;
           const result = await options.speed.rollup(from, to, now);
           if (!result.ok) return result;
+          const marked = await markReleases(from, now);
+          if (!marked.ok) return marked;
           const slower = await queueSpeedDrops(now);
           if (!slower.ok) return slower;
           return ok({
@@ -168,6 +188,7 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
             days,
             rowsWritten: result.value.rowsWritten + scored.value,
             rowsDeleted: result.value.rowsDeleted,
+            releasesMarked: marked.value,
           });
         });
       },
@@ -184,7 +205,7 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
         detail: {
           summary: "Roll up speed",
           description:
-            "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) for the next alerts run to send. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
+            "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) for the next alerts run to send. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
           tags,
         },
       },

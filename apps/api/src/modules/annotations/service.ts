@@ -20,7 +20,14 @@ import { nextCursor, readPage, readRange } from "../reads/params";
 
 type Reply<Value> = Promise<Result<Value, EngineError>>;
 
-function shape(record: AnnotationRecord): Annotation {
+/**
+ * @name annotationShape
+ * @description An annotation record as the API answers it.
+ *
+ * @example
+ * annotationShape(record).source; // "auto"
+ */
+export function annotationShape(record: AnnotationRecord): Annotation {
   return {
     id: record.id,
     project: record.projectId,
@@ -30,6 +37,7 @@ function shape(record: AnnotationRecord): Annotation {
     kind: record.kind,
     note: record.note,
     url: record.url,
+    source: record.source,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };
@@ -79,7 +87,7 @@ export async function listAnnotations(
   const listed = await store.list(project, { ...range.value, ...page.value });
   if (!listed.ok) return listed;
   return ok({
-    data: listed.value.rows.map(shape),
+    data: listed.value.rows.map(annotationShape),
     nextCursor: nextCursor(page.value.offset, listed.value.rows.length, listed.value.total),
   });
 }
@@ -109,12 +117,13 @@ export async function createAnnotation(
     note: body.note ?? null,
     url: body.url ?? null,
   });
-  return created.ok ? ok({ data: shape(created.value) }) : created;
+  return created.ok ? ok({ data: annotationShape(created.value) }) : created;
 }
 
 /**
  * @name updateAnnotation
- * @description Changes the fields sent and leaves the rest; `null` clears `endDate`, `note` or
+ * @description Changes the fields sent and leaves the rest, and makes an automatic annotation
+ * manual, so the rollup and the deploy hook never recreate or overwrite it; `null` clears `endDate`, `note` or
  * `url`. The resulting span is checked like on create. `NOT_FOUND` when the project has no
  * annotation with this id.
  *
@@ -144,7 +153,7 @@ export async function updateAnnotation(
   if (!span.ok) return span;
   const updated = await store.update(project, id, patch);
   if (!updated.ok) return updated;
-  return updated.value ? ok({ data: shape(updated.value) }) : missing(id);
+  return updated.value ? ok({ data: annotationShape(updated.value) }) : missing(id);
 }
 
 /**

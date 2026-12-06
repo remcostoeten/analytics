@@ -155,6 +155,7 @@ describe("admin.annotations", () => {
     kind: "release",
     note: null,
     url: "https://github.com/remcostoeten/skriuw/releases/tag/v2.0.0",
+    source: "manual",
     createdAt: "2026-10-01T09:31:00.000Z",
     updatedAt: "2026-10-01T09:31:00.000Z",
   };
@@ -211,6 +212,29 @@ describe("admin.annotations", () => {
         null,
       ],
       ["DELETE", "/v2/projects/skriuw/annotations/ann_1", null],
+    ]);
+  });
+
+  test("releases.mark posts to the deploy hook", async () => {
+    const marked = { ...stored, title: "Release v2.0.0", source: "auto" as const };
+    const api = fakeApi(() => ({ status: 201, body: { data: marked } }));
+    expect(
+      await admin(api.fetcher).releases.mark("skriuw", {
+        release: "v2.0.0",
+        url: "https://github.com/remcostoeten/skriuw/releases/tag/v2.0.0",
+      }),
+    ).toEqual({ ok: true, value: marked });
+    expect(
+      api.calls.map((call) => [call.method, call.url.pathname, JSON.parse(call.body ?? "")]),
+    ).toEqual([
+      [
+        "POST",
+        "/v2/projects/skriuw/releases",
+        {
+          release: "v2.0.0",
+          url: "https://github.com/remcostoeten/skriuw/releases/tag/v2.0.0",
+        },
+      ],
     ]);
   });
 

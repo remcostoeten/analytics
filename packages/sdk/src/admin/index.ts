@@ -3,6 +3,8 @@ export type {
   AnnotationDate,
   AnnotationInput,
   AnnotationsAdmin,
+  ReleaseMark,
+  ReleasesAdmin,
   WebUrl,
 } from "@spoar/client";
 export { discord, mail, webhook } from "@spoar/client";
