@@ -83,6 +83,7 @@ async function extras(
         route: null,
         path: null,
         country: null,
+        release: null,
         rawFrom: rawVitalsFrom(stores.clock()),
       },
       range,

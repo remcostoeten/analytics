@@ -1,5 +1,5 @@
 import type { Result } from "@spoar/shared/result";
-import type { ProjectID } from "@spoar/shared/semantic";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import type { EngineError } from "../errors";
 import type { VitalName } from "../speed/score";
@@ -22,6 +22,7 @@ export type SpeedScope = {
   route: string | null;
   path: string | null;
   country: string | null;
+  release: Nullable<string>;
   rawFrom: Date;
 };
 

@@ -142,6 +142,7 @@ export async function composeOverview(
         route: null,
         path: null,
         country: null,
+        release: null,
         rawFrom: rawVitalsFrom(now),
       },
       speedPercentile,

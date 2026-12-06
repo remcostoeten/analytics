@@ -146,11 +146,13 @@ describe("read terminals", () => {
     await reads.speedTimeseries({ metric: "lcp", interval: "hour" });
     await reads.speedRoutes({ group: "path", minShare: 0, limit: 20 });
     await reads.speedElements({ cursor: "5" });
+    await reads.speed({ release: "v1.2.0" });
     expect(api.paths()).toEqual([
       "/v2/projects/skriuw/speed?period=7d&filter[route]=/&device=mobile&percentile=75",
       "/v2/projects/skriuw/speed/timeseries?period=7d&filter[route]=/&interval=hour&metric=lcp",
       "/v2/projects/skriuw/speed/routes?period=7d&filter[route]=/&group=path&minShare=0&limit=20",
       "/v2/projects/skriuw/speed/elements?period=7d&filter[route]=/&cursor=5",
+      "/v2/projects/skriuw/speed?period=7d&filter[route]=/&release=v1.2.0",
     ]);
   });
 

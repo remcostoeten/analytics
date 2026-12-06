@@ -9937,6 +9937,17 @@
             }
           },
           {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -10812,6 +10823,17 @@
             }
           },
           {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -11251,6 +11273,17 @@
             }
           },
           {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -11668,6 +11701,17 @@
                 "ttfb"
               ],
               "description": "The Web Vital: `lcp`, `inp`, `cls`, `fcp` or `ttfb`. Required on `speed/timeseries` and `speed/elements`."
+            }
+          },
+          {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
             }
           },
           {
@@ -24118,6 +24162,17 @@
             }
           },
           {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -24983,6 +25038,17 @@
             }
           },
           {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -25412,6 +25478,17 @@
             }
           },
           {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -25819,6 +25896,17 @@
                 "ttfb"
               ],
               "description": "The Web Vital: `lcp`, `inp`, `cls`, `fcp` or `ttfb`. Required on `speed/timeseries` and `speed/elements`."
+            }
+          },
+          {
+            "name": "release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "Keeps the samples of one release. Reads raw samples only, so it covers the raw retention window.",
+              "type": "string"
             }
           },
           {

@@ -102,6 +102,7 @@ export async function checkCrux(
         route: null,
         path: null,
         country: null,
+        release: null,
         rawFrom: rawVitalsFrom(now),
       },
       75,
