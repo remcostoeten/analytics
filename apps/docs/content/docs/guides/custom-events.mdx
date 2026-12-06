@@ -24,6 +24,8 @@ export type Events = {
 
 Use `NoProps` for an event without props. Names are strings of 1 to 64 characters; the built-in events use snake_case, so custom names read best in the same style. The built-in names are listed under [Events](/docs/getting-started/concepts#events); do not reuse them for your own events.
 
+The type only checks the calls in this app. To compare it with the events the project really receives, from every deploy and sender, run `spoar check` in CI. See [Check your events in CI](/docs/guides/schema-check).
+
 ## 2. Type the client
 
 Pass the map to `createAnalytics`.
