@@ -7,6 +7,7 @@ import type {
   RateLimiter,
   ReadStore,
   RealtimeFeed,
+  ReleaseStore,
   SpeedStore,
   IssueStore,
   WidgetStore,
@@ -34,6 +35,7 @@ export type ReadsOptions = {
   publicLimit: number;
   clock: () => Date;
   widget?: WidgetStore;
+  releases?: ReleaseStore;
   memo?: ReadMemo;
 };
 

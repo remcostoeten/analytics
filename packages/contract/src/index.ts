@@ -11,6 +11,7 @@ export * from "./live";
 export * from "./members";
 export * from "./projects";
 export * from "./query";
+export * from "./releases";
 export * from "./schema";
 export * from "./signals";
 export * from "./speed";

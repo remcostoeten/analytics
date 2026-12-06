@@ -28260,6 +28260,510 @@
       }
     },
     "/v2/projects/{project}/releases": {
+      "get": {
+        "summary": "List releases",
+        "description": "The releases seen in the range (default `90d`), newest `firstSeen` first, from the `release` the SDK sends, over human production traffic: visitors, sessions, pageviews, events named `error`, errors per 1,000 pageviews, issues first seen in the release, and the p75 per web vital with the Real Experience Score from raw samples, so speed covers the last 30 days only. Vitals under 20 samples are null. Events without a release count in no release.",
+        "tags": [
+          "Releases"
+        ],
+        "security": [
+          {},
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "description": "Start of the range; send with `to`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "description": "End of the range, exclusive.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d",
+                "90d",
+                "12mo",
+                "all"
+              ],
+              "description": "A range ending at the start of the current UTC hour, so today is included. Ignored when `from` and `to` are sent; `30d` by default."
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Rows per page, 1 to 100 (default 20).",
+              "anyOf": [
+                {
+                  "format": "integer",
+                  "default": 0,
+                  "type": "string"
+                },
+                {
+                  "minimum": 1,
+                  "maximum": 100,
+                  "description": "Rows per page, 1 to 100 (default 20).",
+                  "type": "integer"
+                }
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "description": "The opaque `nextCursor` of the previous page.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Releases seen in the range, newest `firstSeen` first, over human production traffic.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Releases seen in the range, newest `firstSeen` first, over human production traffic.",
+                  "examples": [
+                    {
+                      "data": [
+                        {
+                          "name": "4f2c9a1",
+                          "firstSeen": "2026-11-28T09:12:44.000Z",
+                          "lastSeen": "2026-12-05T21:40:02.000Z",
+                          "visitors": 1284,
+                          "sessions": 1702,
+                          "pageviews": 4810,
+                          "errors": 31,
+                          "errorRate": 6.44,
+                          "newIssues": 2,
+                          "score": 88,
+                          "vitals": {
+                            "lcp": {
+                              "value": 2480,
+                              "samples": 1320
+                            },
+                            "inp": {
+                              "value": 168,
+                              "samples": 940
+                            },
+                            "cls": {
+                              "value": 0.08,
+                              "samples": 1290
+                            },
+                            "fcp": {
+                              "value": 1610,
+                              "samples": 1330
+                            },
+                            "ttfb": {
+                              "value": 430,
+                              "samples": 1330
+                            }
+                          }
+                        },
+                        {
+                          "name": "v1.4.0",
+                          "firstSeen": "2026-11-14T08:01:10.000Z",
+                          "lastSeen": "2026-11-28T09:40:18.000Z",
+                          "visitors": 2310,
+                          "sessions": 3044,
+                          "pageviews": 9120,
+                          "errors": 12,
+                          "errorRate": 1.32,
+                          "newIssues": 0,
+                          "score": null,
+                          "vitals": {
+                            "lcp": {
+                              "value": null,
+                              "samples": 0
+                            },
+                            "inp": {
+                              "value": null,
+                              "samples": 0
+                            },
+                            "cls": {
+                              "value": null,
+                              "samples": 0
+                            },
+                            "fcp": {
+                              "value": null,
+                              "samples": 0
+                            },
+                            "ttfb": {
+                              "value": null,
+                              "samples": 0
+                            }
+                          }
+                        }
+                      ],
+                      "nextCursor": null,
+                      "range": {
+                        "from": "2026-09-07T16:00:00.000Z",
+                        "to": "2026-12-06T16:00:00.000Z"
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "nextCursor",
+                    "range"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "firstSeen",
+                          "lastSeen",
+                          "visitors",
+                          "sessions",
+                          "pageviews",
+                          "errors",
+                          "errorRate",
+                          "newIssues",
+                          "score",
+                          "vitals"
+                        ],
+                        "properties": {
+                          "name": {
+                            "minLength": 1,
+                            "maxLength": 2048,
+                            "description": "The release the SDK sent, such as a version or a short commit SHA.",
+                            "type": "string"
+                          },
+                          "firstSeen": {
+                            "format": "date-time",
+                            "description": "The release's first event in the range.",
+                            "type": "string"
+                          },
+                          "lastSeen": {
+                            "format": "date-time",
+                            "description": "The release's last event in the range.",
+                            "type": "string"
+                          },
+                          "visitors": {
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "sessions": {
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "pageviews": {
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "errors": {
+                            "minimum": 0,
+                            "description": "Events named `error`, as the `errors` plugin sends them.",
+                            "type": "integer"
+                          },
+                          "errorRate": {
+                            "minimum": 0,
+                            "description": "Errors per 1,000 pageviews, to two decimals; null without pageviews.",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "newIssues": {
+                            "minimum": 0,
+                            "description": "Issues first seen in this release.",
+                            "type": "integer"
+                          },
+                          "score": {
+                            "minimum": 0,
+                            "maximum": 100,
+                            "description": "The Real Experience Score of the release's raw web vitals; null when no scored vital has 20 samples.",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "vitals": {
+                            "description": "The p75 per web vital, from raw samples, so the last 30 days only.",
+                            "type": "object",
+                            "required": [
+                              "lcp",
+                              "inp",
+                              "cls",
+                              "fcp",
+                              "ttfb"
+                            ],
+                            "properties": {
+                              "lcp": {
+                                "type": "object",
+                                "required": [
+                                  "value",
+                                  "samples"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "minimum": 0,
+                                    "description": "The p75, in milliseconds (CLS unitless); null under 20 samples.",
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "samples": {
+                                    "minimum": 0,
+                                    "description": "Raw samples of the release.",
+                                    "type": "integer"
+                                  }
+                                }
+                              },
+                              "inp": {
+                                "type": "object",
+                                "required": [
+                                  "value",
+                                  "samples"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "minimum": 0,
+                                    "description": "The p75, in milliseconds (CLS unitless); null under 20 samples.",
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "samples": {
+                                    "minimum": 0,
+                                    "description": "Raw samples of the release.",
+                                    "type": "integer"
+                                  }
+                                }
+                              },
+                              "cls": {
+                                "type": "object",
+                                "required": [
+                                  "value",
+                                  "samples"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "minimum": 0,
+                                    "description": "The p75, in milliseconds (CLS unitless); null under 20 samples.",
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "samples": {
+                                    "minimum": 0,
+                                    "description": "Raw samples of the release.",
+                                    "type": "integer"
+                                  }
+                                }
+                              },
+                              "fcp": {
+                                "type": "object",
+                                "required": [
+                                  "value",
+                                  "samples"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "minimum": 0,
+                                    "description": "The p75, in milliseconds (CLS unitless); null under 20 samples.",
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "samples": {
+                                    "minimum": 0,
+                                    "description": "Raw samples of the release.",
+                                    "type": "integer"
+                                  }
+                                }
+                              },
+                              "ttfb": {
+                                "type": "object",
+                                "required": [
+                                  "value",
+                                  "samples"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "minimum": 0,
+                                    "description": "The p75, in milliseconds (CLS unitless); null under 20 samples.",
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "samples": {
+                                    "minimum": 0,
+                                    "description": "Raw samples of the release.",
+                                    "type": "integer"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "nextCursor": {
+                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "range": {
+                      "description": "The time range the numbers cover, in UTC.",
+                      "type": "object",
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "properties": {
+                        "from": {
+                          "format": "date-time",
+                          "description": "Start of the range, inclusive.",
+                          "type": "string"
+                        },
+                        "to": {
+                          "format": "date-time",
+                          "description": "End of the range, exclusive.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectReleases"
+      },
       "post": {
         "summary": "Mark a release",
         "description": "The deploy hook. Adds a `release` annotation titled `Release <release>` with `source: auto`, dated `date` or now, so the release shows on the charts before its first event arrives. When a release annotation with that title exists, manual or automatic, it answers that one with 200 and adds nothing; the first sighting in the rollup job then adds no second one. Send the project's secret key (`Authorization: Bearer sk_...`) or call it as a project admin; a public key is refused.",
@@ -28794,6 +29298,985 @@
           }
         },
         "operationId": "postV2ProjectsByProjectReleases"
+      }
+    },
+    "/v2/projects/{project}/releases/compare": {
+      "get": {
+        "summary": "Compare two releases",
+        "description": "Every metric of a release row for `head` (default the newest release) against `base` (default the release first seen just before `head`) as `base`, `head`, `delta` and `deltaPercent`. A vital with under 20 samples on either side is null, and the score is built from the other vitals. An unknown release, or no release before `head`, answers 404 `NOT_FOUND`.",
+        "tags": [
+          "Releases"
+        ],
+        "security": [
+          {},
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "description": "Start of the range; send with `to`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "description": "End of the range, exclusive.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d",
+                "90d",
+                "12mo",
+                "all"
+              ],
+              "description": "A range ending at the start of the current UTC hour, so today is included. Ignored when `from` and `to` are sent; `30d` by default."
+            }
+          },
+          {
+            "name": "base",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "The release to compare against; default the one first seen just before `head`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "The release to compare; default the newest.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "base": {
+                          "name": "v1.4.0",
+                          "firstSeen": "2026-11-14T08:01:10.000Z",
+                          "lastSeen": "2026-11-28T09:40:18.000Z"
+                        },
+                        "head": {
+                          "name": "4f2c9a1",
+                          "firstSeen": "2026-11-28T09:12:44.000Z",
+                          "lastSeen": "2026-12-05T21:40:02.000Z"
+                        },
+                        "metrics": {
+                          "visitors": {
+                            "base": 2310,
+                            "head": 1284,
+                            "delta": -1026,
+                            "deltaPercent": -44.4
+                          },
+                          "sessions": {
+                            "base": 3044,
+                            "head": 1702,
+                            "delta": -1342,
+                            "deltaPercent": -44.1
+                          },
+                          "pageviews": {
+                            "base": 9120,
+                            "head": 4810,
+                            "delta": -4310,
+                            "deltaPercent": -47.3
+                          },
+                          "errors": {
+                            "base": 12,
+                            "head": 31,
+                            "delta": 19,
+                            "deltaPercent": 158.3
+                          },
+                          "errorRate": {
+                            "base": 1.32,
+                            "head": 6.44,
+                            "delta": 5.12,
+                            "deltaPercent": 387.9
+                          },
+                          "newIssues": {
+                            "base": 0,
+                            "head": 2,
+                            "delta": 2,
+                            "deltaPercent": null
+                          },
+                          "score": {
+                            "base": 93,
+                            "head": 88,
+                            "delta": -5,
+                            "deltaPercent": -5.4
+                          }
+                        },
+                        "vitals": {
+                          "lcp": {
+                            "base": 2210,
+                            "head": 2480,
+                            "delta": 270,
+                            "deltaPercent": 12.2,
+                            "samples": {
+                              "base": 2410,
+                              "head": 1320
+                            }
+                          },
+                          "inp": {
+                            "base": 152,
+                            "head": 168,
+                            "delta": 16,
+                            "deltaPercent": 10.5,
+                            "samples": {
+                              "base": 1802,
+                              "head": 940
+                            }
+                          },
+                          "cls": {
+                            "base": 0.05,
+                            "head": 0.08,
+                            "delta": 0.03,
+                            "deltaPercent": 60,
+                            "samples": {
+                              "base": 2380,
+                              "head": 1290
+                            }
+                          },
+                          "fcp": {
+                            "base": 1540,
+                            "head": 1610,
+                            "delta": 70,
+                            "deltaPercent": 4.5,
+                            "samples": {
+                              "base": 2420,
+                              "head": 1330
+                            }
+                          },
+                          "ttfb": {
+                            "base": null,
+                            "head": null,
+                            "delta": null,
+                            "deltaPercent": null,
+                            "samples": {
+                              "base": 2420,
+                              "head": 12
+                            }
+                          }
+                        }
+                      },
+                      "range": {
+                        "from": "2026-09-07T16:00:00.000Z",
+                        "to": "2026-12-06T16:00:00.000Z"
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "range"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "base",
+                        "head",
+                        "metrics",
+                        "vitals"
+                      ],
+                      "properties": {
+                        "base": {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "firstSeen",
+                            "lastSeen"
+                          ],
+                          "properties": {
+                            "name": {
+                              "minLength": 1,
+                              "maxLength": 2048,
+                              "description": "The release the SDK sent, such as a version or a short commit SHA.",
+                              "type": "string"
+                            },
+                            "firstSeen": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "lastSeen": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "head": {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "firstSeen",
+                            "lastSeen"
+                          ],
+                          "properties": {
+                            "name": {
+                              "minLength": 1,
+                              "maxLength": 2048,
+                              "description": "The release the SDK sent, such as a version or a short commit SHA.",
+                              "type": "string"
+                            },
+                            "firstSeen": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "lastSeen": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "metrics": {
+                          "type": "object",
+                          "required": [
+                            "visitors",
+                            "sessions",
+                            "pageviews",
+                            "errors",
+                            "errorRate",
+                            "newIssues",
+                            "score"
+                          ],
+                          "properties": {
+                            "visitors": {
+                              "description": "One metric of both releases side by side.",
+                              "type": "object",
+                              "required": [
+                                "base",
+                                "head",
+                                "delta",
+                                "deltaPercent"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "description": "The value for `base`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "head": {
+                                  "description": "The value for `head`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "delta": {
+                                  "description": "`head - base`; null when either side is null.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "deltaPercent": {
+                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              }
+                            },
+                            "sessions": {
+                              "description": "One metric of both releases side by side.",
+                              "type": "object",
+                              "required": [
+                                "base",
+                                "head",
+                                "delta",
+                                "deltaPercent"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "description": "The value for `base`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "head": {
+                                  "description": "The value for `head`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "delta": {
+                                  "description": "`head - base`; null when either side is null.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "deltaPercent": {
+                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              }
+                            },
+                            "pageviews": {
+                              "description": "One metric of both releases side by side.",
+                              "type": "object",
+                              "required": [
+                                "base",
+                                "head",
+                                "delta",
+                                "deltaPercent"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "description": "The value for `base`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "head": {
+                                  "description": "The value for `head`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "delta": {
+                                  "description": "`head - base`; null when either side is null.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "deltaPercent": {
+                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              }
+                            },
+                            "errors": {
+                              "description": "One metric of both releases side by side.",
+                              "type": "object",
+                              "required": [
+                                "base",
+                                "head",
+                                "delta",
+                                "deltaPercent"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "description": "The value for `base`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "head": {
+                                  "description": "The value for `head`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "delta": {
+                                  "description": "`head - base`; null when either side is null.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "deltaPercent": {
+                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              }
+                            },
+                            "errorRate": {
+                              "description": "One metric of both releases side by side.",
+                              "type": "object",
+                              "required": [
+                                "base",
+                                "head",
+                                "delta",
+                                "deltaPercent"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "description": "The value for `base`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "head": {
+                                  "description": "The value for `head`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "delta": {
+                                  "description": "`head - base`; null when either side is null.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "deltaPercent": {
+                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              }
+                            },
+                            "newIssues": {
+                              "description": "One metric of both releases side by side.",
+                              "type": "object",
+                              "required": [
+                                "base",
+                                "head",
+                                "delta",
+                                "deltaPercent"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "description": "The value for `base`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "head": {
+                                  "description": "The value for `head`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "delta": {
+                                  "description": "`head - base`; null when either side is null.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "deltaPercent": {
+                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              }
+                            },
+                            "score": {
+                              "description": "The Real Experience Score of each side, built only from the vitals with 20 samples on both sides.",
+                              "type": "object",
+                              "required": [
+                                "base",
+                                "head",
+                                "delta",
+                                "deltaPercent"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "description": "The value for `base`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "head": {
+                                  "description": "The value for `head`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "delta": {
+                                  "description": "`head - base`; null when either side is null.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "deltaPercent": {
+                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "vitals": {
+                          "type": "object",
+                          "required": [
+                            "lcp",
+                            "inp",
+                            "cls",
+                            "fcp",
+                            "ttfb"
+                          ],
+                          "properties": {
+                            "lcp": {
+                              "description": "The p75 of both releases; `base` and `head` are null when either side has under 20 samples.",
+                              "type": "object",
+                              "required": [
+                                "base",
+                                "head",
+                                "delta",
+                                "deltaPercent",
+                                "samples"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "description": "The value for `base`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "head": {
+                                  "description": "The value for `head`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "delta": {
+                                  "description": "`head - base`; null when either side is null.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "deltaPercent": {
+                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "samples": {
+                                  "type": "object",
+                                  "required": [
+                                    "base",
+                                    "head"
+                                  ],
+                                  "properties": {
+                                    "base": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "head": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "inp": {
+                              "description": "The p75 of both releases; `base` and `head` are null when either side has under 20 samples.",
+                              "type": "object",
+                              "required": [
+                                "base",
+                                "head",
+                                "delta",
+                                "deltaPercent",
+                                "samples"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "description": "The value for `base`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "head": {
+                                  "description": "The value for `head`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "delta": {
+                                  "description": "`head - base`; null when either side is null.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "deltaPercent": {
+                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "samples": {
+                                  "type": "object",
+                                  "required": [
+                                    "base",
+                                    "head"
+                                  ],
+                                  "properties": {
+                                    "base": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "head": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "cls": {
+                              "description": "The p75 of both releases; `base` and `head` are null when either side has under 20 samples.",
+                              "type": "object",
+                              "required": [
+                                "base",
+                                "head",
+                                "delta",
+                                "deltaPercent",
+                                "samples"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "description": "The value for `base`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "head": {
+                                  "description": "The value for `head`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "delta": {
+                                  "description": "`head - base`; null when either side is null.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "deltaPercent": {
+                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "samples": {
+                                  "type": "object",
+                                  "required": [
+                                    "base",
+                                    "head"
+                                  ],
+                                  "properties": {
+                                    "base": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "head": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "fcp": {
+                              "description": "The p75 of both releases; `base` and `head` are null when either side has under 20 samples.",
+                              "type": "object",
+                              "required": [
+                                "base",
+                                "head",
+                                "delta",
+                                "deltaPercent",
+                                "samples"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "description": "The value for `base`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "head": {
+                                  "description": "The value for `head`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "delta": {
+                                  "description": "`head - base`; null when either side is null.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "deltaPercent": {
+                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "samples": {
+                                  "type": "object",
+                                  "required": [
+                                    "base",
+                                    "head"
+                                  ],
+                                  "properties": {
+                                    "base": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "head": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "ttfb": {
+                              "description": "The p75 of both releases; `base` and `head` are null when either side has under 20 samples.",
+                              "type": "object",
+                              "required": [
+                                "base",
+                                "head",
+                                "delta",
+                                "deltaPercent",
+                                "samples"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "description": "The value for `base`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "head": {
+                                  "description": "The value for `head`.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "delta": {
+                                  "description": "`head - base`; null when either side is null.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "deltaPercent": {
+                                  "description": "`(head - base) / base * 100`, to one decimal; null when either side is null or `base` is 0.",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "samples": {
+                                  "type": "object",
+                                  "required": [
+                                    "base",
+                                    "head"
+                                  ],
+                                  "properties": {
+                                    "base": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "head": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "range": {
+                      "description": "The time range the numbers cover, in UTC.",
+                      "type": "object",
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "properties": {
+                        "from": {
+                          "format": "date-time",
+                          "description": "Start of the range, inclusive.",
+                          "type": "string"
+                        },
+                        "to": {
+                          "format": "date-time",
+                          "description": "End of the range, exclusive.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectReleasesCompare"
       }
     },
     "/v2/projects/{project}/query": {

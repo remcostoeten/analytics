@@ -12,6 +12,7 @@ import {
   ProjectsQuery,
   QueryRequest,
   RangeQuery,
+  ReleaseCompareQuery,
   RotateKey,
   SpeedQuery,
   TimeseriesQuery,
@@ -232,6 +233,22 @@ const speed = readTool(
     cursor: Cursor,
   }),
   (input) => `${projectPath(input)}/speed`,
+);
+
+const releases = readTool(
+  "releases",
+  "Releases",
+  "The releases seen in the period (default 90 days), newest first, with visitors, pageviews, errors per 1,000 pageviews, new issues and the Real Experience Score per release.",
+  Type.Object({ project: Project, ...RangeQuery.properties, limit: Limit, cursor: Cursor }),
+  (input) => `${projectPath(input)}/releases`,
+);
+
+const compareReleases = readTool(
+  "compare_releases",
+  "Compare releases",
+  "One release against another: traffic, errors, new issues, the score and each web vital as base, head and the change. Without `head` the newest release; without `base` the release before it.",
+  Type.Object({ project: Project, ...ReleaseCompareQuery.properties }),
+  (input) => `${projectPath(input)}/releases/compare`,
 );
 
 const issues = readTool(
@@ -502,6 +519,8 @@ export const tools: Tool[] = [
   timeseries,
   breakdown,
   speed,
+  releases,
+  compareReleases,
   issues,
   realtime,
   eventCatalog,

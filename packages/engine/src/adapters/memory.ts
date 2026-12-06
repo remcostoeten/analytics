@@ -21,6 +21,8 @@ export { memoryAnomalies } from "./memory-anomalies";
 export type { AnomalyEvent } from "./memory-anomalies";
 export { memoryCatalog } from "./memory-catalog";
 export { memoryLogs } from "./memory-logs";
+export { memoryReleases } from "./memory-releases";
+export type { MemoryRelease } from "./memory-releases";
 
 export const emptyRecord: GeoRecord = {
   geo: {

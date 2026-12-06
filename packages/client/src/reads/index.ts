@@ -13,6 +13,8 @@ import { issueReads } from "./issues";
 import type { IssueReads, ProjectIssueReads } from "./issues";
 import { allOnlyReads, projectOnlyReads } from "./project";
 import type { AllOnlyReads, ProjectOnlyReads } from "./project";
+import { releaseReads } from "./releases";
+import type { ReleaseReads } from "./releases";
 import { speedReads } from "./speed";
 import type { SpeedReads } from "./speed";
 
@@ -21,7 +23,8 @@ type Shared = AggregateReads & ExploreReads & SpeedReads;
 export type ProjectReads = Shared &
   ProjectIssueReads &
   ProjectDetailReads &
-  ProjectOnlyReads & { download: ProjectDownloadReads };
+  ProjectOnlyReads &
+  ReleaseReads & { download: ProjectDownloadReads };
 
 export type AllReads = Shared &
   IssueReads &
@@ -54,6 +57,7 @@ export function projectScope(send: Send, project: string): ProjectScope {
     ...issueReads(send, state),
     ...detailReads(send, state),
     ...projectOnlyReads(send, state),
+    ...releaseReads(send, state),
     download: projectDownloadReads(send, state),
   }));
 }
