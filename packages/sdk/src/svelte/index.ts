@@ -10,7 +10,7 @@ const key = Symbol("spoar");
 let current: Analytics = noopClient;
 
 // A group segment such as `/(app)`, or a param in single or double brackets with an optional `=matcher`.
-const routeIdPart = /\/\([^)]*\)|\[\[?(\.\.\.)?(\w+)(?:=\w+)?\]\]?/g;
+const routeIdPart = /\/\([^/()]*\)|\[\[?(\.\.\.)?(\w+)(?:=\w+)?\]\]?/g;
 
 /**
  * @name setAnalytics
