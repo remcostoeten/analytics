@@ -76,6 +76,9 @@ Variables:
 | `MAIL_FROM` | Optional: the sender of alert mail, such as `Analytics <you@gmail.com>`; with Gmail it must be the account's own address |
 | `INTERNAL_PROJECT_SECRET` | Optional: the secret key of a project that should collect the API's own errors |
 | `CRUX_API_KEY` | Optional: a Google Cloud API key with the Chrome UX Report API enabled |
+| `SPOAR_PRIVACY_HOSTING` | Optional: where the API runs, shown on each public privacy page as `Hosting: <value>`, such as `Cloudflare Workers, worldwide`. Unset leaves the fact out |
+| `SPOAR_PRIVACY_DATABASE` | Optional: the database and its region, shown as `Database: <value>`, such as `Neon Postgres, AWS eu-central-1 (Frankfurt)`. Unset leaves the fact out |
+| `SPOAR_PRIVACY_CONTACT` | Optional: an address for questions about visitor data, shown as `Questions about this data: <value>`. Unset leaves the fact out |
 
 Check `https://api.analytics.remcostoeten.nl/v2/health` answers `ok: true`.
 

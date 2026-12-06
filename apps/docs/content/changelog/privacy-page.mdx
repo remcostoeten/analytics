@@ -1,0 +1,13 @@
+---
+title: A public privacy page per project
+description: Each project can publish a page that lists what the analytics collect, what they do not, how long data is kept and where it runs.
+date: 2026-12-06
+label: feature
+docs: /docs/guides/privacy-page
+---
+
+Projects have a **Public privacy page** switch under **Privacy** in their settings, off by default. With it on, `/dashboard/privacy/<project>` is a public page you can link from your privacy policy. It shows no analytics numbers, so it is public also for a private project. While the switch is off, the page answers 404.
+
+The page lists facts, each with its source. Some hold for every install: the IP address is hashed with a salt that changes every day and never stored, and no cookies are set. Others come from the project's retention, session replay and LLM settings, and from the built-in events of the last 30 days, such as error tracking or speed insights. A fact Spoar cannot back is left out, which is why Do Not Track and Global Privacy Control are not on the page.
+
+Self-hosters can add the hosting, the database and a contact with the optional API variables `SPOAR_PRIVACY_HOSTING`, `SPOAR_PRIVACY_DATABASE` and `SPOAR_PRIVACY_CONTACT`. The same facts are on `GET /v2/projects/:project/privacy` as JSON, or as Markdown with `?format=md`. The API field for the switch is `privacyPage` on `PATCH /v2/projects/:project`. The page is not a privacy policy and says so in its footer.

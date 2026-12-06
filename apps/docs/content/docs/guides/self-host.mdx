@@ -54,6 +54,7 @@ Generate the three secrets once with `openssl rand -hex 32`, then set the variab
 | `AUTH_COOKIE_DOMAIN` | No | A parent domain such as `.example.com`, so sites on its subdomains send the admin cookie and your own visits count as internal |
 | `MAIL_URL`, `MAIL_FROM` | For mail alerts | An SMTP URL such as `smtps://user:password@host:465`, and the sender |
 | `CRUX_API_KEY` | No | A Google API key with the Chrome UX Report API, for the weekly speed cross-check |
+| `SPOAR_PRIVACY_HOSTING`, `SPOAR_PRIVACY_DATABASE`, `SPOAR_PRIVACY_CONTACT` | No | The hosting, the database and a contact for the [privacy page](/docs/guides/privacy-page); an unset one leaves its fact out |
 | `MAXMIND_LICENSE_KEY` | For production builds | A free GeoLite2 license key from maxmind.com; the build downloads the geo files with it and checks their checksum |
 
 `apps/api/README.md` lists the optional limits and paths.
