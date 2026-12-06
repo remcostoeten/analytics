@@ -1,3 +1,24 @@
+export {
+  anomalyDimensions,
+  anomalyMetrics,
+  baselineDays,
+  defaultAnomalyOptions,
+  detectAnomaly,
+  explainAnomaly,
+  findAnomalies,
+} from "./anomalies";
+export type {
+  Anomaly,
+  AnomalyOptions,
+  Contributor,
+  DailyValues,
+  DetectOptions,
+  Detection,
+  DimensionShifts,
+  AnomalyDirection,
+  Explanation,
+  ValueShift,
+} from "./anomalies";
 export { authorize } from "./authorize";
 export type { Authorized } from "./authorize";
 export { dedupeBatch } from "./dedupe";
