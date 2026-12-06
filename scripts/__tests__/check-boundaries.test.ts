@@ -105,6 +105,12 @@ describe("findViolations", () => {
       expected: ["apps/docs may not import examples/next"],
     },
     {
+      name: "test fixtures that stand in for an app are skipped",
+      path: "packages/engine/__tests__/fixtures/app/src/events.ts",
+      content: 'import type { NoProps } from "@spoar/sdk";',
+      expected: [],
+    },
+    {
       name: "v1 files are skipped",
       path: "v1/packages/ingestion/src/app.ts",
       content: 'import { anything } from "@spoar/engine";',

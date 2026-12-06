@@ -103,7 +103,8 @@ function checkSpecifier(
  * @name findViolations
  * @description Checks every source file of a v2 workspace against the import boundaries in
  * `allowedImports`: which workspaces it may import, no relative imports out of its own folder,
- * and never anything from `v1/`.
+ * and never anything from `v1/`. Test fixtures under `__tests__/fixtures/` stand in for outside apps
+ * and are skipped.
  *
  * @example
  * const violations = findViolations(workspaces, files);
@@ -114,6 +115,7 @@ export function findViolations(workspaces: Workspace[], files: SourceFile[]) {
   for (const file of files) {
     const owner = owningWorkspace(file.path, workspaces);
     if (!owner || owner.directory.startsWith("v1/")) continue;
+    if (file.path.includes("/__tests__/fixtures/")) continue;
     for (const specifier of importSpecifiers(file.content)) {
       const reason = checkSpecifier(file, specifier, owner, workspaces);
       if (reason) violations.push({ file: file.path, specifier, reason });
