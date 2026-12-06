@@ -169,7 +169,12 @@ export function HomeView() {
           </div>
 
           <div className="home-pair">
-            <ProjectsCard scope={scope} state={state} projects={projects.projects} />
+            <ProjectsCard
+              scope={scope}
+              state={state}
+              projects={projects.projects}
+              anomalyScope={(id) => api.project(id).period("7d")}
+            />
             <RankCard
               scope={scope}
               state={state}

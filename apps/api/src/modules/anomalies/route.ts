@@ -1,10 +1,4 @@
-import {
-  AnomaliesQuery,
-  AnomalyList,
-  AnomalyParams,
-  AnomalyResponse,
-  ProjectParams,
-} from "@spoar/contract";
+import { AnomalyList, AnomalyParams, AnomalyResponse, ProjectParams } from "@spoar/contract";
 import type { Nullable } from "@spoar/shared/semantic";
 import { Elysia } from "elysia";
 
@@ -12,6 +6,7 @@ import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
 import { errorResponses } from "../../plugins/error-responses";
 import { readGate } from "../reads/guard";
+import { anomaliesQuery } from "../reads/query";
 import type { ReadsOptions } from "../reads/guard";
 import { listAnomalies, setAnomalyStatus } from "./service";
 import type { AnomaliesDeps } from "./service";
@@ -47,7 +42,7 @@ export function anomaliesModule(
       {
         params: ProjectParams,
         access: "project",
-        query: AnomaliesQuery,
+        query: anomaliesQuery,
         response: { 200: AnomalyList, ...responses },
         detail: {
           summary: "Traffic anomalies",

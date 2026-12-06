@@ -5,6 +5,12 @@ import type { Period, PublicProject } from "@spoar/contract";
 import { keepPreviousData, useQueries } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
+import {
+  anomaliesQuery,
+  anomalyHref,
+  formatAnomalyDay,
+  recentAnomaly,
+} from "@/modules/analytics/anomalies";
 import { AnimatedNumber } from "@/modules/analytics/components/animated-number";
 import { ChangeBadge } from "@/modules/analytics/components/change-badge";
 import { HeatMap } from "@/modules/analytics/components/heat-map";
@@ -42,7 +48,10 @@ type VitalsProps = ScopeProps & {
   projectScope: (id: string) => ProjectScope;
 };
 
-type ProjectsProps = ScopeProps & { projects: PublicProject[] };
+type ProjectsProps = ScopeProps & {
+  projects: PublicProject[];
+  anomalyScope: (id: string) => ProjectScope;
+};
 
 type RankCardProps = ScopeProps & {
   title: string;
@@ -335,8 +344,28 @@ export function OnlineCard({ scope, state }: ScopeProps) {
   );
 }
 
-export function ProjectsCard({ scope, state, projects }: ProjectsProps) {
+function useRecentAnomalies(
+  projects: PublicProject[],
+  anomalyScope: ProjectsProps["anomalyScope"],
+) {
+  const reads = useQueries({
+    queries: projects.map((project) => ({
+      ...anomaliesQuery(anomalyScope(project.id)),
+      placeholderData: keepPreviousData,
+    })),
+  });
+  return new Map(
+    projects.flatMap((project, index) => {
+      const read = reads[index]?.data;
+      const anomaly = read?.ok ? recentAnomaly(read.value.data) : undefined;
+      return anomaly === undefined ? [] : [[project.id, anomaly] as const];
+    }),
+  );
+}
+
+export function ProjectsCard({ scope, state, projects, anomalyScope }: ProjectsProps) {
   const traffic = useProjectTraffic(scope);
+  const unusual = useRecentAnomalies(projects, anomalyScope);
   if (traffic.data === undefined)
     return <GhostCard kind="list" height={ghostSizes.homePair} rows={6} />;
   const read = traffic.data;
@@ -377,6 +406,7 @@ export function ProjectsCard({ scope, state, projects }: ProjectsProps) {
           <tbody>
             {rows.map((row) => {
               const focused = row.id === state.project;
+              const anomaly = unusual.get(row.id);
               return (
                 <tr key={row.id} aria-current={focused ? "true" : undefined}>
                   <td className="home-name">
@@ -390,6 +420,14 @@ export function ProjectsCard({ scope, state, projects }: ProjectsProps) {
                     <span className="block truncate text-xs text-muted" title={row.domain}>
                       {row.domain}
                     </span>
+                    {anomaly === undefined ? null : (
+                      <Link
+                        href={anomalyHref(row.id, anomaly)}
+                        className="block truncate text-xs text-warn outline-none hover:underline focus-visible:text-fg"
+                      >
+                        Unusual traffic on {formatAnomalyDay(anomaly.day)}
+                      </Link>
+                    )}
                   </td>
                   <td className="num">{formatMetric(row.visitors, "count")}</td>
                   <td className="num">{formatMetric(row.pageviews, "count")}</td>
