@@ -373,3 +373,21 @@ export const dimensionParams = Type.Object({ dimension });
  * app.get("/projects/:project/breakdown/:dimension", handler, { params: breakdownParams });
  */
 export const breakdownParams = Type.Composite([ProjectParams, dimensionParams]);
+
+/**
+ * @name releasesQuery
+ * @description The query of the release list: the range, which defaults to `90d` there, and a
+ * page of at most 100 rows.
+ *
+ * @example
+ * app.get("/projects/:project/releases", handler, { query: releasesQuery });
+ */
+export const releasesQuery = Type.Composite([
+  RangeQuery,
+  Type.Object({
+    limit: Type.Optional(
+      t.Integer({ minimum: 1, maximum: 100, description: "Rows per page, 1 to 100 (default 20)." }),
+    ),
+    cursor: Type.Optional(cursor),
+  }),
+]);

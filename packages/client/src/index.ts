@@ -64,6 +64,7 @@ export type {
   ProjectOnlyReads,
   PropKeysOptions,
 } from "./reads/project";
+export type { CompareReleasesOptions, ReleaseReads } from "./reads/releases";
 export type { SpeedListOptions, SpeedOptions, SpeedReads } from "./reads/speed";
 export { scopeKey, toQuery } from "./scope";
 export type { QueryEntry, RouteArgs, RouteName, Scope, ScopeKey } from "./scope";

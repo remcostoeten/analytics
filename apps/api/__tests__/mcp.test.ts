@@ -192,6 +192,8 @@ describe("POST /v2/mcp", () => {
       "timeseries",
       "breakdown",
       "speed",
+      "releases",
+      "compare_releases",
       "issues",
       "realtime",
       "key_status",

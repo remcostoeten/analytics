@@ -84,7 +84,7 @@ async function signedInAdmin(headers: Headers, access: AccessDeps) {
 /**
  * @name createApp
  * @description Builds the v2 API under `/v2`, with the landing page at `/` and `/v2`: request ids, CORS, the error envelope, OpenAPI docs,
- * health, ingest, sign-in, projects, the retired setup page's redirect, tokens, the reads, annotations, the SQL console, the MCP server at `/v2/mcp`, with
+ * health, ingest, sign-in, projects, the retired setup page's redirect, tokens, the reads, annotations, the releases (the deploy hook, and the release reads when `reads.releases` is set), the SQL console, the MCP server at `/v2/mcp`, with
  * `alerts` the alert routes, and with `widget` the dev widget's bootstrap, active visitors and
  * sessions, overview, log and the `live` WebSocket. The engine is created per request so its
  * log lines carry the request id. Events sent with a signed-in admin's session cookie are
@@ -160,7 +160,15 @@ export function createApp(options: AppOptions) {
     .use(detailsModule(options.access, options.reads, options.docsBase))
     .use(combinedModule(options.access, options.reads, options.docsBase))
     .use(annotationsModule(options.access, options.reads, options.annotations, options.docsBase))
-    .use(releasesModule(options.access, options.annotations, options.clock, options.docsBase))
+    .use(
+      releasesModule(
+        options.access,
+        options.reads,
+        options.annotations,
+        options.clock,
+        options.docsBase,
+      ),
+    )
     .use(queryModule(options.access, options.query, options.docsBase))
     .use(
       jobsModule(

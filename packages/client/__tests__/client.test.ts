@@ -156,6 +156,19 @@ describe("read terminals", () => {
     ]);
   });
 
+  test("release routes take only the range", async () => {
+    const api = fakeApi(empty);
+    const reads = client(api.fetcher).skriuw.period("30d").traffic("all").where({ route: "/" });
+    await reads.releases({ limit: 10 });
+    await reads.compareReleases();
+    await reads.compareReleases({ base: "v1.0.0", head: "v1.1.0" });
+    expect(api.paths()).toEqual([
+      "/v2/projects/skriuw/releases?period=30d&limit=10",
+      "/v2/projects/skriuw/releases/compare?period=30d",
+      "/v2/projects/skriuw/releases/compare?period=30d&base=v1.0.0&head=v1.1.0",
+    ]);
+  });
+
   test("issue and visitor-level routes", async () => {
     const api = fakeApi((call) => (call.method === "DELETE" ? { status: 204 } : empty()));
     const reads = client(api.fetcher).dora.period("24h");

@@ -1,0 +1,44 @@
+{
+  "data": [
+    {
+      "name": "4f2c9a1",
+      "firstSeen": "2026-11-28T09:12:44.000Z",
+      "lastSeen": "2026-12-05T21:40:02.000Z",
+      "visitors": 1284,
+      "sessions": 1702,
+      "pageviews": 4810,
+      "errors": 31,
+      "errorRate": 6.44,
+      "newIssues": 2,
+      "score": 88,
+      "vitals": {
+        "lcp": { "value": 2480, "samples": 1320 },
+        "inp": { "value": 168, "samples": 940 },
+        "cls": { "value": 0.08, "samples": 1290 },
+        "fcp": { "value": 1610, "samples": 1330 },
+        "ttfb": { "value": 430, "samples": 1330 }
+      }
+    },
+    {
+      "name": "v1.4.0",
+      "firstSeen": "2026-11-14T08:01:10.000Z",
+      "lastSeen": "2026-11-28T09:40:18.000Z",
+      "visitors": 2310,
+      "sessions": 3044,
+      "pageviews": 9120,
+      "errors": 12,
+      "errorRate": 1.32,
+      "newIssues": 0,
+      "score": null,
+      "vitals": {
+        "lcp": { "value": null, "samples": 0 },
+        "inp": { "value": null, "samples": 0 },
+        "cls": { "value": null, "samples": 0 },
+        "fcp": { "value": null, "samples": 0 },
+        "ttfb": { "value": null, "samples": 0 }
+      }
+    }
+  ],
+  "nextCursor": null,
+  "range": { "from": "2026-09-07T16:00:00.000Z", "to": "2026-12-06T16:00:00.000Z" }
+}

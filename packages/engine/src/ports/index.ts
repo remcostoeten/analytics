@@ -83,6 +83,14 @@ export type {
   Traffic,
 } from "./reads";
 export type {
+  ReleaseFacts,
+  ReleasePair,
+  ReleaseScope,
+  ReleaseSpan,
+  ReleaseStore,
+  ReleaseVital,
+} from "./releases";
+export type {
   ElementStat,
   RouteStat,
   SpeedDevice,
