@@ -30645,17 +30645,6 @@
             }
           },
           {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "description": "Rows per page.",
-              "type": "integer"
-            }
-          },
-          {
             "name": "cursor",
             "in": "query",
             "required": false,
@@ -30663,6 +30652,29 @@
               "minLength": 1,
               "description": "The `nextCursor` from the previous page; leave it out for the first page.",
               "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Rows per page.",
+              "anyOf": [
+                {
+                  "format": "integer",
+                  "default": 0,
+                  "type": "string"
+                },
+                {
+                  "minimum": 1,
+                  "maximum": 100,
+                  "description": "Rows per page.",
+                  "type": "integer"
+                }
+              ]
             }
           }
         ],

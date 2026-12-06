@@ -213,6 +213,10 @@ const api = createApp({
     perMinute: 30,
   },
   annotations: pgliteAccess(database).annotations,
+  anomalies: {
+    store: pgliteAccess(database).anomalies,
+    source: pgliteAccess(database).anomalySource,
+  },
   authHandler: null,
 });
 api.listen(apiPort);

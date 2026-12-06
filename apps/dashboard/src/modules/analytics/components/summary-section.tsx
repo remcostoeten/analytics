@@ -1,23 +1,33 @@
 "use client";
 
+import { notify } from "@remcostoeten/notifier";
 import type { ProjectScope } from "@spoar/client";
+import type { AnomalyList, TrafficAnomaly } from "@spoar/contract";
+import type { Result } from "@spoar/shared/result";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+
+import { browserClient } from "@/shared/api/browser-client";
 import { Link } from "@/shared/ui/link";
 import { Tabs } from "@/shared/ui/tabs";
 
 import { useSession } from "@/modules/session/use-session";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostSection } from "@/modules/shell/components/ghost";
-import { useReadOf } from "@/shared/query/read";
+import { invalidateRoute, useReadOf } from "@/shared/query/read";
 import type { Prefetchable } from "@/shared/query/read";
 import { siteUrl } from "@/shared/config/site";
 import { ChartIllustration, EmptyState, SearchIllustration } from "@/shared/ui/empty-state";
 
+import { anomaliesQuery, anomalyMetricOf, withAnomaly } from "../anomalies";
 import { formatDimensionValue, formatMetric } from "../format";
 import type { MetricView } from "../metrics";
 import { annotationsQuery, comparedSeriesQuery, splitSeriesQuery, statsQuery } from "../queries";
-import { hasFilters, viewQuery } from "../view-state";
+import { hasFilters, viewQuery, withFilter } from "../view-state";
 import type { FilterDimension, ViewState } from "../view-state";
 import { AddAnnotation } from "./add-annotation";
+import { AnomalyPanel } from "./anomaly-panel";
 import { ChangeBadge } from "./change-badge";
 import { SeriesChart } from "./series-chart";
 import type { ChartPoint, ChartSeries } from "./series-chart";
@@ -30,6 +40,8 @@ type Props = {
   path: string;
   project: string;
 };
+
+type AnomalyRead = Result<AnomalyList, { message: string }>;
 
 type Split = { value: FilterDimension | null; label: string };
 
@@ -73,7 +85,85 @@ export function summaryReads(
     statsQuery(scope),
     split === null ? comparedSeriesQuery(scope, view.series) : splitSeriesQuery(scope, view, split),
     annotationsQuery(scope),
+    ...(split === null && anomalyMetricOf(view) !== null ? [anomaliesQuery(scope)] : []),
   ];
+}
+
+function updateAnomalyReads(
+  queryClient: ReturnType<typeof useQueryClient>,
+  anomaly: TrafficAnomaly,
+) {
+  queryClient.setQueriesData<AnomalyRead>(
+    { predicate: (query) => query.queryKey[2] === "anomalies" },
+    (read) =>
+      read?.ok
+        ? { ok: true, value: { ...read.value, data: withAnomaly(read.value.data, anomaly) } }
+        : read,
+  );
+}
+
+function useAnomalies(
+  scope: ProjectScope,
+  view: MetricView,
+  state: ViewState,
+  path: string,
+  project: string,
+) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const linked = useSearchParams().get("anomaly");
+  const metric = state.split === null ? anomalyMetricOf(view) : null;
+  const read = useReadOf(anomaliesQuery(scope), { enabled: metric !== null });
+  const [panel, setPanel] = useState<TrafficAnomaly | null>(null);
+  const [closedLink, setClosedLink] = useState(false);
+  const list = read.data?.ok ? read.data.value.data : [];
+  const fromLink = closedLink ? null : (list.find((anomaly) => anomaly.id === linked) ?? null);
+  const open = panel ?? fromLink;
+  const shown = metric !== null && open !== null && open.metric === metric ? open : null;
+
+  function close() {
+    setPanel(null);
+    setClosedLink(true);
+  }
+
+  async function change(anomaly: TrafficAnomaly, action: "dismiss" | "restore") {
+    const next: TrafficAnomaly =
+      action === "dismiss"
+        ? { ...anomaly, status: "dismissed", dismissedAt: new Date().toISOString() }
+        : { ...anomaly, status: "open", dismissedAt: null };
+    setPanel(next);
+    updateAnomalyReads(queryClient, next);
+    const admin = browserClient().anomalies;
+    const result =
+      action === "dismiss"
+        ? await admin.dismiss(project, anomaly.id)
+        : await admin.restore(project, anomaly.id);
+    if (!result.ok) {
+      setPanel(anomaly);
+      updateAnomalyReads(queryClient, anomaly);
+      notify.error(result.error.message);
+      return;
+    }
+    setPanel((current) => (current?.id === result.value.id ? result.value : current));
+    await invalidateRoute(queryClient, "anomalies");
+  }
+
+  return {
+    metric,
+    list,
+    shown,
+    select: (anomaly: TrafficAnomaly) => {
+      if (shown?.id === anomaly.id) close();
+      else setPanel(anomaly);
+    },
+    close,
+    filter: (dimension: FilterDimension, value: string) => {
+      if (shown !== null) setPanel(shown);
+      router.push(`${path}${viewQuery(withFilter(state, dimension, value))}`, { scroll: false });
+    },
+    dismiss: (anomaly: TrafficAnomaly) => void change(anomaly, "dismiss"),
+    restore: (anomaly: TrafficAnomaly) => void change(anomaly, "restore"),
+  };
 }
 
 function useSeries(scope: ProjectScope, view: MetricView, split: FilterDimension | null) {
@@ -112,8 +202,10 @@ export function SummarySection({ scope, view, state, path, project }: Props) {
   const stats = useReadOf(statsQuery(scope));
   const annotations = useReadOf(annotationsQuery(scope));
   const editable = useSession().isAdmin;
+  const anomalies = useAnomalies(scope, view, state, path, project);
   if (read === undefined || stats.data === undefined)
     return <GhostSection kind="summary" height={ghostSizes.summary} />;
+  const shown = anomalies.shown;
   const headline = stats.data.ok ? stats.data.value.data[view.stat] : null;
   const total = headline?.value ?? null;
   const change = headline?.change ?? null;
@@ -231,6 +323,20 @@ export function SummarySection({ scope, view, state, path, project }: Props) {
               annotations={annotations.data?.ok ? annotations.data.value.data : []}
               project={project}
               editable={editable}
+              anomalies={anomalies.list}
+              anomalyMetric={anomalies.metric}
+              activeAnomaly={anomalies.shown?.id ?? null}
+              onAnomaly={anomalies.select}
+            />
+          )}
+          {shown === null ? null : (
+            <AnomalyPanel
+              anomaly={shown}
+              admin={editable}
+              onFilter={anomalies.filter}
+              onDismiss={() => anomalies.dismiss(shown)}
+              onRestore={() => anomalies.restore(shown)}
+              onClose={anomalies.close}
             />
           )}
         </>

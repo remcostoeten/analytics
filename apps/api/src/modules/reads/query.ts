@@ -1,4 +1,5 @@
 import {
+  AnomaliesQuery,
   BreakdownQuery,
   FilterQuery,
   HeatmapMetric,
@@ -327,6 +328,21 @@ export const pagingQuery = Type.Object(pageFields);
  * app.get("/projects/:project/annotations", handler, { query: annotationsQuery });
  */
 export const annotationsQuery = Type.Composite([RangeQuery, Type.Object(pageFields)]);
+
+/**
+ * @name anomaliesQuery
+ * @description The anomaly list's query: the contract's range and `status`, with `limit` read
+ * from the query string as an integer of 1 to 100.
+ *
+ * @example
+ * app.get("/projects/:project/anomalies", handler, { query: anomaliesQuery });
+ */
+export const anomaliesQuery = Type.Composite([
+  Type.Omit(AnomaliesQuery, ["limit"]),
+  Type.Object({
+    limit: Type.Optional(t.Integer({ minimum: 1, maximum: 100, description: "Rows per page." })),
+  }),
+]);
 
 /**
  * @name realtimeQuery

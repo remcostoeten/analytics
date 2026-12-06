@@ -209,6 +209,11 @@ describe("the anomaly routes", () => {
     expect(await list("spiky", "period=7d")).toHaveLength(2);
   });
 
+  test("read the page size from the query string", async () => {
+    expect(await list("spiky", "period=7d&limit=1")).toHaveLength(1);
+    expect((await send("GET", "/projects/spiky/anomalies?limit=0", reader)).status).toBe(400);
+  });
+
   test("dismiss and restore need an admin", async () => {
     const [first] = await list("spiky", "period=7d");
     if (!first) throw new Error("no anomaly listed");

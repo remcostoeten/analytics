@@ -224,3 +224,17 @@ for (const detail of details) {
     );
   });
 }
+
+test("the summary chart reads the anomalies and draws no marker without any", async ({ page }) => {
+  const anomalies = page.waitForResponse(
+    (response) =>
+      response.url().includes("/v2/projects/site/anomalies") &&
+      response.request().method() === "GET",
+  );
+  await page.goto(`${base}${project}`);
+  const response = await anomalies;
+  expect(response.status()).toBe(200);
+  expect((await response.json()).data).toEqual([]);
+  await expect(page.getByText("Visitors summary", { exact: true })).toBeVisible();
+  await expect(page.locator("[data-anomaly]")).toHaveCount(0);
+});

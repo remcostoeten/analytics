@@ -1,7 +1,7 @@
 "use client";
 
 import { notify } from "@remcostoeten/notifier";
-import type { Annotation, Interval } from "@spoar/contract";
+import type { Annotation, AnomalyMetric, Interval, TrafficAnomaly } from "@spoar/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -9,6 +9,7 @@ import { browserClient } from "@/shared/api/browser-client";
 import { invalidateRoute } from "@/shared/query/read";
 
 import { kindLabels, placeAnnotations } from "../annotations";
+import { placeAnomalies } from "../anomalies";
 import type { PlacedAnnotation } from "../annotations";
 import { formatDateTime, formatMetric } from "../format";
 import type { MetricFormat } from "../metrics";
@@ -29,6 +30,10 @@ type Props = {
   annotations?: Annotation[];
   project?: string;
   editable?: boolean;
+  anomalies?: TrafficAnomaly[];
+  anomalyMetric?: AnomalyMetric | null;
+  activeAnomaly?: string | null;
+  onAnomaly?: (anomaly: TrafficAnomaly) => void;
 };
 
 const height = 240;
@@ -111,6 +116,10 @@ export function SeriesChart({
   annotations = [],
   project = "",
   editable = false,
+  anomalies = [],
+  anomalyMetric = null,
+  activeAnomaly = null,
+  onAnomaly,
 }: Props) {
   const queryClient = useQueryClient();
   const gradientId = useId();
@@ -161,6 +170,10 @@ export function SeriesChart({
   const hovered = hover === null ? null : buckets[hover];
   const placed = placeAnnotations(annotations, buckets);
   const open = placed.find((entry) => entry.annotation.id === marker) ?? null;
+  const flagged =
+    anomalyMetric === null || onAnomaly === undefined
+      ? []
+      : placeAnomalies(anomalies, buckets, anomalyMetric);
 
   function markerX(entry: PlacedAnnotation) {
     return pad.left + entry.index * step;
@@ -318,6 +331,56 @@ export function SeriesChart({
                 />
                 <rect x={left - 8} y={pad.top - 8} width={16} height={16} fill="transparent" />
                 <path d={`M${left - 5},${pad.top - 9} h10 v7 l-5,4 l-5,-4 Z`} fill="var(--link)" />
+              </g>
+            );
+          })}
+          {flagged.map(({ anomaly, index }) => {
+            const cx = x(index);
+            const value = series[0]?.points[Math.round(index)]?.value ?? 0;
+            const cy = y(value);
+            const up = anomaly.direction === "up";
+            const color = up ? "var(--ok)" : "var(--err)";
+            const tip = up
+              ? `M${cx - 5},${cy - 9} L${cx},${cy - 17} L${cx + 5},${cy - 9} Z`
+              : `M${cx - 5},${cy + 9} L${cx},${cy + 17} L${cx + 5},${cy + 9} Z`;
+            const selected = anomaly.id === activeAnomaly;
+            return (
+              <g
+                key={anomaly.id}
+                className="group cursor-pointer outline-none"
+                style={{ color }}
+                tabIndex={0}
+                role="button"
+                aria-label={`Unusual ${anomaly.metric} on ${anomaly.day}`}
+                aria-pressed={selected}
+                data-anomaly={anomaly.id}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onAnomaly?.(anomaly);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onAnomaly?.(anomaly);
+                  }
+                }}
+              >
+                <title>{`Unusual ${anomaly.metric} on ${anomaly.day}`}</title>
+                <rect x={cx - 9} y={cy - 19} width={18} height={38} fill="transparent" />
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={selected ? 6 : 5}
+                  fill={selected ? color : "var(--surface)"}
+                  stroke={color}
+                  strokeWidth={2}
+                  className="group-hover:fill-current group-focus-visible:fill-current"
+                />
+                <path
+                  d={tip}
+                  fill={color}
+                  className="opacity-70 group-hover:opacity-100 group-focus-visible:opacity-100"
+                />
               </g>
             );
           })}
