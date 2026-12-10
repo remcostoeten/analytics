@@ -19,6 +19,7 @@ import { updateProject } from "../actions";
 import { changesOf, draftOf } from "../settings-draft";
 import { fieldErrors, isOrigin, originOf, visibilityChoices } from "../form";
 import type { FieldErrors } from "../form";
+import { failureMessage } from "@/shared/api/failure";
 
 type Props = { project: Project };
 
@@ -42,7 +43,7 @@ export function ProjectSettingsForm({ project }: Props) {
         setBusy(false);
         if (!result.ok) {
           setErrors(fieldErrors(result.error));
-          notify.error(result.error.message);
+          notify.error(failureMessage(result.error, "save the settings"));
           return;
         }
         notify.success("Settings saved");

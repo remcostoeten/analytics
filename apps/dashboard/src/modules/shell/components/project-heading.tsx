@@ -25,6 +25,13 @@ export function ProjectHeading({ project, title, live, children }: Props) {
       </header>
     );
   }
+  if (found.status === "failed") {
+    return (
+      <ProjectHeader title={`${title} ${project}`} domain="" live={live}>
+        {children}
+      </ProjectHeader>
+    );
+  }
   return (
     <ProjectHeader
       title={`${title} ${found.project.name}`}

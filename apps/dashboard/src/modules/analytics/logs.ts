@@ -1,9 +1,7 @@
-import type { ProjectScope } from "@spoar/client";
+import type { ClientError, ProjectScope } from "@spoar/client";
 import type { EventRow, Interval, TimeseriesPoint, TrafficFilter } from "@spoar/contract";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
-
-import { retryUnreached } from "@/shared/query/retry";
 
 import type { FilterDimension } from "./view-state";
 
@@ -88,15 +86,15 @@ export function eventOutcome(row: Pick<EventRow, "isInternal" | "bot">): Outcome
  */
 export async function readOutcomes(
   scope: ProjectScope,
-): Promise<Result<{ series: OutcomeSeries[]; interval: Interval }, string>> {
+): Promise<Result<{ series: OutcomeSeries[]; interval: Interval }, ClientError>> {
   const reads = await Promise.all(
     outcomes.map(async (entry) => ({
       entry,
-      read: await retryUnreached(() => scope.traffic(entry.traffic).timeseries("pageviews")),
+      read: await scope.traffic(entry.traffic).timeseries("pageviews"),
     })),
   );
   const failed = reads.find(({ read }) => !read.ok);
-  if (failed && !failed.read.ok) return err(failed.read.error.message);
+  if (failed && !failed.read.ok) return err(failed.read.error);
   const series = reads.flatMap(({ entry, read }) =>
     read.ok ? [{ outcome: entry.outcome, label: entry.label, points: read.value.data }] : [],
   );

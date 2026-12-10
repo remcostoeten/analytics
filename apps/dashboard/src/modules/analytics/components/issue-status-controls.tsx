@@ -10,6 +10,7 @@ import { browserClient } from "@/shared/api/browser-client";
 import { invalidateRoute } from "@/shared/query/read";
 
 import { nextStatuses, statusLabels } from "../issues";
+import { failureMessage } from "@/shared/api/failure";
 
 type Props = { project: string; issue: IssueID; status: IssueStatus };
 
@@ -31,7 +32,7 @@ export function IssueStatusControls({ project, issue, status }: Props) {
               .updateIssue(issue, { status: action.status });
             setBusy(null);
             if (!result.ok) {
-              notify.error(result.error.message);
+              notify.error(failureMessage(result.error, "change the status"));
               return;
             }
             notify.success(`Issue ${statusLabels[result.value.data.status].toLowerCase()}`);

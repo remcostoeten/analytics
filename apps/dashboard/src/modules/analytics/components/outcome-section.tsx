@@ -4,6 +4,7 @@ import type { ProjectScope } from "@spoar/client";
 
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostSection } from "@/modules/shell/components/ghost";
+import { ReadFailure } from "@/modules/session/components/read-failure";
 
 import { formatMetric } from "../format";
 import { sumPoints } from "../logs";
@@ -15,14 +16,14 @@ type Props = { scope: ProjectScope };
 
 export function OutcomeSection({ scope }: Props) {
   const outcomes = useOutcomes(scope);
-  if (outcomes.data === undefined)
+  if (outcomes.status === "loading")
     return <GhostSection kind="chart" height={ghostSizes.logsChart} />;
-  const read = outcomes.data;
+  const read = outcomes;
   return (
     <section className="panel-section grid gap-3">
       <h2 className="text-sm font-medium">Page views by outcome over time</h2>
-      {!read.ok ? (
-        <p className="text-sm text-err">Could not read the series: {read.error}</p>
+      {read.status === "failed" ? (
+        <ReadFailure read={read} what="page views by outcome" />
       ) : read.value.series.every((entry) => sumPoints(entry.points) === 0) ? (
         <EmptyState
           title="No page views in this range"

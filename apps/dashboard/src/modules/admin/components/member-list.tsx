@@ -10,6 +10,7 @@ import { formatDay } from "../token-form";
 import { removeMember, updateMember } from "../actions";
 import { avatarOf, formatSignIn, grantedRoleOf, inviteMessage, projectsOf } from "../member-form";
 import { ProjectsField, projectsText } from "./projects-field";
+import { failureMessage } from "@/shared/api/failure";
 
 type Props = { members: Member[] };
 
@@ -37,7 +38,7 @@ function MemberRow({ member }: { member: Member }) {
     const result = await updateMember(member.login, changes);
     setBusy(false);
     if (!result.ok) {
-      notify.error(result.error.message);
+      notify.error(failureMessage(result.error, `update ${member.login}`));
       return false;
     }
     notify.success(done);
@@ -54,7 +55,7 @@ function MemberRow({ member }: { member: Member }) {
     const result = await removeMember(member.login);
     setBusy(false);
     if (!result.ok) {
-      notify.error(result.error.message);
+      notify.error(failureMessage(result.error, `remove ${member.login}`));
       return;
     }
     notify.success(`Removed ${member.login}`);

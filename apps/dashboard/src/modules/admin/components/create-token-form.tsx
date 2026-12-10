@@ -13,6 +13,7 @@ import { fieldErrors } from "../form";
 import type { FieldErrors } from "../form";
 import { expiresAtOf, projectIdsOf } from "../token-form";
 import { KeyReveal } from "./key-reveal";
+import { failureMessage } from "@/shared/api/failure";
 
 type Props = { projects: string[] };
 
@@ -71,7 +72,7 @@ export function CreateTokenForm({ projects }: Props) {
         setBusy(false);
         if (!result.ok) {
           setErrors(fieldErrors(result.error));
-          notify.error(result.error.message);
+          notify.error(failureMessage(result.error, "create the token"));
           return;
         }
         notify.success(`Created ${result.value.data.name}`);

@@ -5,7 +5,7 @@ import type { EventRow } from "@spoar/contract";
 import { JsonBlock } from "@/shared/ui/json-block";
 import { Link } from "@/shared/ui/link";
 
-import { ReadNotice } from "@/modules/session/components/read-notice";
+import { ReadFailure } from "@/modules/session/components/read-failure";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostSection } from "@/modules/shell/components/ghost";
 import { useReadOf } from "@/shared/query/read";
@@ -98,10 +98,20 @@ function Detail({ row, base, state }: { row: EventRow; base: string; state: View
 
 export function EventLog({ scope, state, path, base, cursor }: Props) {
   const events = useReadOf(eventsQuery(scope, cursor));
-  if (events.data === undefined)
+  if (events.status === "loading")
     return <GhostSection kind="list" height={ghostSizes.logsList} rows={10} />;
-  const read = events.data;
-  if (!read.ok) return <ReadNotice error={read.error} what="events" />;
+  const read = events;
+  if (read.status === "failed") {
+    return (
+      <section className="panel-section">
+        <ReadFailure
+          read={read}
+          what="events"
+          clear={`${path}${viewQuery({ ...state, filters: {} })}`}
+        />
+      </section>
+    );
+  }
   const query = viewQuery(state);
   const rows = read.value.data;
   return (

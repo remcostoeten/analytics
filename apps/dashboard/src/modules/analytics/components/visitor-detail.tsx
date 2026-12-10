@@ -5,7 +5,7 @@ import type { VisitorDetail as Detail } from "@spoar/contract";
 import type { VisitorID } from "@spoar/shared/semantic";
 import { Link } from "@/shared/ui/link";
 
-import { ReadNotice } from "@/modules/session/components/read-notice";
+import { ReadFailure } from "@/modules/session/components/read-failure";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostSection } from "@/modules/shell/components/ghost";
 import { useRead } from "@/shared/query/read";
@@ -190,11 +190,16 @@ export function VisitList({ scope, visitor, sessionHref }: Props) {
   const visitsRead = useRead(scope.key("visitorVisits", visitor, { limit: visitLimit }), () =>
     scope.visitorVisits(visitor, { limit: visitLimit }),
   );
-  if (visitsRead.data === undefined)
+  if (visitsRead.status === "loading")
     return <GhostSection kind="list" height={ghostSizes.visits} rows={3} />;
-  const read = visitsRead.data;
-  if (!read.ok) return <ReadNotice error={read.error} what="this visitor's visits" />;
-  const visits = read.value.data;
+  if (visitsRead.status === "failed") {
+    return (
+      <section className="panel-section">
+        <ReadFailure read={visitsRead} what="this visitor's visits" />
+      </section>
+    );
+  }
+  const visits = visitsRead.value.data;
   return (
     <section className="panel-section grid gap-4">
       <header className="grid gap-1">
@@ -274,7 +279,7 @@ export function VisitList({ scope, visitor, sessionHref }: Props) {
           ))}
         </ol>
       )}
-      {read.value.nextCursor ? (
+      {visitsRead.value.nextCursor ? (
         <p className="text-xs text-muted">Showing the latest {visits.length} visits.</p>
       ) : null}
     </section>

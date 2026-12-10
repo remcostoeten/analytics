@@ -8,6 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { Field } from "@/shared/ui/field";
 import { formatDateTime, formatRelative } from "@/modules/analytics/format";
 import { checkKeys } from "../actions";
+import { failureMessage } from "@/shared/api/failure";
 
 type Props = { project: string; status: KeyStatus["data"] };
 
@@ -45,7 +46,7 @@ export function KeyCheck({ project, status }: Props) {
     const result = await checkKeys(project, secret.trim() || null);
     setBusy(false);
     if (!result.ok) {
-      notify.error(result.error.message);
+      notify.error(failureMessage(result.error, "check the keys"));
       return;
     }
     setSecret("");

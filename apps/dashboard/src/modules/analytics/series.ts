@@ -1,9 +1,7 @@
-import type { AllScope, ProjectScope } from "@spoar/client";
+import type { AllScope, ClientError, ProjectScope } from "@spoar/client";
 import type { BreakdownResponse, TimeseriesResponse } from "@spoar/contract";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
-
-import { retryUnreached } from "@/shared/query/retry";
 
 import type { MetricView } from "./metrics";
 import type { FilterDimension, ViewFilters } from "./view-state";
@@ -23,21 +21,17 @@ export async function readSplitSeries(
   view: MetricView,
   dimension: FilterDimension,
   limit: number,
-): Promise<Result<SplitSeries[], string>> {
-  const top = await retryUnreached(() =>
-    scope.breakdown(dimension, { limit, metrics: [view.count] }),
-  );
-  if (!top.ok) return err(top.error.message);
+): Promise<Result<SplitSeries[], ClientError>> {
+  const top = await scope.breakdown(dimension, { limit, metrics: [view.count] });
+  if (!top.ok) return top;
   const rows = top.value.data.filter((row) => row.value !== "");
   const series = await Promise.all(
     rows.map(async (row) => {
       const filter: ViewFilters = {};
       filter[dimension] = row.value;
-      const read = await retryUnreached(() => scope.where(filter).timeseries(view.series));
+      const read = await scope.where(filter).timeseries(view.series);
       const total = row[view.count] ?? null;
-      return read.ok
-        ? ok({ value: row.value, total, series: read.value })
-        : err(read.error.message);
+      return read.ok ? ok({ value: row.value, total, series: read.value }) : err(read.error);
     }),
   );
   const failed = series.find((entry) => !entry.ok);
@@ -58,7 +52,6 @@ export async function readTopList(
   dimension: FilterDimension,
   count: MetricView["count"],
   limit: number,
-): Promise<Result<BreakdownResponse, string>> {
-  const read = await retryUnreached(() => scope.breakdown(dimension, { limit, metrics: [count] }));
-  return read.ok ? ok(read.value) : err(read.error.message);
+): Promise<Result<BreakdownResponse, ClientError>> {
+  return scope.breakdown(dimension, { limit, metrics: [count] });
 }

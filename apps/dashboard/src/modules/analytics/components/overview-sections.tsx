@@ -1,12 +1,12 @@
 "use client";
 
 import type { ProjectScope } from "@spoar/client";
-import { keepPreviousData, useQueries } from "@tanstack/react-query";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostCard, GhostKpi } from "@/modules/shell/components/ghost";
 import { Link } from "@/shared/ui/link";
 
-import { useReadOf } from "@/shared/query/read";
+import { ReadFailure } from "@/modules/session/components/read-failure";
+import { readyValue, useReadOf, useReads } from "@/shared/query/read";
 import type { Prefetchable } from "@/shared/query/read";
 import { ChartIllustration, EmptyState } from "@/shared/ui/empty-state";
 
@@ -78,13 +78,8 @@ export function overviewReads(scope: ProjectScope): Prefetchable[] {
 
 export function KpiTiles({ scope, state, base }: Pick<Props, "scope" | "state" | "base">) {
   const stats = useReadOf(statsQuery(scope));
-  const series = useQueries({
-    queries: tileViews.map((view) => ({
-      ...timeseriesQuery(scope, view.series),
-      placeholderData: keepPreviousData,
-    })),
-  });
-  if (stats.data === undefined) {
+  const series = useReads(tileViews.map((view) => timeseriesQuery(scope, view.series)));
+  if (stats.status === "loading") {
     return (
       <div className="kpi-row">
         {tileViews.map((view) => (
@@ -93,46 +88,50 @@ export function KpiTiles({ scope, state, base }: Pick<Props, "scope" | "state" |
       </div>
     );
   }
-  const data = stats.data.ok ? stats.data.value.data : null;
+  const data = readyValue(stats)?.data ?? null;
   return (
-    <div className="kpi-row">
-      {tileViews.map((view, index) => {
-        const stat = data ? data[view.stat] : null;
-        const read = series[index]?.data;
-        return (
-          <Link
-            key={view.slug}
-            href={`${metricPath(base, view)}${viewQuery(state)}`}
-            className="kpi-tile"
-          >
-            <span className="text-xs text-muted">{view.label}</span>
-            <span className="flex items-baseline gap-2">
-              <span className="kpi-value">
-                {stat ? formatMetric(stat.value, view.format, true) : "–"}
+    <div className="grid gap-2">
+      <div className="kpi-row">
+        {tileViews.map((view, index) => {
+          const stat = data ? data[view.stat] : null;
+          const read = readyValue(series[index]);
+          return (
+            <Link
+              key={view.slug}
+              href={`${metricPath(base, view)}${viewQuery(state)}`}
+              className="kpi-tile"
+            >
+              <span className="text-xs text-muted">{view.label}</span>
+              <span className="flex items-baseline gap-2">
+                <span className="kpi-value">
+                  {stat ? formatMetric(stat.value, view.format, true) : "–"}
+                </span>
+                <ChangeBadge change={stat?.change ?? null} lowerIsBetter={view.lowerIsBetter} />
               </span>
-              <ChangeBadge change={stat?.change ?? null} lowerIsBetter={view.lowerIsBetter} />
-            </span>
-            <Sparkline points={read?.ok ? read.value.data : []} />
-          </Link>
-        );
-      })}
+              <Sparkline points={read?.data ?? []} />
+            </Link>
+          );
+        })}
+      </div>
+      {stats.status === "failed" ? (
+        <ReadFailure read={stats} what="the totals" layout="inline" />
+      ) : null}
     </div>
   );
 }
 
 export function TrafficSection({ scope }: Pick<Props, "scope">) {
   const series = useReadOf(timeseriesQuery(scope, "pageviews"));
-  if (series.data === undefined)
+  if (series.status === "loading")
     return <GhostCard kind="chart" height={ghostSizes.overviewChart} head="title" framed={false} />;
-  const read = series.data;
-  if (!read.ok) {
-    return <p className="text-sm text-err">Could not read the series: {read.error.message}</p>;
-  }
-  const total = sumPoints(read.value.data);
+  const read = series;
+  const total = read.status === "ready" ? sumPoints(read.value.data) : 0;
   return (
     <section className="card-section">
       <h2 className="card-title">Page views over time</h2>
-      {total === 0 ? (
+      {read.status === "failed" ? (
+        <ReadFailure read={read} what="page views" className="min-h-60" />
+      ) : total === 0 ? (
         <EmptyState
           title="No page views in this range"
           description="Page views appear here once the site sends events."
@@ -159,7 +158,7 @@ export function TrafficSection({ scope }: Pick<Props, "scope">) {
 
 export function DeviceSection({ scope, state, path }: Omit<Props, "base">) {
   const devices = useTopList(scope, "device", "pageviews", deviceRows);
-  if (devices.data === undefined)
+  if (devices.status === "loading")
     return (
       <GhostCard
         kind="list"
@@ -169,14 +168,13 @@ export function DeviceSection({ scope, state, path }: Omit<Props, "base">) {
         framed={false}
       />
     );
-  const read = devices.data;
   return (
     <section className="card-section">
       <h2 className="card-title">Page views by device type</h2>
-      {read.ok ? (
-        <DeviceDonut rows={read.value.data} hrefFor={filterHref(path, state, "device")} />
+      {devices.status === "ready" ? (
+        <DeviceDonut rows={devices.value.data} hrefFor={filterHref(path, state, "device")} />
       ) : (
-        <p className="text-sm text-err">{read.error}</p>
+        <ReadFailure read={devices} what="device types" />
       )}
     </section>
   );
@@ -184,7 +182,7 @@ export function DeviceSection({ scope, state, path }: Omit<Props, "base">) {
 
 export function CountrySection({ scope, state, path, base }: Props) {
   const countries = useTopList(scope, "country", "pageviews", countryRows);
-  if (countries.data === undefined)
+  if (countries.status === "loading")
     return (
       <GhostCard
         kind="list"
@@ -194,7 +192,6 @@ export function CountrySection({ scope, state, path, base }: Props) {
         framed={false}
       />
     );
-  const read = countries.data;
   return (
     <section className="card-section">
       <header className="flex items-baseline justify-between gap-3">
@@ -203,15 +200,15 @@ export function CountrySection({ scope, state, path, base }: Props) {
           Open map
         </Link>
       </header>
-      {read.ok ? (
+      {countries.status === "ready" ? (
         <TopList
           dimension="country"
-          rows={read.value.data}
+          rows={countries.value.data}
           count="pageviews"
           hrefFor={filterHref(path, state, "country")}
         />
       ) : (
-        <p className="text-sm text-err">{read.error}</p>
+        <ReadFailure read={countries} what="countries" />
       )}
     </section>
   );
@@ -219,10 +216,17 @@ export function CountrySection({ scope, state, path, base }: Props) {
 
 export function OutcomeBar({ scope }: Pick<Props, "scope">) {
   const outcomes = useOutcomes(scope);
-  if (outcomes.data === undefined)
+  if (outcomes.status === "loading")
     return <GhostCard kind="outcome" height={ghostSizes.overviewOutcome} framed={false} />;
-  const read = outcomes.data;
-  if (!read.ok) return <p className="text-sm text-err">{read.error}</p>;
+  if (outcomes.status === "failed") {
+    return (
+      <section className="card-section">
+        <h2 className="card-title">Traffic outcomes</h2>
+        <ReadFailure read={outcomes} what="traffic outcomes" layout="inline" />
+      </section>
+    );
+  }
+  const read = outcomes;
   const parts = read.value.series.map((entry) => ({ ...entry, total: sumPoints(entry.points) }));
   const total = parts.reduce((sum, part) => sum + part.total, 0);
   return (
@@ -261,23 +265,23 @@ type TopCardProps = Omit<Props, "base"> & { dimension: FilterDimension; title: s
 
 function TopCard({ scope, state, path, dimension, title }: TopCardProps) {
   const list = useTopList(scope, dimension, "pageviews", topRows);
-  if (list.data === undefined)
+  if (list.status === "loading")
     return <GhostCard kind="list" height={ghostSizes.overviewTop} rows={8} head="title" />;
-  const read = list.data;
   return (
     <section className="card card-section">
-      {read.ok ? (
+      {list.status === "ready" ? (
         <TopList
           title={title}
           dimension={dimension}
-          rows={read.value.data}
+          rows={list.value.data}
           count="pageviews"
           hrefFor={filterHref(path, state, dimension)}
         />
       ) : (
-        <p className="text-sm text-err">
-          {title}: {read.error}
-        </p>
+        <>
+          <h3 className="text-sm font-semibold">{title}</h3>
+          <ReadFailure read={list} what={title.toLowerCase()} />
+        </>
       )}
     </section>
   );

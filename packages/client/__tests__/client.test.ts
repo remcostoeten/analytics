@@ -431,6 +431,25 @@ describe("errors and auth", () => {
     expect(stats).toMatchObject({ ok: false, error: { code: "NOT_FOUND", status: 404 } });
   });
 
+  test("a status without an envelope picks the general code for that status", async () => {
+    const codes = await Promise.all(
+      [401, 403, 429, 500, 502, 504, 418].map(async (status) => {
+        const api = fakeApi(() => ({ status }));
+        const stats = await client(api.fetcher).skriuw.stats();
+        return stats.ok ? null : stats.error.code;
+      }),
+    );
+    expect(codes).toEqual([
+      "UNAUTHORIZED",
+      "FORBIDDEN",
+      "RATE_LIMITED",
+      "INTERNAL",
+      "UNAVAILABLE",
+      "UNAVAILABLE",
+      "BAD_RESPONSE",
+    ]);
+  });
+
   test("an unreachable API is NETWORK and never throws", async () => {
     async function unreachable(): Promise<Response> {
       throw new TypeError("connection refused");

@@ -12,6 +12,7 @@ import { fieldErrors } from "../form";
 import type { FieldErrors } from "../form";
 import { grantedRoleOf, isLogin, loginOf, projectsOf } from "../member-form";
 import { ProjectsField } from "./projects-field";
+import { failureMessage } from "@/shared/api/failure";
 
 type Check =
   | { state: "idle" }
@@ -50,7 +51,8 @@ export function AddMemberForm() {
       if (!current) return;
       if (result.ok) setCheck({ state: "found", profile: result.value.data });
       else if (result.error.code === "NOT_FOUND") setCheck({ state: "missing" });
-      else setCheck({ state: "failed", message: result.error.message });
+      else
+        setCheck({ state: "failed", message: failureMessage(result.error, "look up this login") });
     }, lookupDelayMs);
     return () => {
       current = false;
@@ -82,7 +84,7 @@ export function AddMemberForm() {
         setBusy(false);
         if (!result.ok) {
           setErrors(fieldErrors(result.error));
-          notify.error(result.error.message);
+          notify.error(failureMessage(result.error, "add the member"));
           return;
         }
         notify.success(`Allowed ${result.value.data.login}`);

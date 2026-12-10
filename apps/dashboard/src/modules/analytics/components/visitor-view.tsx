@@ -4,7 +4,7 @@ import type { VisitorID } from "@spoar/shared/semantic";
 import { Link } from "@/shared/ui/link";
 import { notFound } from "next/navigation";
 
-import { ReadNotice } from "@/modules/session/components/read-notice";
+import { ReadFailure } from "@/modules/session/components/read-failure";
 import { FactsSkeleton } from "@/modules/shell/components/skeletons";
 import { useRead } from "@/shared/query/read";
 
@@ -19,8 +19,8 @@ export function VisitorView() {
   const found = useProject(project);
   const detail = useRead(scope.key("visitor", visitor), () => scope.visitor(visitor));
   if (found.status === "missing") notFound();
-  const read = detail.data;
-  if (read && !read.ok && read.error.code === "NOT_FOUND") notFound();
+  const read = detail;
+  if (read.status === "failed" && read.error.code === "NOT_FOUND") notFound();
 
   function sessionHref(session: string) {
     return `${base}/sessions/${encodeURIComponent(session)}${viewQuery(state)}`;
@@ -44,15 +44,15 @@ export function VisitorView() {
               <span className="font-mono text-xs text-muted">{found.project.domain}</span>
             ) : null}
           </div>
-          {read === undefined ? (
+          {read.status === "loading" ? (
             <FactsSkeleton facts="visitor" />
-          ) : read.ok ? (
+          ) : read.status === "ready" ? (
             <VisitorFacts detail={read.value.data} sessionHref={sessionHref} />
           ) : (
-            <ReadNotice error={read.error} what="this visitor" />
+            <ReadFailure read={read} what="this visitor" />
           )}
         </header>
-        {read?.ok ? (
+        {read.status === "ready" ? (
           <VisitList scope={scope} visitor={read.value.data.id} sessionHref={sessionHref} />
         ) : null}
       </div>

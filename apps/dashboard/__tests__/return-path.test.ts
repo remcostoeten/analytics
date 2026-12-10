@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { returnPath } from "../src/modules/session/return-path";
+import { returnPath, signInHref } from "../src/modules/session/return-path";
 
 describe("returnPath", () => {
   test("keeps a path inside the dashboard", () => {
@@ -15,5 +15,22 @@ describe("returnPath", () => {
     expect(returnPath("admin")).toBe("");
     expect(returnPath(undefined)).toBe("");
     expect(returnPath(["/a", "/b"])).toBe("");
+  });
+});
+
+describe("signInHref", () => {
+  test("carries the current view as next", () => {
+    expect(signInHref("/projects/skriuw/visitors", "?period=7d")).toBe(
+      "/sign-in?next=%2Fprojects%2Fskriuw%2Fvisitors%3Fperiod%3D7d",
+    );
+    expect(signInHref("/projects/skriuw", "period=7d")).toBe(
+      "/sign-in?next=%2Fprojects%2Fskriuw%3Fperiod%3D7d",
+    );
+  });
+
+  test("links home and the sign-in page itself to plain sign-in", () => {
+    expect(signInHref("/", "")).toBe("/sign-in");
+    expect(signInHref("/sign-in", "?next=%2Fadmin")).toBe("/sign-in");
+    expect(signInHref("//example.com", "")).toBe("/sign-in");
   });
 });

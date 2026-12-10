@@ -2,7 +2,6 @@
 
 import type { AllScope, ProjectScope } from "@spoar/client";
 import type { Period, PublicProject } from "@spoar/contract";
-import { keepPreviousData, useQueries } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import {
@@ -27,7 +26,8 @@ import { hasFilters, periods, viewQuery } from "@/modules/analytics/view-state";
 import type { FilterDimension } from "@/modules/analytics/view-state";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostCard, GhostChart } from "@/modules/shell/components/ghost";
-import { useRead } from "@/shared/query/read";
+import { ReadFailure } from "@/modules/session/components/read-failure";
+import { readyValue, useRead, useReads } from "@/shared/query/read";
 import { ChartIllustration, EmptyState } from "@/shared/ui/empty-state";
 import { FilterIcon } from "@/shared/ui/icons";
 import { Link } from "@/shared/ui/link";
@@ -135,28 +135,26 @@ export function TrafficCard({ scope, state, projects }: TrafficProps) {
     { enabled: !split },
   );
   const traffic = useProjectTraffic(scope);
-  const ranked = rankProjects(projects, traffic.data?.ok ? traffic.data.value.data : [])
+  const ranked = rankProjects(projects, readyValue(traffic)?.data ?? [])
     .filter((project) => project.visitors > 0)
     .slice(0, splitProjects);
-  const perProject = useQueries({
-    queries: (split ? ranked : []).map((project) => {
+  const perProject = useReads(
+    (split ? ranked : []).map((project) => {
       const projectReads = scope.where({ project: project.id });
       return {
         queryKey: projectReads.key("timeseries", metric.series),
         queryFn: () => projectReads.timeseries(metric.series),
-        placeholderData: keepPreviousData,
       };
     }),
-  });
-  const sparklines = useQueries({
-    queries: metricViews.map((view) => ({
+  );
+  const sparklines = useReads(
+    metricViews.map((view) => ({
       queryKey: scope.key("timeseries", view.series),
       queryFn: () => scope.timeseries(view.series),
-      placeholderData: keepPreviousData,
     })),
-  });
-  if (stats.data === undefined) return <GhostCard kind="metrics" height={ghostSizes.homeTop} />;
-  const data = stats.data.ok ? stats.data.value.data : null;
+  );
+  if (stats.status === "loading") return <GhostCard kind="metrics" height={ghostSizes.homeTop} />;
+  const data = readyValue(stats)?.data ?? null;
   const narrowed = projects.find((project) => project.id === state.project);
   const across = narrowed
     ? narrowed.name
@@ -165,31 +163,42 @@ export function TrafficCard({ scope, state, projects }: TrafficProps) {
 
   function chart() {
     if (split) {
-      if (traffic.data === undefined || perProject.some((read) => read.data === undefined)) {
+      if (traffic.status === "loading" || perProject.some((read) => read.status === "loading")) {
         return <GhostChart height={ghostSizes.homeChart} />;
       }
+      if (traffic.status === "failed") {
+        return <ReadFailure read={traffic} what="traffic per project" className="min-h-60" />;
+      }
+      const failed = perProject.find((read) => read.status === "failed");
+      if (failed?.status === "failed") {
+        return <ReadFailure read={failed} what="traffic per project" className="min-h-60" />;
+      }
       const series: ChartSeries[] = ranked.flatMap((project, index) => {
-        const read = perProject[index]?.data;
-        return read?.ok ? [{ label: project.name, points: read.value.data }] : [];
+        const read = readyValue(perProject[index]);
+        return read ? [{ label: project.name, points: read.data }] : [];
       });
-      const interval = perProject.find((read) => read.data?.ok)?.data;
       return {
         series,
         previous: [],
-        interval: interval?.ok ? interval.value.interval : "day",
+        interval: readyValue(perProject[0])?.interval ?? "day",
       };
     }
-    if (whole.data === undefined) return <GhostChart height={ghostSizes.homeChart} />;
-    if (!whole.data.ok) {
+    if (whole.status === "loading") return <GhostChart height={ghostSizes.homeChart} />;
+    if (whole.status === "failed") {
       return (
-        <p className="text-sm text-err">Could not read the series: {whole.data.error.message}</p>
+        <ReadFailure
+          read={whole}
+          what={`${metric.label.toLowerCase()} over time`}
+          clear={homeHref({ ...state, project: null, view: { ...state.view, filters: {} } })}
+          className="min-h-60"
+        />
       );
     }
-    const points = whole.data.value.data;
+    const points = whole.value.data;
     return {
       series: [{ label: metric.label, points }],
       previous: points.map((point) => ({ bucket: point.bucket, value: point.previous ?? null })),
-      interval: whole.data.value.interval,
+      interval: whole.value.interval,
     };
   }
 
@@ -199,7 +208,7 @@ export function TrafficCard({ scope, state, projects }: TrafficProps) {
       <nav aria-label="Metric" className="home-metrics">
         {metricViews.map((view, index) => {
           const stat = data?.[view.stat];
-          const sparkline = sparklines[index]?.data;
+          const sparkline = readyValue(sparklines[index]);
           return (
             <Link
               key={view.slug}
@@ -217,7 +226,7 @@ export function TrafficCard({ scope, state, projects }: TrafficProps) {
               ) : (
                 <span className="metric-value">–</span>
               )}
-              <Sparkline points={sparkline?.ok ? sparkline.value.data : []} />
+              <Sparkline points={sparkline?.data ?? []} />
             </Link>
           );
         })}
@@ -314,9 +323,9 @@ export function TrafficCard({ scope, state, projects }: TrafficProps) {
 
 export function OnlineCard({ scope, state }: ScopeProps) {
   const devices = useAllTopList(scope, "device", "visitors", deviceRows);
-  if (devices.data === undefined)
+  if (devices.status === "loading")
     return <GhostCard kind="list" height={ghostSizes.homeTop} rows={4} />;
-  const read = devices.data;
+  const read = devices;
   return (
     <section className="card card-section">
       <header className="grid gap-1">
@@ -328,7 +337,7 @@ export function OnlineCard({ scope, state }: ScopeProps) {
       </header>
       <div className="grid gap-2">
         <h3 className="card-title">Devices</h3>
-        {read.ok ? (
+        {read.status === "ready" ? (
           <RankList
             dimension="device"
             rows={read.value.data}
@@ -337,7 +346,7 @@ export function OnlineCard({ scope, state }: ScopeProps) {
             active={state.view.filters.device}
           />
         ) : (
-          <p className="text-sm text-err">{read.error}</p>
+          <ReadFailure read={read} what="device types" layout="inline" />
         )}
       </div>
     </section>
@@ -348,16 +357,12 @@ function useRecentAnomalies(
   projects: PublicProject[],
   anomalyScope: ProjectsProps["anomalyScope"],
 ) {
-  const reads = useQueries({
-    queries: projects.map((project) => ({
-      ...anomaliesQuery(anomalyScope(project.id)),
-      placeholderData: keepPreviousData,
-    })),
-  });
+  const reads = useReads(projects.map((project) => anomaliesQuery(anomalyScope(project.id))));
   return new Map(
     projects.flatMap((project, index) => {
-      const read = reads[index]?.data;
-      const anomaly = read?.ok ? recentAnomaly(read.value.data) : undefined;
+      const read = reads[index];
+      const list = read ? readyValue(read) : undefined;
+      const anomaly = list ? recentAnomaly(list.data) : undefined;
       return anomaly === undefined ? [] : [[project.id, anomaly] as const];
     }),
   );
@@ -366,10 +371,10 @@ function useRecentAnomalies(
 export function ProjectsCard({ scope, state, projects, anomalyScope }: ProjectsProps) {
   const traffic = useProjectTraffic(scope);
   const unusual = useRecentAnomalies(projects, anomalyScope);
-  if (traffic.data === undefined)
+  if (traffic.status === "loading")
     return <GhostCard kind="list" height={ghostSizes.homePair} rows={6} />;
-  const read = traffic.data;
-  const rows = rankProjects(projects, read.ok ? read.value.data : []).filter(
+  const read = traffic;
+  const rows = rankProjects(projects, readyValue(read)?.data ?? []).filter(
     (row) => state.project === null || row.id === state.project,
   );
   return (
@@ -378,9 +383,9 @@ export function ProjectsCard({ scope, state, projects, anomalyScope }: ProjectsP
         title="Projects"
         description={`Ranked by visitors in the ${periodPhrase(state.view.period)}.`}
       />
-      {read.ok ? null : (
-        <p className="text-sm text-err">Could not read traffic: {read.error.message}</p>
-      )}
+      {read.status === "failed" ? (
+        <ReadFailure read={read} what="traffic per project" layout="inline" />
+      ) : null}
       <div className="home-scroll">
         <table className="home-table">
           <thead>
@@ -477,7 +482,7 @@ export function ProjectsCard({ scope, state, projects, anomalyScope }: ProjectsP
 
 export function RankCard({ scope, state, title, description, dimension, limit }: RankCardProps) {
   const list = useAllTopList(scope, dimension, "visitors", Math.max(limit, expandedRows));
-  if (list.data === undefined)
+  if (list.status === "loading")
     return (
       <GhostCard
         kind="list"
@@ -485,11 +490,11 @@ export function RankCard({ scope, state, title, description, dimension, limit }:
         rows={limit > 6 ? 8 : 5}
       />
     );
-  const read = list.data;
+  const read = list;
   return (
     <section className="card card-section">
       <CardHead title={title} description={description} />
-      {read.ok ? (
+      {read.status === "ready" ? (
         <RankList
           dimension={dimension}
           rows={read.value.data}
@@ -498,7 +503,7 @@ export function RankCard({ scope, state, title, description, dimension, limit }:
           active={state.view.filters[dimension]}
         />
       ) : (
-        <p className="text-sm text-err">{read.error}</p>
+        <ReadFailure read={read} what={title.toLowerCase()} />
       )}
     </section>
   );
@@ -507,15 +512,15 @@ export function RankCard({ scope, state, title, description, dimension, limit }:
 export function HeatMapCard({ scope, state }: ScopeProps) {
   const router = useRouter();
   const countries = useAllTopList(scope, "country", "visitors", mapRows);
-  if (countries.data === undefined) return <GhostCard kind="worldmap" />;
-  const read = countries.data;
+  if (countries.status === "loading") return <GhostCard kind="worldmap" />;
+  const read = countries;
   return (
     <section className="card card-section">
       <CardHead
         title="Visitor map"
         description={`Where visitors came from in the ${periodPhrase(state.view.period)}.`}
       />
-      {read.ok ? (
+      {read.status === "ready" ? (
         <HeatMap
           rows={read.value.data}
           count="visitors"
@@ -525,7 +530,7 @@ export function HeatMapCard({ scope, state }: ScopeProps) {
           }
         />
       ) : (
-        <p className="text-sm text-err">{read.error}</p>
+        <ReadFailure read={read} what="the visitor map" className="min-h-80" />
       )}
     </section>
   );
@@ -537,25 +542,24 @@ export function VitalsCard({ scope, state, projects, projectScope }: VitalsProps
     .filter((project) => state.project === null || project.id === state.project)
     .slice(0, vitalProjects);
   const speed = useRead(scope.key("speed", speedOptions), () => scope.speed(speedOptions));
-  const perProject = useQueries({
-    queries: listed.map((project) => {
+  const perProject = useReads(
+    listed.map((project) => {
       const projectReads = projectScope(project.id);
       return {
         queryKey: projectReads.key("speed", speedOptions),
         queryFn: () => projectReads.speed(speedOptions),
-        placeholderData: keepPreviousData,
       };
     }),
-  });
-  if (speed.data === undefined)
+  );
+  if (speed.status === "loading")
     return <GhostCard kind="list" height={ghostSizes.homeVitals} rows={8} />;
-  const read = speed.data;
-  const data = read.ok ? read.value.data : null;
+  const read = speed;
+  const data = readyValue(read)?.data ?? null;
   const measured = listed
     .flatMap((project, index) => {
-      const projectRead = perProject[index]?.data;
-      return projectRead?.ok && projectRead.value.data.samples > 0
-        ? [{ project, data: projectRead.value.data }]
+      const projectRead = readyValue(perProject[index]);
+      return projectRead && projectRead.data.samples > 0
+        ? [{ project, data: projectRead.data }]
         : [];
     })
     .sort((left, right) => right.data.samples - left.data.samples);
@@ -578,9 +582,9 @@ export function VitalsCard({ scope, state, projects, projectScope }: VitalsProps
           </div>
         ) : null}
       </div>
-      {read.ok ? null : (
-        <p className="text-sm text-err">Could not read speed: {read.error.message}</p>
-      )}
+      {read.status === "failed" ? (
+        <ReadFailure read={read} what="Core Web Vitals" layout="inline" />
+      ) : null}
       <dl className="home-vitals">
         {shownVitals.map((view) => {
           const summary = data ? vitalSummary(data, view.slug) : null;
@@ -605,7 +609,7 @@ export function VitalsCard({ scope, state, projects, projectScope }: VitalsProps
           );
         })}
       </dl>
-      {read.ok && !hasValue ? (
+      {read.status === "ready" && !hasValue ? (
         <p className="text-xs text-muted">
           {data && data.samples > 0
             ? `${formatMetric(data.samples, "count")} samples so far, spread over too few visits for a stable value.`

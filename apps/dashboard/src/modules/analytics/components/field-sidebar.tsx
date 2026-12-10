@@ -1,6 +1,7 @@
 "use client";
 
 import type { ProjectScope } from "@spoar/client";
+import { ReadFailure } from "@/modules/session/components/read-failure";
 import { GhostList } from "@/modules/shell/components/ghost";
 import { Link } from "@/shared/ui/link";
 
@@ -34,8 +35,7 @@ export function fieldReads(scope: ProjectScope): Prefetchable[] {
 
 function Field({ scope, state, path, field }: FieldProps) {
   const list = useTopList(scope, field, "pageviews", fieldRows);
-  const read = list.data;
-  const rows = read?.ok ? read.value.data.filter((row) => row.value !== "") : [];
+  const rows = list.status === "ready" ? list.value.data.filter((row) => row.value !== "") : [];
   const active = state.filters[field];
   return (
     <details className="field" open={active !== undefined}>
@@ -43,10 +43,15 @@ function Field({ scope, state, path, field }: FieldProps) {
         <span>{dimensionLabel(field)}</span>
         {active ? <span className="field-active">1</span> : null}
       </summary>
-      {read === undefined ? (
+      {list.status === "loading" ? (
         <GhostList height={96} rows={3} />
-      ) : !read.ok ? (
-        <p className="px-2 py-1 text-xs text-err">{read.error}</p>
+      ) : list.status === "failed" ? (
+        <ReadFailure
+          read={list}
+          what={dimensionLabel(field).toLowerCase()}
+          layout="inline"
+          className="px-2"
+        />
       ) : rows.length === 0 ? (
         <p className="px-2 py-1 text-xs text-muted">No values</p>
       ) : (

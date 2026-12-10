@@ -4,7 +4,7 @@ import type { IssueID } from "@spoar/shared/semantic";
 import { Link } from "@/shared/ui/link";
 import { notFound } from "next/navigation";
 
-import { ReadNotice } from "@/modules/session/components/read-notice";
+import { ReadFailure } from "@/modules/session/components/read-failure";
 import { useSession } from "@/modules/session/use-session";
 import { FactsSkeleton } from "@/modules/shell/components/skeletons";
 import { useRead } from "@/shared/query/read";
@@ -51,9 +51,9 @@ export function IssueView() {
   const session = useSession();
   const issue = useRead(scope.key("issue", issueId), () => scope.issue(issueId));
   if (found.status === "missing") notFound();
-  const read = issue.data;
-  if (read && !read.ok && read.error.code === "NOT_FOUND") notFound();
-  const data = read?.ok ? read.value.data : null;
+  const read = issue;
+  if (read.status === "failed" && read.error.code === "NOT_FOUND") notFound();
+  const data = read.status === "ready" ? read.value.data : null;
   const title = data ? splitTitle(data.title) : null;
 
   return (
@@ -63,10 +63,10 @@ export function IssueView() {
           <Link href={`${listPath}${viewQuery(state)}`} className="text-xs text-link underline">
             Back to issues
           </Link>
-          {read === undefined ? (
+          {read.status === "loading" ? (
             <SummarySkeleton />
-          ) : !read.ok ? (
-            <ReadNotice error={read.error} what="this issue" />
+          ) : read.status === "failed" ? (
+            <ReadFailure read={read} what="this issue" />
           ) : data && title ? (
             <>
               <div className="flex flex-wrap items-start justify-between gap-4">

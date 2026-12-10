@@ -4,6 +4,7 @@ import { AddMemberForm } from "@/modules/admin/components/add-member-form";
 import { MemberList } from "@/modules/admin/components/member-list";
 import { listMembers } from "@/modules/admin/reads";
 import { AccessNotice } from "@/modules/session/components/access-notice";
+import { ServerReadFailure } from "@/modules/session/components/read-failure";
 import { readAccess } from "@/modules/session/session";
 import { Heading } from "@/shared/ui/heading";
 
@@ -22,7 +23,7 @@ export default async function Page() {
   }
   const listed = await listMembers();
   if (!listed.ok) {
-    return <p className="text-err text-sm">Could not list members: {listed.error.message}</p>;
+    return <ServerReadFailure error={listed.error} what="members" />;
   }
   const members = listed.value;
   return (

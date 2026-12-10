@@ -126,9 +126,7 @@ const routes: Route[] = [
     link: "Settings",
     shell: heading("site"),
     deferred: (page) =>
-      page
-        .getByText(/^(Last 24 hours|Could not load the connection status: .+)$/)
-        .filter({ visible: true }),
+      page.getByText(/^(Last 24 hours|.+ the connection status\.)$/).filter({ visible: true }),
   },
   {
     name: "new project",

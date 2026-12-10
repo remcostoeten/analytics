@@ -13,6 +13,7 @@ import { placeAnomalies } from "../anomalies";
 import type { PlacedAnnotation } from "../annotations";
 import { formatDateTime, formatMetric } from "../format";
 import type { MetricFormat } from "../metrics";
+import { failureMessage } from "@/shared/api/failure";
 
 export type ChartPoint = { bucket: string; value: number | null };
 
@@ -499,7 +500,7 @@ export function SeriesChart({
                   );
                   setRemoving(false);
                   if (!result.ok) {
-                    notify.error(result.error.message);
+                    notify.error(failureMessage(result.error, "remove the annotation"));
                     return;
                   }
                   setMarker(null);

@@ -7,6 +7,8 @@ import { PeriodSelect } from "@/modules/analytics/components/period-select";
 import { speedViewScope } from "@/modules/analytics/scope";
 import { useProjects } from "@/modules/analytics/use-projects";
 import { hasFilters } from "@/modules/analytics/view-state";
+import { ReadFailure } from "@/modules/session/components/read-failure";
+import { SignInLink } from "@/modules/session/components/sign-in-link";
 import { useSession } from "@/modules/session/use-session";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostCard } from "@/modules/shell/components/ghost";
@@ -68,7 +70,7 @@ export function HomeView() {
   const api = browserClient();
   const scope = homeScope(api, state);
   const speedScope = homeSpeedScope(api, state);
-  const listed = projects.status === "ok" ? projects.projects : [];
+  const listed = projects.status === "ready" ? projects.value : [];
   const focused = listed.find((project) => project.id === state.project);
   const projectOptions = [
     { value: allProjects, label: "All projects" },
@@ -136,9 +138,11 @@ export function HomeView() {
 
       {projects.status === "loading" ? (
         <BodySkeleton />
-      ) : projects.status === "error" ? (
-        <p className="text-sm text-err">Could not list projects: {projects.message}</p>
-      ) : projects.projects.length === 0 ? (
+      ) : projects.status === "failed" ? (
+        <section className="card">
+          <ReadFailure read={projects} what="your projects" />
+        </section>
+      ) : projects.value.length === 0 ? (
         <EmptyState
           className="[--es-surface:var(--bg)]"
           size="lg"
@@ -155,16 +159,12 @@ export function HomeView() {
               Add a project
             </Link>
           ) : null}
-          {session.user ? null : (
-            <Link href="/sign-in" className="solid-button">
-              Sign in
-            </Link>
-          )}
+          {session.user ? null : <SignInLink className="solid-button" />}
         </EmptyState>
       ) : (
         <>
           <div className="home-top">
-            <TrafficCard scope={scope} state={state} projects={projects.projects} />
+            <TrafficCard scope={scope} state={state} projects={projects.value} />
             <OnlineCard scope={scope} state={state} />
           </div>
 
@@ -172,7 +172,7 @@ export function HomeView() {
             <ProjectsCard
               scope={scope}
               state={state}
-              projects={projects.projects}
+              projects={projects.value}
               anomalyScope={(id) => api.project(id).period("7d")}
             />
             <RankCard
@@ -202,7 +202,7 @@ export function HomeView() {
           <VitalsCard
             scope={speedScope}
             state={state}
-            projects={projects.projects}
+            projects={projects.value}
             projectScope={(id) => speedViewScope(api, id, state.view)}
           />
         </>

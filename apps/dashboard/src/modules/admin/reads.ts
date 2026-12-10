@@ -10,7 +10,7 @@ import { serverClient } from "@/shared/api/server-client";
  * @name listTokens
  * @description The API tokens the admin may see. Cached per session for five minutes in the
  * browser, so the tokens page renders with its prefetched shell; creating or revoking a token
- * revalidates and clears it.
+ * revalidates and clears it. A failed read is kept for seconds only.
  *
  * @example
  * const tokens = await listTokens();
@@ -18,16 +18,17 @@ import { serverClient } from "@/shared/api/server-client";
  */
 export async function listTokens(): Promise<Result<ApiToken[], ClientError>> {
   "use cache: private";
-  cacheLife("minutes");
   const api = await serverClient();
   const listed = await api.tokens.list();
+  if (listed.ok) cacheLife("minutes");
+  else cacheLife("seconds");
   return listed.ok ? ok(listed.value.data) : err(listed.error);
 }
 
 /**
  * @name listMembers
  * @description The GitHub logins on the sign-in list, owner only. Cached per session for five
- * minutes in the browser; adding, changing or removing a member revalidates and clears it.
+ * minutes in the browser; adding, changing or removing a member revalidates and clears it. A failed read is kept for seconds only.
  *
  * @example
  * const members = await listMembers();
@@ -35,9 +36,10 @@ export async function listTokens(): Promise<Result<ApiToken[], ClientError>> {
  */
 export async function listMembers(): Promise<Result<Member[], ClientError>> {
   "use cache: private";
-  cacheLife("minutes");
   const api = await serverClient();
   const listed = await api.members.list();
+  if (listed.ok) cacheLife("minutes");
+  else cacheLife("seconds");
   return listed.ok ? ok(listed.value.data) : err(listed.error);
 }
 
@@ -45,7 +47,7 @@ export async function listMembers(): Promise<Result<Member[], ClientError>> {
  * @name readProject
  * @description One project with its settings when the caller may change them. Cached per session
  * for five minutes in the browser, so a link that prefetches the settings page shows the form at
- * once; saving, rotating a key or deleting revalidates and clears it.
+ * once; saving, rotating a key or deleting revalidates and clears it. A failed read is kept for seconds only.
  *
  * @example
  * const found = await readProject("example.com");
@@ -55,8 +57,9 @@ export async function readProject(
   project: string,
 ): Promise<Result<ProjectResponse["data"], ClientError>> {
   "use cache: private";
-  cacheLife("minutes");
   const api = await serverClient();
   const found = await api.projects.get(project);
+  if (found.ok) cacheLife("minutes");
+  else cacheLife("seconds");
   return found.ok ? ok(found.value.data) : err(found.error);
 }

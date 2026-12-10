@@ -1,5 +1,6 @@
 "use client";
 
+import { ReadFailure } from "@/modules/session/components/read-failure";
 import { GhostTile } from "@/modules/shell/components/ghost";
 import { ProjectHeading } from "@/modules/shell/components/project-heading";
 import { browserClient } from "@/shared/api/browser-client";
@@ -37,14 +38,19 @@ export function SpeedView() {
   return (
     <div className="mx-auto grid max-w-[1200px] items-start gap-6 lg:grid-cols-[248px_minmax(0,1fr)]">
       <aside className="view-aside">
-        {summary.data === undefined ? (
+        {summary.status === "loading" ? (
           <RailSkeleton />
         ) : (
-          <VitalsRail
-            data={summary.data.ok ? summary.data.value.data : null}
-            current={view}
-            hrefFor={(entry) => `${base}/speed/${entry.slug}${viewQuery(state)}`}
-          />
+          <div className="grid min-w-0 gap-2">
+            <VitalsRail
+              data={summary.status === "ready" ? summary.value.data : null}
+              current={view}
+              hrefFor={(entry) => `${base}/speed/${entry.slug}${viewQuery(state)}`}
+            />
+            {summary.status === "failed" ? (
+              <ReadFailure read={summary} what="Core Web Vitals" layout="inline" className="px-1" />
+            ) : null}
+          </div>
         )}
       </aside>
 

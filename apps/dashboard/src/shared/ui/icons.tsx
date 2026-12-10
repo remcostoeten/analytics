@@ -141,6 +141,24 @@ export function InfoIcon(props: Props) {
   );
 }
 
+export function AlertIcon(props: Props) {
+  return (
+    <Icon {...props}>
+      <circle cx="8" cy="8" r="6" />
+      <path d="M8 4.9v3.6M8 10.9v.1" />
+    </Icon>
+  );
+}
+
+export function LockIcon(props: Props) {
+  return (
+    <Icon {...props}>
+      <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" />
+      <path d="M5.5 7V5.25a2.5 2.5 0 0 1 5 0V7" />
+    </Icon>
+  );
+}
+
 export function CloseIcon(props: Props) {
   return (
     <Icon {...props}>

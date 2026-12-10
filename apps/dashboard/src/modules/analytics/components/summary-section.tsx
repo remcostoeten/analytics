@@ -3,20 +3,21 @@
 import { notify } from "@remcostoeten/notifier";
 import type { ProjectScope } from "@spoar/client";
 import type { AnomalyList, TrafficAnomaly } from "@spoar/contract";
-import type { Result } from "@spoar/shared/result";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { browserClient } from "@/shared/api/browser-client";
+import { failureMessage } from "@/shared/api/failure";
 import { Link } from "@/shared/ui/link";
 import { Tabs } from "@/shared/ui/tabs";
 
 import { useSession } from "@/modules/session/use-session";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostSection } from "@/modules/shell/components/ghost";
-import { invalidateRoute, useReadOf } from "@/shared/query/read";
-import type { Prefetchable } from "@/shared/query/read";
+import { ReadFailure } from "@/modules/session/components/read-failure";
+import { invalidateRoute, readyValue, useReadOf } from "@/shared/query/read";
+import type { Prefetchable, ReadState } from "@/shared/query/read";
 import { siteUrl } from "@/shared/config/site";
 import { ChartIllustration, EmptyState, SearchIllustration } from "@/shared/ui/empty-state";
 
@@ -41,13 +42,14 @@ type Props = {
   project: string;
 };
 
-type AnomalyRead = Result<AnomalyList, { message: string }>;
-
 type Split = { value: FilterDimension | null; label: string };
 
-type Series =
-  | { error: string }
-  | { series: ChartSeries[]; previous: ChartPoint[]; totals: (number | null)[]; interval: string };
+type Drawn = {
+  series: ChartSeries[];
+  previous: ChartPoint[];
+  totals: (number | null)[];
+  interval: string;
+};
 
 const splits = [
   { value: null, label: "All" },
@@ -93,12 +95,9 @@ function updateAnomalyReads(
   queryClient: ReturnType<typeof useQueryClient>,
   anomaly: TrafficAnomaly,
 ) {
-  queryClient.setQueriesData<AnomalyRead>(
+  queryClient.setQueriesData<AnomalyList>(
     { predicate: (query) => query.queryKey[2] === "anomalies" },
-    (read) =>
-      read?.ok
-        ? { ok: true, value: { ...read.value, data: withAnomaly(read.value.data, anomaly) } }
-        : read,
+    (list) => (list ? { ...list, data: withAnomaly(list.data, anomaly) } : list),
   );
 }
 
@@ -116,7 +115,7 @@ function useAnomalies(
   const read = useReadOf(anomaliesQuery(scope), { enabled: metric !== null });
   const [panel, setPanel] = useState<TrafficAnomaly | null>(null);
   const [closedLink, setClosedLink] = useState(false);
-  const list = read.data?.ok ? read.data.value.data : [];
+  const list = readyValue(read)?.data ?? [];
   const fromLink = closedLink ? null : (list.find((anomaly) => anomaly.id === linked) ?? null);
   const open = panel ?? fromLink;
   const shown = metric !== null && open !== null && open.metric === metric ? open : null;
@@ -141,7 +140,7 @@ function useAnomalies(
     if (!result.ok) {
       setPanel(anomaly);
       updateAnomalyReads(queryClient, anomaly);
-      notify.error(result.error.message);
+      notify.error(failureMessage(result.error, `${action} the anomaly`));
       return;
     }
     setPanel((current) => (current?.id === result.value.id ? result.value : current));
@@ -166,31 +165,41 @@ function useAnomalies(
   };
 }
 
-function useSeries(scope: ProjectScope, view: MetricView, split: FilterDimension | null) {
+function useSeries(
+  scope: ProjectScope,
+  view: MetricView,
+  split: FilterDimension | null,
+): ReadState<Drawn> {
   const whole = useReadOf(comparedSeriesQuery(scope, view.series), { enabled: split === null });
   const splitRead = useReadOf(splitSeriesQuery(scope, view, split ?? "page"), {
     enabled: split !== null,
   });
   if (split === null) {
-    if (whole.data === undefined) return undefined;
-    const read = whole.data;
-    if (!read.ok) return { error: read.error.message };
-    const series: ChartSeries[] = [{ label: view.label, points: read.value.data }];
-    const previous = read.value.data.map((point) => ({
-      bucket: point.bucket,
-      value: point.previous ?? null,
-    }));
-    return { series, previous, totals: [], interval: read.value.interval };
+    if (whole.status !== "ready") return whole;
+    const points = whole.value.data;
+    return {
+      ...whole,
+      value: {
+        series: [{ label: view.label, points }],
+        previous: points.map((point) => ({ bucket: point.bucket, value: point.previous ?? null })),
+        totals: [],
+        interval: whole.value.interval,
+      },
+    };
   }
-  if (splitRead.data === undefined) return undefined;
-  const read = splitRead.data;
-  if (!read.ok) return { error: read.error };
-  const series: ChartSeries[] = read.value.map((entry) => ({
-    label: formatDimensionValue(split, entry.value),
-    points: entry.series.data,
-  }));
-  const totals = read.value.map((entry) => (view.format === "count" ? entry.total : null));
-  return { series, previous: [], totals, interval: read.value[0]?.series.interval ?? "day" };
+  if (splitRead.status !== "ready") return splitRead;
+  return {
+    ...splitRead,
+    value: {
+      series: splitRead.value.map((entry) => ({
+        label: formatDimensionValue(split, entry.value),
+        points: entry.series.data,
+      })),
+      previous: [],
+      totals: splitRead.value.map((entry) => (view.format === "count" ? entry.total : null)),
+      interval: splitRead.value[0]?.series.interval ?? "day",
+    },
+  };
 }
 
 function isDayInterval(interval: string): interval is "hour" | "day" | "month" {
@@ -198,15 +207,15 @@ function isDayInterval(interval: string): interval is "hour" | "day" | "month" {
 }
 
 export function SummarySection({ scope, view, state, path, project }: Props) {
-  const read: Series | undefined = useSeries(scope, view, state.split);
+  const read = useSeries(scope, view, state.split);
   const stats = useReadOf(statsQuery(scope));
   const annotations = useReadOf(annotationsQuery(scope));
   const editable = useSession().isAdmin;
   const anomalies = useAnomalies(scope, view, state, path, project);
-  if (read === undefined || stats.data === undefined)
+  if (read.status === "loading" || stats.status === "loading")
     return <GhostSection kind="summary" height={ghostSizes.summary} />;
   const shown = anomalies.shown;
-  const headline = stats.data.ok ? stats.data.value.data[view.stat] : null;
+  const headline = readyValue(stats)?.data[view.stat] ?? null;
   const total = headline?.value ?? null;
   const change = headline?.change ?? null;
   return (
@@ -240,9 +249,14 @@ export function SummarySection({ scope, view, state, path, project }: Props) {
         />
       </Tabs>
 
-      {"error" in read ? (
-        <p className="text-sm text-err">Could not read the series: {read.error}</p>
-      ) : isQuiet(read.series) ? (
+      {read.status === "failed" ? (
+        <ReadFailure
+          read={read}
+          what={`${view.label.toLowerCase()} over time`}
+          clear={`${path}${viewQuery({ ...state, filters: {} })}`}
+          className="min-h-60"
+        />
+      ) : isQuiet(read.value.series) ? (
         <EmptyState
           title={`No ${view.label.toLowerCase()} in this range`}
           description={
@@ -279,7 +293,7 @@ export function SummarySection({ scope, view, state, path, project }: Props) {
                 <ChangeBadge change={change} lowerIsBetter={view.lowerIsBetter} />
               </span>
             </li>
-            {read.previous.some((point) => point.value) ? (
+            {read.value.previous.some((point) => point.value) ? (
               <li className="legend-cell self-end">
                 <span className="flex items-center gap-1.5 text-xs text-muted">
                   <span className="h-0 w-3 border-t border-dashed border-muted" />
@@ -288,8 +302,8 @@ export function SummarySection({ scope, view, state, path, project }: Props) {
               </li>
             ) : null}
             {state.split !== null
-              ? read.series.map((entry, order) => {
-                  const value = read.totals[order] ?? null;
+              ? read.value.series.map((entry, order) => {
+                  const value = read.value.totals[order] ?? null;
                   return (
                     <li key={entry.label} className="legend-cell">
                       <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
@@ -307,7 +321,7 @@ export function SummarySection({ scope, view, state, path, project }: Props) {
                 })
               : null}
           </ul>
-          {read.series.length === 0 ? (
+          {read.value.series.length === 0 ? (
             <EmptyState
               title="No data in this range"
               description="Widen the time range to see the series."
@@ -315,12 +329,12 @@ export function SummarySection({ scope, view, state, path, project }: Props) {
             />
           ) : (
             <SeriesChart
-              series={read.series}
+              series={read.value.series}
               format={view.format}
-              interval={isDayInterval(read.interval) ? read.interval : "day"}
-              previous={read.previous}
+              interval={isDayInterval(read.value.interval) ? read.value.interval : "day"}
+              previous={read.value.previous}
               label={view.label}
-              annotations={annotations.data?.ok ? annotations.data.value.data : []}
+              annotations={readyValue(annotations)?.data ?? []}
               project={project}
               editable={editable}
               anomalies={anomalies.list}

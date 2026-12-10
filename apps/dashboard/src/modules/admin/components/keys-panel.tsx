@@ -13,6 +13,7 @@ import { envBlock } from "../env-block";
 import { describeKeyUsage } from "../key-usage";
 import { Tip } from "@/shared/ui/tip";
 import { KeyReveal } from "./key-reveal";
+import { failureMessage } from "@/shared/api/failure";
 
 type Props = {
   project: string;
@@ -56,7 +57,7 @@ export function KeysPanel({ project, publicKey, usage }: Props) {
     const result = await rotateKey(project, kind);
     setBusy(null);
     if (!result.ok) {
-      notify.error(result.error.message);
+      notify.error(failureMessage(result.error, `rotate the ${kind} key`));
       return;
     }
     notify.success(`Rotated the ${kind} key`);

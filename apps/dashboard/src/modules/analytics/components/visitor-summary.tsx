@@ -4,7 +4,8 @@ import type { ProjectScope } from "@spoar/client";
 
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostSection } from "@/modules/shell/components/ghost";
-import { useReadOf } from "@/shared/query/read";
+import { ReadFailure } from "@/modules/session/components/read-failure";
+import { readyValue, useReadOf } from "@/shared/query/read";
 import type { Prefetchable } from "@/shared/query/read";
 
 import { formatMetric } from "../format";
@@ -57,13 +58,18 @@ export function VisitorSummary({ scope, state, path }: Props) {
   const statsRead = useReadOf(statsQuery(scope));
   const countriesRead = useTopList(scope, "country", "visitors", topRows);
   const devicesRead = useTopList(scope, "device", "visitors", topRows);
-  if (statsRead.data === undefined)
+  if (statsRead.status === "loading")
     return <GhostSection kind="stats" height={ghostSizes.visitorSummary} />;
-  const stats = statsRead.data;
-  const countries = countriesRead.data;
-  const devices = devicesRead.data;
-  if (!stats.ok) return null;
-  const data = stats.value.data;
+  if (statsRead.status === "failed") {
+    return (
+      <section className="panel-section">
+        <ReadFailure read={statsRead} what="the visitor totals" layout="inline" />
+      </section>
+    );
+  }
+  const countries = readyValue(countriesRead);
+  const devices = readyValue(devicesRead);
+  const data = statsRead.value.data;
   const perVisitor = data.visitors.value > 0 ? data.sessions.value / data.visitors.value : 0;
   return (
     <section className="panel-section visitor-summary">
@@ -87,20 +93,30 @@ export function VisitorSummary({ scope, state, path }: Props) {
           note={`${data.pagesPerSession.value.toFixed(1)} per session`}
         />
       </div>
-      {countries?.ok ? (
+      {countriesRead.status === "failed" ? (
+        <div className="grid content-start gap-2">
+          <h3 className="text-sm font-semibold">Where from</h3>
+          <ReadFailure read={countriesRead} what="countries" layout="inline" />
+        </div>
+      ) : countries ? (
         <TopList
           title="Where from"
           dimension="country"
-          rows={countries.value.data}
+          rows={countries.data}
           count="visitors"
           hrefFor={hrefFor(path, state, "country")}
         />
       ) : null}
-      {devices?.ok ? (
+      {devicesRead.status === "failed" ? (
+        <div className="grid content-start gap-2">
+          <h3 className="text-sm font-semibold">On what</h3>
+          <ReadFailure read={devicesRead} what="device types" layout="inline" />
+        </div>
+      ) : devices ? (
         <TopList
           title="On what"
           dimension="device"
-          rows={devices.value.data}
+          rows={devices.data}
           count="visitors"
           hrefFor={hrefFor(path, state, "device")}
         />

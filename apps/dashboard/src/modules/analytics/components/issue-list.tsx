@@ -4,7 +4,7 @@ import type { ProjectScope } from "@spoar/client";
 import { Link } from "@/shared/ui/link";
 import { Tabs } from "@/shared/ui/tabs";
 
-import { ReadNotice } from "@/modules/session/components/read-notice";
+import { ReadFailure } from "@/modules/session/components/read-failure";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostSection } from "@/modules/shell/components/ghost";
 import { useReadOf } from "@/shared/query/read";
@@ -40,10 +40,20 @@ export function IssueStatusTabs({ path, state }: Pick<Props, "path" | "state">) 
 
 export function IssueList({ scope, state, path, cursor }: Props) {
   const issues = useReadOf(issuesQuery(scope, state.status, cursor));
-  if (issues.data === undefined)
+  if (issues.status === "loading")
     return <GhostSection kind="list" height={ghostSizes.issueList} rows={6} />;
-  const read = issues.data;
-  if (!read.ok) return <ReadNotice error={read.error} what="issues" />;
+  const read = issues;
+  if (read.status === "failed") {
+    return (
+      <section className="panel-section">
+        <ReadFailure
+          read={read}
+          what="issues"
+          clear={`${path}${viewQuery({ ...state, filters: {} })}`}
+        />
+      </section>
+    );
+  }
   const rows = read.value.data;
   return (
     <section className="panel-section grid gap-4">

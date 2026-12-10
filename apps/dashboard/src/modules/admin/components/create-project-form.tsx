@@ -26,6 +26,7 @@ import {
 } from "../form";
 import type { FieldErrors } from "../form";
 import { KeyReveal } from "./key-reveal";
+import { failureMessage } from "@/shared/api/failure";
 
 type Draft = {
   domain: string;
@@ -111,7 +112,7 @@ export function CreateProjectForm() {
         setBusy(false);
         if (!result.ok) {
           setErrors(fieldErrors(result.error));
-          notify.error(result.error.message);
+          notify.error(failureMessage(result.error, "create the project"));
           return;
         }
         notify.success(`Created ${result.value.data.id}`);

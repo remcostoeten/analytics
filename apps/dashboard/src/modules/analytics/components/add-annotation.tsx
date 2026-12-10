@@ -11,6 +11,7 @@ import { PlusCircleIcon } from "@/shared/ui/icons";
 import { Select } from "@/shared/ui/select";
 
 import { annotationKinds, calendarDay, isCalendarDate, kindLabels } from "../annotations";
+import { failureMessage } from "@/shared/api/failure";
 
 type Props = { project: string };
 
@@ -77,7 +78,7 @@ export function AddAnnotation({ project }: Props) {
             });
             setBusy(false);
             if (!result.ok) {
-              notify.error(result.error.message);
+              notify.error(failureMessage(result.error, "add the annotation"));
               return;
             }
             notify.success("Annotation added");

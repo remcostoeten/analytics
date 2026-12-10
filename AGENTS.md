@@ -1,125 +1,230 @@
 # AGENTS.md
 
-Self-hosted, privacy-first web analytics, owned and designed by Remco. This repo is mid-rebuild (v2): a typed browser and server SDK, one Elysia API for ingest, reads and sign-in built on a reusable engine, and a new dashboard, all on Neon Postgres.
+Spoar is self-hosted, privacy-first web analytics, owned and designed by Remco. A typed browser and server SDK sends events to one Elysia API, which validates, enriches, scores and stores them in Postgres through a reusable engine, and serves every read, admin and sign-in route. A Next dashboard and a Fumadocs docs site read through a typed client.
+
+This file is the map. Task recipes live in the repo skills listed under [Skills](#skills); load the matching one before you start.
 
 ## Status
 
-- **v1 lives in `v1/` and is frozen.** Production runs it from `master`: the Hono ingestion, the Next dashboard, SDK 1.x and the demo database. No new features; fixes only when Remco asks. Its own guide is `v1/AGENTS.md`.
-- **v2 is being built at the repo root, on `master`.** The API runs in production from `master` as the Cloudflare Worker `spoar-api` on `api.analytics.remcostoeten.nl` and the docs site on `docs.analytics.remcostoeten.nl`. `@spoar/sdk`, `@spoar/client` and `@spoar/debugtools` publish stable versions to npm under the `latest` tag. The v2 dashboard (`apps/dashboard`, Next) runs from `master` as the Vercel project `v2.dashboard` and is served at `/dashboard` on the landing domain through a rewrite in `apps/docs` (decision 24). It has sign-in, the admin module for projects and keys, and the analytics views in Cloudflare's Web Analytics layout: overview, web analytics, speed, releases, issues, realtime, logs, visitors with session trails, chart annotations, traffic anomaly markers with an explanation panel, and a public privacy page per project.
-- v2 code never imports from `v1/`. When v1 logic is reused, it is copied into the engine with its tests, so v1 keeps working untouched until it is removed.
+- **v2 is the product and lives at the repo root on `master`.** Production runs it:
+  - The API is the Cloudflare Worker `spoar-api` on `api.analytics.remcostoeten.nl` (decision 34).
+  - The docs and landing site is the Vercel project `v2.analytics-docs` on `docs.analytics.remcostoeten.nl`.
+  - The dashboard is the Vercel project `v2.dashboard`, served at `/dashboard` on the landing domain through a rewrite in `apps/docs` (decision 24).
+  - `@spoar/sdk`, `@spoar/client` and `@spoar/debugtools` publish stable versions to npm under `latest`.
+- **v1 lives in `v1/` and is frozen.** It still serves 1.x clients: the Hono ingestion on `/e`, the old Next dashboard, SDK 1.x (`@remcostoeten/analytics`) and the demo database. No features; fixes only when Remco asks. Its guide is `v1/AGENTS.md`.
+- v2 code never imports from `v1/`. Reused v1 logic is copied into the engine with its tests.
 
 ## The plan
 
-The plan lives in [`docs/v2/`](docs/v2/README.md): `plan.md` for decisions and architecture, plus the SDK design, API reference, schemas, SQL reference and deployment notes. The original doc is https://claude.ai/artifact/LPNHFpymb9EW3nazt2r3sD; the repo copy is what agents read and keep current.
+The plan lives in [`docs/v2/`](docs/v2/README.md). The decisions table in `docs/v2/plan.md` is binding: if a task conflicts with a row, stop and ask Remco. Rows are not in numeric order (19 sits after 24, 26 before 25). Decision 35 is still Proposed.
 
-The decisions table in `docs/v2/plan.md` is binding. If a task conflicts with it, stop and ask Remco.
+| File | Covers |
+| --- | --- |
+| `docs/v2/plan.md` | Decisions 1 to 51, architecture, product focus and phases. The body below the table is context and partly stale; the table wins |
+| `docs/v2/api-reference.md` | Every route with examples |
+| `docs/v2/sdk-design.md` | SDK API shape and internals (its file list is partly stale; the code wins) |
+| `docs/v2/schemas-and-types.md` | Semantic, wire and domain types, tables |
+| `docs/v2/sql-reference.md` | The views the SQL console exposes |
+| `docs/v2/alerts.md` | Alerts (decision 16) |
+| `docs/v2/sketch-product-analytics.md` | Autocapture, actions, insights, LLM observability, replay (decisions 40 to 45) |
+| `docs/v2/bot-readiness.md` | How the bot score is validated |
+| `docs/v2/deploy.md` | Neon, GitHub OAuth, Worker, Vercel, jobs and npm setup |
+| `docs/decisions/` | Records 0001 to 0017 only; rows 18 to 46 have no record |
+| `docs/release-checklist.md` | Manual browser and blocker matrix for SDK releases |
+
+Product priorities (decision 17): visitors, pages, sources and realtime; bot detection; speed and errors; annotations; Search Console (the only one not built); reliability, privacy and self-hosting. Goals, funnels, experiment statistics, feature flags, click heatmaps, surveys and data pipelines are not planned. New features from decisions 40 to 45 are off by default per project.
+
+## How it fits together
+
+```text
+browser / server app
+  @spoar/sdk ──POST /v2/events──► (optional same-origin /_ra proxy, createProxy)
+                                          │
+                                          ▼
+                     apps/api (Elysia: Worker in prod, Bun in dev, Vercel entry kept)
+                       access macro ─► module route.ts ─► service.ts
+                                          │
+                                          ▼
+                     packages/engine: pipeline, stages, enrichers, signals,
+                       dimensions, reads, query, jobs, alerts, ports and adapters
+                                          │
+                                          ▼
+                     Postgres (Neon over HTTP in prod, PGlite in tests, Docker locally)
+                                          ▲
+  apps/dashboard, apps/docs, examples, scripts, MCP clients
+     └─ @spoar/client (typed reads and admin, Result values) ──GET/POST /v2/...
+```
+
+### Workspaces
+
+| Path | Package | What it is |
+| --- | --- | --- |
+| `packages/shared` | private | `semantic` types, `result` (`ok`, `err`, `Result`), `noop`, `http` (`request`, returning `Result`), `records`, `crawlers`, `console` grant storage. No root export; import subpaths |
+| `packages/contract` | private, bundled | TypeBox schemas and types for every wire shape, the error catalog (13 codes), `limits`, `signals`, fixtures. Never published (decision 19) |
+| `packages/engine` | private | Ingest pipeline, enrichers, bot signals, dimensions, reads, SQL console, jobs, alerts, ports, memory, PGlite and Drizzle adapters, hand-written SQL migrations. Consumed as source |
+| `packages/client` | `@spoar/client` | Typed, stateless read and admin client: one immutable chainable scope per project, a method per route, `key()` for query caches (decisions 20, 26) |
+| `packages/sdk` | `@spoar/sdk` | Browser core, plugins, `react`, `next`, `vue`, `svelte`, `svelte-kit`, `solid`, `solid-router`, `effect`, `server`, `proxy`, `admin` entries. Tight gzip budgets |
+| `packages/debugtools` | `@spoar/debugtools` | Admin debug console in a Shadow DOM: loaders, `gate`, This page, My events and opt-in SQL tabs (decisions 30 to 39) |
+| `apps/api` | private | The Elysia API. `src/worker.ts` (production Worker), `src/server.ts` (local Bun on 3100), `src/index.ts` (Vercel entry) all go through `src/build.ts` and `src/app.ts` |
+| `apps/dashboard` | private | Next 16 under `basePath` `/dashboard`, port 3300 |
+| `apps/docs` | private | Fumadocs site, landing page, changelog, query page, `/dashboard` rewrite, port 3200 |
+| `examples/dashboard` | private | Plain reference dashboard on the client; its `steps/` feed the docs tutorial (decisions 22, 27). Port 3301 |
+| `examples/playground` | private | Exercises every route and SDK method. Its `dev` also uses port 3300 |
+| `e2e` | private | Playwright against the built SDK, the API on PGlite, the proxy and a production dashboard build; `parity/` runs under `bun test` |
+| `scripts` | private | Repo scripts, see [Commands](#commands) |
+| `tools/oxlint` | private | Vendored `anti-slop` plugin (never edit) and the `house` plugin with tests |
+
+### Import boundaries
+
+`bun run boundaries` (`scripts/check-boundaries.ts`) enforces this graph and fails any import into `v1/` or any relative import that leaves its workspace:
+
+```text
+shared     -> nothing
+contract   -> shared
+engine     -> contract, shared
+client     -> shared, contract
+debugtools -> shared, contract, client
+sdk        -> shared, contract, client, debugtools
+api        -> engine, contract, shared
+dashboard  -> client, contract, debugtools, shared
+docs       -> sdk, debugtools, client, contract, shared
+examples/* -> sdk, debugtools, client, contract
+```
+
+The SDK may only use contract types plus the `@spoar/contract/limits` and `@spoar/contract/signals` constants, so no validator ships to browsers. `scripts/` and `e2e/` are not checked. debugtools cannot import the SDK, so `ConsoleHost` in `packages/debugtools/src/host.ts` mirrors part of the SDK's `Analytics` type by hand.
+
+### API
+
+- `createApp` in `apps/api/src/app.ts` mounts, under `/v2`: request id, CORS, error handler, OpenAPI docs (`/v2/openapi`, JSON at `/v2/openapi/json`), then one module per area in `src/modules/<area>/` (`route.ts` plus `service.ts`). Optional modules (members, alerts, widget, live) become `x-off` stubs when their dependency is missing. MCP (`POST /v2/mcp`, decision 38) forwards each tool to the matching REST route with the caller's credentials.
+- `src/build.ts` is the only place environment variables become dependencies. It refuses to start without `DATABASE_URL`, and in production without a strong `IP_HASH_SECRET` and a 32-character `BETTER_AUTH_SECRET`. `DASHBOARD_ORIGIN` may be comma separated: the first is primary, the rest are aliases.
+- Access: routes declare `access: "<level>"` through the macro in `src/plugins/access.ts`. `resolveCaller` (`src/access/caller.ts`) checks a bearer `at_` API token or `wt_` widget token (sha256 lookup; an unknown token is `UNAUTHORIZED`, never anonymous), then the Better Auth session cookie, then anonymous. Levels and rules are in `src/access/decide.ts` and `rules.ts`. A private project the caller cannot read answers `NOT_FOUND`. Some routes are `public` at the macro and authorize in the service (SQL, combined reads, MCP).
+- Sign-in is GitHub OAuth through Better Auth (`src/auth/better-auth.ts`) with the `dashboard_users` allowlist, one organization, roles owner, admin, analyst, viewer, and the cookie `__Secure-ra.session_token`. Members are managed by the owner only (decision 36).
+- Ingest (`POST /v2/events`) is authorized by the engine: `pk_live_` public key from an allowed origin, or `Bearer sk_live_` from a server or the proxy. Body up to 60 KB and 50 events.
+- Jobs: `POST /v2/admin/jobs/{rollup,cleanup,alerts,crux,anomalies}` behind `CRON_SECRET`, called by `.github/workflows/jobs.yml`. Deletion happens only for projects with `retention_enabled` (decision 46).
+- The `live` WebSocket is off on the Worker; long-poll and SSE routes cover realtime. Geo comes from `request.cf` on the Worker and from MaxMind files elsewhere.
+
+### Engine
+
+- Ingest (`packages/engine/src/pipeline.ts`): authorize and rate-limit, then per event `parseEvent`, `createDraft` and the stages `enrich`, `bot-score`, `flags`, `error` in order; the first `err` rejects that event by index. Then dedupe, one insert, session upsert and log lines with `RA_INGEST_*` codes.
+- Enrichers: forwarded proxy, IP hash (raw IPs are never stored), geo, network, user agent, UTM.
+- Bot signals live in `src/signals/`, are summed and capped at 100 in `stages/bot-score.ts`, and their names must be members of `BotReason` in `packages/contract/src/enums.ts`. Session-level signals run in jobs.
+- Dimensions (`src/dimensions/`, 35 built-ins plus `prop:`, `trait:`, `group:`) compile to SQL over `events e` with `sessions s` and `visitors v` joins. `packages/client/src/types.ts` repeats the names by hand; keep both in step.
+- Ports in `src/ports/`, adapters in `src/adapters/`: memory adapters cover the pipeline ports; every read, admin and access store is Drizzle only and is tested on PGlite.
+- Migrations are hand-written `src/db/migrations/NNNN_snake_name.sql` (latest `0048`), checksummed in `schema_migrations`, with `src/db/schema.ts` kept in step by a test. Never edit an applied migration.
+
+### Dashboard
+
+- Analytics pages are static shells: a sync `page.tsx` with `metadata` rendering a `"use client"` view from `src/modules/analytics/components/`. Views read through `browserClient()` and TanStack Query on `scope.key(...)` keys (`src/modules/analytics/queries.ts`, `src/shared/query/read.ts`). View state lives in the URL (`view-state.ts`). Views cover overview, web analytics, speed, releases, issues, realtime, logs and visitors, with annotations and traffic anomaly markers on the charts. The public privacy page at `/dashboard/privacy/<project>` (decision 50) reads on the server without a session.
+- Only sign-in and the admin module read on the server (`serverClient()` forwards the cookie, `"use cache: private"`), and admin writes are server actions in `src/modules/admin/actions.ts`.
+- No component kit or chart library: UI is in `src/shared/ui/`, charts are hand-built SVG (`series-chart.tsx`), and styling is Tailwind 4 plus semantic classes and tokens in `src/app/globals.css`.
+
+### Docs site
+
+- Hand-written pages in `apps/docs/content/docs/<section>/*.mdx` with `meta.json` per folder; changelog posts in `content/changelog` (decision 28). Writing rules in `apps/docs/WRITING.md`.
+- `content/docs/reference/` is generated from `apps/api/openapi.json` by `scripts/generate-reference.ts` on `dev`, `build` and `typecheck`, and is gitignored. Never hand-edit it.
+- `next.config.ts` rewrites `/dashboard/*` to `DASHBOARD_URL`. `proxy.ts` serves markdown to clients that prefer it and answers 403 to AI crawlers. The landing page reads the site's own project through `lib/showcase.ts`.
 
 ## Rules
 
-Load the `generic-program-rules` skill before writing code, prose, commits or summaries. The ones broken most often, plus this repo's own:
+Load the `generic-program-rules` skill before writing code, prose, commits or summaries. This repo's rules, and the ones broken most often:
 
-- TypeScript everywhere. `type`, never `interface`.
-- Standalone functions are `function` declarations; callbacks are arrows. No classes, except React error boundaries.
+- TypeScript everywhere. `type`, never `interface`. No classes, except React error boundaries.
+- Standalone functions are `function` declarations; callbacks are arrows.
 - No comments except a one-line workaround reason, a one-line regex explanation, or a `TODO`. Exported shared and business-logic functions get a JSDoc block with `@name`, `@description` and `@example`.
-- Semantic types come from `packages/shared/src/semantic.ts`; finite sets are literal unions; `Nullable<T>` for present-but-empty.
-- Engine code returns errors as `Result` values; a thrown exception means a bug.
-- No module mocking in tests; pass memory adapters through ports.
+- Semantic types come from `packages/shared/src/semantic.ts` (not `src/types/semantics.ts`); finite sets are literal unions; `Nullable<T>` for present-but-empty.
+- Engine, client and SDK code return `Result` values (`@spoar/shared/result`) and never throw; a thrown exception means a bug. API handlers turn errors into the `ApiError` envelope with `failure(...)`.
+- An empty `catch` calls `noop()` from `@spoar/shared/noop` (`house/no-silent-catch`).
+- No module mocking in tests, including Bun's `mock.module`. Inject through ports and options (`transport`, `fetch`, `clock`, memory adapters, PGlite).
+- Tests live in each workspace's `__tests__/` folder. This overrides the global root `tests/` rule. `apps/docs` also has some colocated `*.test.ts` files; follow the nearest existing pattern.
 - Files kebab-case. A barrel `index.ts` only when a folder has several exports. Nothing is private by a `_` prefix; it is private by not being exported.
 - Never store raw IP addresses. The SDK never contains database logic. No cookies for tracked visitors; the admin session cookie is the only cookie.
-- Oxlint and oxfmt only; never ESLint or Prettier. Fix lint findings properly, never by disabling rules.
+- Nothing is deleted automatically. Any new stored data type follows the opt-in retention of decision 46.
+- Keyboard focus shows as a colour or background change, never an outline or ring.
+- Oxlint and oxfmt only; never ESLint or Prettier. Fix lint findings properly, never by disabling rules or casting.
 - Prose has no em dashes and no marketing language.
-- The product is Spoar. New names use `spoar`, `SPOAR_` and `x-spoar-`. The older `ra`, `RA_` and `x-analytics-` names that installs already use stay readable as aliases; the `RA_*` codes, `__ra` storage keys, the `ra` cookie prefix and the `/_ra` default endpoint keep their names until a major release.
-
-## Branching
-
-- `master` is the trunk for both v1 and v2. There is no `v2` branch.
-- Every epic branches from `master` as `feature/*`, `fix/*` or `chore/*`, opens a pull request into `master`, and is squash-merged with green checks.
-- Commits are conventional: `type(scope): subject`.
-- Agents do not merge, publish to npm, apply migrations to Neon, or change Vercel or Cloudflare settings. Remco does. Publishing happens when Remco merges the Changesets version pull request.
-
-## Layout
-
-```text
-analytics/
-├─ apps/
-│  ├─ api/            v2 API on Elysia (phase 1 onward)
-│  ├─ dashboard/      v2 dashboard on Next under /dashboard: web analytics and the admin module
-│  └─ docs/           docs site on Fumadocs: SDK, API reference, auth overview, query page
-├─ packages/
-│  ├─ contract/       schemas, types, error catalog (phase 0)
-│  ├─ shared/         semantic types, Result, noop (phase 0)
-│  ├─ engine/         ingest pipeline, signals, enrichers, dimensions, adapters, db (phase 2)
-│  ├─ client/         @spoar/client, the typed read and admin client
-│  ├─ sdk/            @spoar/sdk 2.0 (phase 3)
-│  └─ debugtools/     @spoar/debugtools, the admin debug console (decisions 30 to 33)
-├─ tools/oxlint/      lint plugins
-├─ scripts/           size, OpenAPI and boundary checks, migrate, publish
-├─ e2e/               Playwright across SDK, API and dashboard
-├─ examples/          small apps on the SDK and client: playground, dashboard
-├─ docs/v2/           the plan, API reference, epics and prompts
-└─ v1/                frozen v1: apps/dashboard, apps/ingestion, packages/ingestion, packages/sdk, packages/typescript, scripts/demo-db
-```
-
-Today `v1/`, `apps/docs` (the Fumadocs site, with the API reference generated from `apps/api/openapi.json`), `apps/dashboard` (the Next app under `basePath` `/dashboard`: the sign-in page, a Cloudflare-style shell, the project home and per project web analytics, speed, releases with a release comparison, issues, realtime, visitors and session trails with annotations and traffic anomaly markers on the charts, the admin module for projects, keys and API tokens, and the public privacy page at `/dashboard/privacy/<project>` (decision 50), where the analytics views are client components reading through `@spoar/client` with TanStack Query on scope keys, so a navigation never waits on the server; the sidebar and top bar read the session and the project list the same way, which leaves the analytics pages static, and only the admin module reads on the server with the session cookie forwarded), `apps/api` (health, `POST /v2/events` on the engine, Better Auth sign-in, access levels, projects and tokens, the release list, compare and deploy hook routes with automatic release annotations in the daily rollup job, the traffic anomaly list with dismiss and restore, found by the daily rollup job or for one day by `POST /v2/admin/jobs/anomalies?day=`, the `traffic.anomaly` alert, the MCP server at `/v2/mcp` with its read tools including `anomalies`, the public privacy facts route with its optional `SPOAR_PRIVACY_*` variables, and the dev widget's bootstrap, overview, log and live session routes and its `live` WebSocket), `tools/oxlint/` (the vendored `anti-slop` plugin and the `house` plugin), `packages/shared`, `packages/contract`, `packages/engine` (database layer, ingest stages, enrichers, bot signals, jobs, the daily traffic anomaly check, ports and adapters), `packages/client` (`@spoar/client`: one chainable scope per project with a method per read route, plus the admin namespaces; `@spoar/sdk/admin` wraps it), `packages/sdk` (the 2.0 browser core, plugins, and the React, Next, server, proxy and admin entries), `packages/debugtools` (the debug console in a Shadow DOM root: loaders, a launcher, and the This page, My events and opt-in SQL tabs with the visit switch and annotate form, decision 39), `e2e/` (Playwright against the built SDK, the API on PGlite and the proxy), `examples/` (`playground` and `dashboard`, small apps on `@spoar/sdk` and `@spoar/client` that the docs site shows) and `scripts/` (the boundary check, `migrate.ts`, `publish.ts`, `rescore.ts`, `setup.ts`, `admin.ts`, `size-check.ts` and `world-map.ts`) exist; the rest arrives epic by epic. Bun workspaces cover `apps/*`, `e2e`, `examples/*`, `packages/*`, `scripts`, `tools/oxlint/house`, `v1/apps/*` and `v1/packages/*`.
+- The product is Spoar. New names use `spoar`, `SPOAR_` and `x-spoar-`. The older `ra`, `RA_` and `x-analytics-` names stay readable as aliases. The `RA_*` codes, the `__ra` and `__ra_session` storage keys, the `ra` cookie prefix and the `/_ra` default endpoint keep their names until a major release.
 
 ## Commands
 
 | Command | Does |
 | --- | --- |
-| `bun install` | Installs every workspace |
-| `bun run build` | Builds every workspace |
+| `bun install` | Installs every workspace and sets up Lefthook |
+| `bun run --filter <pkg> build` | Builds one workspace. Prefer this over `bun run build`, which also builds v1 |
 | `bun run typecheck` | `tsgo --noEmit` per workspace |
-| `bun run lint` | Oxlint with `.oxlintrc.json` and type-aware rules on `apps`, `packages`, `tools`, `scripts` and `e2e`, then `lint:v1` |
-| `bun run lint:fix` | Oxlint autofixes on the same folders |
-| `bun run lint:v1` | Oxlint correctness rules on `v1/` with `v1/.oxlintrc.json` |
-| `bun run format` / `format:check` | oxfmt on the whole repo, `v1/` included |
-| `bun run boundaries` | `scripts/check-boundaries.ts`: which workspace may import which, and nothing from `v1/` |
-| `bun run deps` | sherif: consistent dependency versions and manifest fields; v1 is ignored |
-| `bun run knip` | knip: unused files, exports and dependencies in v2 |
-| `bun run knip:v1` | knip report of what v1 no longer uses; never fails |
-| `bun run migrate` | Applies `packages/engine/src/db/migrations` to `DATABASE_URL`; `--dry-run`, and `--baseline 0008_add_rollup_daily` on a database v1 already migrated. Remco runs it against Neon |
-| `bun run setup` | `scripts/setup.ts`: migrates `DATABASE_URL`, adds `--owner <login>` to `dashboard_users` and, with `--project <id> --domain <domain>`, creates the first project and prints its keys; for a fresh self-hosted database |
-| `bun run db` / `db:down` | Starts Postgres 16 on `:5435` and the Neon HTTP proxy on `:4444` from `docker-compose.yml`, then applies the migrations; `db:down` stops them. Matches `apps/api/.env.playground`, and `bun run admin` reads `DATABASE_URL` from it |
-| `bun run admin` | `scripts/admin.ts`: an unstyled page on `127.0.0.1:3400` that talks straight to `DATABASE_URL`, to create projects and `at_live_` API tokens, revoke tokens and set allowed origins without signing in; for local work and the playground |
-| `bun run rescore` | `scripts/rescore.ts`: reruns bot scoring and the session signals over stored events for `--from` to `--to` (UTC dates); `--dry-run`, and `--include-legacy` for v1 rows. Remco runs it against Neon |
-| `bun run size` | `scripts/size-check.ts`: gzips the built SDK core, `react`, `next`, `vue`, `svelte`, `svelte-kit`, `solid`, `solid-router` and `effect` entries and each plugin bundled alone, and fails above the budgets (core 5 KB, `react` 1.5 KB, `next` 1.35 KB, `vue`, `svelte`, `svelte-kit`, `solid`, `solid-router` and `effect` 0.75 KB each, plugins 0.6 KB, `errors` 0.7 KB, `autocapture` 1.25 KB, `speedInsights` 2.5 KB) and the `@spoar/debugtools` loaders (1 KB each, the `gate` entry 1.25 KB); build `packages/sdk` and `packages/debugtools` first |
-| `bun run world-map` | `scripts/world-map.ts`: projects `world-atlas` countries onto Mercator and writes the dashboard's country map paths to `apps/dashboard/src/modules/analytics/world-shapes.json`; rerun only to change the map |
-| `bun run changeset` | Adds a changeset; published packages release stable versions on `latest`, never prereleases |
-| `bun run release` | `scripts/publish.ts`: packs each public package with `bun pm pack` (with `publishConfig.exports` as `exports` and no `devDependencies`) and runs `npm publish --provenance --tag latest`, skipping prerelease versions and versions already on npm and carrying on past a failed package; `--dry-run` publishes nothing. `release.yml` runs it; agents never do |
-| `bun run deploy` | `scripts/deploy.ts`: shows each v2 Vercel project's live production deployment against `origin/master`, asks which to deploy, then starts production deploys of `master` and follows them to `READY` or `ERROR`; `--status` only prints, `--yes` skips the confirmation. |
-| `bun run --cwd apps/api deploy:worker` | `cf deploy` of the live API to the Cloudflare Worker `spoar-api`, from `apps/api/cloudflare.config.ts`. `bun run deploy` does not update it |
-| `bun run check` | typecheck, lint, format check, boundaries, deps, knip and tests |
-| `bun run test:e2e` | Playwright in `e2e/` against the built SDK, the API on PGlite, the `/_ra` proxy and a production build of the dashboard with the Next.js testing API exposed; build `packages/sdk` first, and on Linux without a display run it under `xvfb-run -a` for the headed project. `docs/release-checklist.md` is the manual browser and blocker matrix |
-| `bun run test` | `bun test` per workspace: the v1 workspaces one at a time, then the v2 ones and `e2e/parity` in parallel, so nothing slows the v1 PGlite suite past its 5 s timeouts |
-| `bun run --cwd apps/docs dev` | The docs site on port 3200; `build` regenerates the API reference from `apps/api/openapi.json` first |
-| `bun run --cwd apps/api openapi` | Rewrites `apps/api/openapi.json` after a route change; a test fails while it is stale |
-| `bun run dev:v1` | v1 dashboard |
-| `bun run dev:v1:ingestion` | v1 ingestion on port 3000+ |
-| `bun run demo:v1:db` | Local Postgres with seeded v1 data |
+| `bun run lint` / `lint:fix` | Type-aware Oxlint on `apps examples packages tools scripts e2e`, then `lint:v1`. A new top-level v2 folder must be added to both scripts |
+| `bun run format` / `format:check` | oxfmt; in practice JS and TS only |
+| `bun run boundaries` | The import graph above |
+| `bun run deps` | sherif; v1 ignored |
+| `bun run knip` | Unused files, exports and dependencies in v2 |
+| `bun run size` | SDK and debugtools gzip budgets; build `packages/sdk` and `packages/debugtools` first |
+| `bun run check` | typecheck, lint, format check, boundaries, deps, knip, test. CI also runs `size`, which `check` does not |
+| `bun run test` | v1 workspaces one at a time, then v2 in parallel. For one workspace: `bun run --cwd <dir> test` |
+| `bun run test:e2e` | Playwright; build `packages/*` first and run under `xvfb-run -a` on Linux without a display |
+| `bun run db` / `db:down` | Postgres 16 on `:5435` and the Neon HTTP proxy on `:4444` from `docker-compose.yml`, then migrations |
+| `bun run migrate` | Applies engine migrations to `DATABASE_URL`; `--dry-run`, `--baseline <name>` |
+| `bun run setup` | Migrates, adds `--owner <login>`, and with `--project <id> --domain <d>` creates the first project and prints its keys |
+| `bun run admin` | Local unstyled admin page on `127.0.0.1:3400` writing straight to the database (reads `apps/api/.env.playground`, which is gitignored and must exist locally) |
+| `bun run spoar:init` | `scripts/spoar-init.ts`: wires `@spoar/sdk` into an outside app (Next, Vite, Astro, SvelteKit, Vue); `--dry-run` to preview |
+| `bun run rescore` | Reruns bot scoring over `--from`/`--to`; Remco runs it against Neon |
+| `bun run world-map` | Regenerates the dashboard map shapes; rarely needed |
+| `bun run --cwd apps/api dev` | API on Bun at `:3100` |
+| `bun run --cwd apps/api openapi` | Rewrites `apps/api/openapi.json`; a test fails while it is stale |
+| `bun run --cwd apps/api deploy:worker` | `cf deploy` of the live API Worker |
+| `bun run --cwd apps/dashboard dev` | Dashboard on `:3300` |
+| `bun run --cwd apps/docs dev` | Docs on `:3200` |
+| `bun run changeset` | Adds a changeset for a published package |
+| `bun run deploy` | Vercel production deploys of `master` for the v2 projects; does not update the Worker |
+| `bun run release` | Publishing; only `release.yml` runs it |
+| `bun run dev:v1`, `dev:v1:ingestion`, `demo:v1:db` | v1 only |
 
-CI (`.github/workflows/ci.yml`) runs on pushes to `master` and on every pull request: build, SDK size, typecheck, lint, format check, boundaries, deps, knip, test, and a gitleaks secret scan. Pull requests also run the `e2e` job. CodeQL runs on pull requests and weekly. `migrate.yml` runs the migrations against the `DATABASE_URL` secret of the `production` environment when Remco starts it, and `jobs.yml` calls the cron routes on a schedule once `API_URL` and `CRON_SECRET` are set there; `docs/v2/deploy.md` is the setup checklist. `release.yml` runs on every push to `master`: it first runs `bun run release` through npm trusted publishing, which publishes any version on `master` not yet on npm, then keeps the version pull request on the `changeset-release/master` branch up to date; a manual run with `dry-run` packs without publishing. `openapi.yml` fails a pull request with a breaking OpenAPI change once `apps/api/openapi.json` exists. Renovate opens grouped dependency pull requests every Monday.
+Bun test runs stay small: `bun test --parallel=2 --max-concurrency=2` for direct runs, one run at a time, never next to a build.
 
-Lefthook runs oxfmt, Oxlint and gitleaks (when installed) on staged files before each commit, and rejects commit subjects that are not conventional commits; `bun install` sets it up.
+## Checks and CI
 
-A pull request that changes a published package (`packages/sdk`, `packages/client`, `packages/debugtools`) adds a changeset with `bun run changeset`. `packages/contract` is private and bundled into the builds that use it, so it is never published on its own.
+- `.github/workflows/ci.yml` runs on pushes to `master` and every pull request: build of `v1/packages/*` and `packages/*`, `size`, typecheck, lint, format check, boundaries, deps, knip, test, gitleaks. Pull requests also run `e2e`.
+- `openapi.yml` fails a pull request touching `apps/api` or `packages/contract` with a breaking change to `apps/api/openapi.json` (oasdiff).
+- `codeql.yml` on pull requests, pushes and weekly. `migrate.yml` and `jobs.yml` are described in `docs/v2/deploy.md`. Renovate opens grouped pull requests on Mondays.
+- Lefthook runs oxfmt, Oxlint (not type-aware, so `no-floating-promises` only fails in CI) and gitleaks on staged files, and rejects non-conventional commit subjects.
 
-Type-aware Oxlint ignores `ignorePatterns`, so `lint` names its folders explicitly. A new top-level v2 folder gets added to the `lint` and `lint:fix` scripts.
+## Branching and shipping
+
+- `master` is the trunk for v1 and v2. Work branches from `master` as `feature/*`, `fix/*` or `chore/*`, opens a pull request, and is squash-merged with green checks. Commits are conventional: `type(scope): subject`.
+- A pull request that changes `packages/sdk`, `packages/client` or `packages/debugtools` adds a changeset (`bun run changeset`), with a user-facing sentence. When a client change reaches the SDK through `@spoar/sdk/admin` or the bundle, bump the SDK too. Never hand-edit versions or `CHANGELOG.md`.
+- `release.yml` publishes every package version on `master` that npm does not have yet, then keeps the version pull request on `changeset-release/master` current.
+- Agents may squash-merge with green checks, publish by merging the version pull request, and deploy with `bun run deploy` and `deploy:worker`. Never `npm publish` by hand. Ask Remco before applying migrations to Neon, running `rescore` against production, or changing Vercel or Cloudflare settings.
 
 ## Deployment
 
-- Git deploys are off for every Vercel project (`"git": { "deploymentEnabled": false }` in each `vercel.json`), to stay inside the free plan's deployment quota. Remco deploys on demand from the Vercel dashboard or `vercel deploy --prod`; `docs/v2/deploy.md` section 11.
-- v1's Vercel projects are `ingestion` from `v1/apps/ingestion` and `analytics` (the dashboard) from `v1/apps/dashboard`.
-- `apps/api` serves `api.analytics.remcostoeten.nl` as the Cloudflare Worker `spoar-api`. After a change in `apps/api` or a package it uses, deploy it with `bun run --cwd apps/api deploy:worker`. The Vercel project `v2.ingestion` builds the same code on `v2ingestion.vercel.app` and takes no production traffic.
-- `apps/docs` is `v2.analytics-docs` and `apps/dashboard` is `v2.dashboard` (`docs/v2/deploy.md`).
-- Bot Fight Mode stays off on the `remcostoeten.nl` Cloudflare zone. It answers 403 to server calls to the API, which breaks the dashboard's admin pages and the scheduled jobs.
+- Git deploys are off for every Vercel project (`"git": { "deploymentEnabled": false }`) to stay inside the free plan. `bun run deploy` deploys on demand (`docs/v2/deploy.md` section 11).
+- `apps/api` serves production as the Worker `spoar-api` from `apps/api/cloudflare.config.ts`. After a change in `apps/api` or a package it uses, deploy the Worker; `bun run deploy` does not. Check the live version with `cf workers deployments list --worker spoar-api` or `/v2/openapi/json`. The Vercel project `v2.ingestion` builds the same code and takes no production traffic.
+- `apps/docs` is `v2.analytics-docs`, `apps/dashboard` is `v2.dashboard`. v1 projects are `ingestion` and `analytics`.
+- Bot Fight Mode stays off on the `remcostoeten.nl` Cloudflare zone; it answers 403 to server calls to the API.
 
-<!-- BEGIN:turborepo-agent-rules -->
+## Gotchas
 
-# This is NOT the Turborepo you know
+- SDK budgets are full: core is about 4.99 of 5 KB and `errors` sits at its 0.7 KB limit. Measure every core change with a fresh build. Raising a budget needs a decision row.
+- A new `Analytics` method also needs a stub in `packages/sdk/src/react/noop-client.ts`, and possibly in debugtools' `ConsoleHost`.
+- A new dependency of `createApp` is copied into `build.ts`, `scripts/openapi.ts` and the `createApp` setup in each of the ~17 API test files; there is no shared test factory yet.
+- `scripts/openapi.ts` does not pass `github`, so `/v2/members` is missing from `openapi.json` and the generated reference.
+- CORS in `apps/api/src/plugins/cors.ts` does not list `PUT` in its allowed methods although the alert target routes use it.
+- Ingest and public-read rate limits use `memoryLimiter`, which is per isolate on the Worker.
+- After changing debugtools Tailwind classes, run `bun run --cwd packages/debugtools styles`; a test fails when `src/styles/compiled.ts` is stale.
+- A new dashboard project section must be added to `projectSections` in `apps/dashboard/src/modules/shell/components/sidebar.tsx`, or "Web analytics" also shows as active.
+- The Next agent block in `apps/dashboard/AGENTS.md` and `apps/docs/AGENTS.md` points at `node_modules/next/dist/docs/`. Those docs exist once `bun install` has run; read them before writing Next code.
+- Dashboard reads go through `useReadOf`/`useRead`/`useReads` and render failures with `ReadFailure`; see the `spoar-dashboard` skill.
+- There is no Turborepo in this repo, whatever a tool-injected block says.
 
-Turborepo configuration, task behavior, and CLI commands can vary between installed versions and may differ from your training data. Resolve the `turbo` package from this file's directory or relevant workspace; in monorepos, it may not be visible from the repository root. For example, run `node -p "require.resolve('turbo/package.json')"` from a workspace that depends on `turbo`.
+## Skills
 
-Read `docs/README.md` inside that installed package first, then read the relevant pages from its `docs/` directory before changing Turborepo configuration or commands. Heed deprecation notices. These bundled docs match the installed package version and are available without network access.
+Repo skills live in `.agents/skills/` and are linked into `.claude/skills/`. Load the one that matches the task:
 
-This block is written and re-added by `turbo` before repository-scoped commands when an AI agent is detected. In the Turborepo source repository, its template is defined in `crates/turborepo-cli/src/cli/agent_guidance.rs`. Removing the managed block while updates are enabled means a later qualifying invocation will add it again. Set `"agentGuidance": false` in the root `turbo.json` or `turbo.jsonc` to opt out; this does not remove an existing block. Keep the block committed with your work to avoid an uncommitted change on the next agent invocation.
-<!-- END:turborepo-agent-rules -->
+| Skill | Use it for |
+| --- | --- |
+| `spoar-api-route` | Adding or changing an API route end to end: contract, engine port, module, OpenAPI, client, docs |
+| `spoar-migration` | Adding a table or column: migration file, Drizzle schema, local database, retention rules |
+| `spoar-sdk` | Changing `@spoar/sdk`, `@spoar/client` or `@spoar/debugtools`: plugins, entries, budgets, aliases, changesets |
+| `spoar-dashboard` | Adding or changing dashboard views, cards, charts and admin pages |
+| `spoar-docs` | Writing docs pages, changelog posts and regenerating the API reference |
+| `spoar-verify` | Choosing and running the right checks, e2e and local stack before a pull request |
+
+`elysiajs`, `api-design`, `api-and-interface-design`, `auth-review` and the `seo*` skills are third-party skills tracked in `skills-lock.json`.
