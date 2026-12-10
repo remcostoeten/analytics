@@ -1,5 +1,24 @@
 # @spoar/sdk
 
+## 2.4.0
+
+### Minor Changes
+
+- 5527cd0: Add `eventCatalog` to the project scope for the new `GET /v2/projects/:project/events/catalog` route: every custom event of the period with its count, first and last seen, and the value types of its props. `builtin: true` adds the events the SDK sends on its own, and `read` or `admin` tokens also get up to five string samples per prop.
+- 780f9ab: Add `eventNames` and `propKeys` to the project scope for the new discovery routes, an `interval` option on `stickiness`, and `stickiness` on the admin client.
+- 8dbfaa1: Projects gain `retentionEnabled`, a boolean that is off by default. Automatic deletion runs only when it is on, past `retentionDays`. Sending `retentionDays` alone never turns deletion on, and its type and default of 90 are unchanged.
+- 019ae2a: Projects gain `replayEnabled` and `llmEnabled`, both off by default. They turn on session replay and LLM observability per project and are set with `PATCH /v2/projects/:project`.
+- ed061bc: Fill `release` from build variables when the app does not set it. `<Analytics />` from `@spoar/sdk/next` reads `NEXT_PUBLIC_SPOAR_RELEASE` or `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA`, and `createServerAnalytics` reads the full list of decision 48, ending with `GITHUB_SHA`. A 40-character commit SHA is shortened to 7 characters. An explicit `release` and the config variable still win.
+- 820ad3b: `releases.mark(project, { release, date, url, note })` calls the new deploy hook, which marks a release with an automatic annotation before its first event arrives. Annotations carry a read-only `source`, `manual` or `auto`.
+- ea57d14: Add the opt-in `release.regression` alert event. `alertRoute` and `verifyAlert` read it from webhook bodies, and alert targets can subscribe to it.
+- ee8c4bc: Add the `autocapture()` plugin. It sends one `autocapture` event for clicks and form submits, with opt-in `change` and `rage` kinds, and never records input values.
+- 533e563: Add framework adapters as entries of `@spoar/sdk`: `./vue` (a Vue plugin, `useAnalytics` and `trackRouter`), `./svelte` and `./svelte/kit` (Svelte context, an error hook and SvelteKit navigation), `./solid` and `./solid/router` (a provider, `useAnalytics`, `useReportError` and `useRoutePageviews`), and `./effect`, `./effect/server` and `./effect/platform` (an `Analytics` service with browser and server layers, `reportDefects` and a proxy route handler). Each framework is an optional peer dependency.
+- fb4746b: Add the opt-in `traffic.anomaly` alert event. `alertRoute` and `verifyAlert` read it from webhook bodies, and alert targets can subscribe to it.
+
+### Patch Changes
+
+- 1b9844f: In `@spoar/client` and `@spoar/sdk/admin`, an error answer without an error body now maps to the general code for its status: 403 reads as `FORBIDDEN` instead of `FORBIDDEN_ORIGIN`, and a 502 or 504 from a proxy in front of the API reads as `UNAVAILABLE` instead of `BAD_RESPONSE`.
+
 ## 2.3.0
 
 ### Minor Changes
