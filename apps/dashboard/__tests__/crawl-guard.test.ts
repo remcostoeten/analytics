@@ -20,14 +20,12 @@ describe("crawl guard", () => {
   });
 
   test("the host's root robots.txt redirects into the base path", async () => {
-    expect(await config.redirects?.()).toEqual([
-      {
-        source: "/robots.txt",
-        destination: "/dashboard/robots.txt",
-        basePath: false,
-        permanent: false,
-      },
-    ]);
+    expect(await config.redirects?.()).toContainEqual({
+      source: "/robots.txt",
+      destination: "/dashboard/robots.txt",
+      basePath: false,
+      permanent: false,
+    });
   });
 });
 

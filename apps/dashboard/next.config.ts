@@ -25,6 +25,7 @@ const config: NextConfig = {
   },
   async redirects() {
     return [
+      { source: "/", destination: basePath, basePath: false, permanent: false },
       {
         source: "/robots.txt",
         destination: `${basePath}/robots.txt`,

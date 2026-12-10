@@ -20,6 +20,11 @@
         "wrangler"
       ]
     },
+    "apps/dashboard": {
+      "entry": [
+        "cloudflare.config.ts"
+      ]
+    },
     "e2e": {
       "entry": [
         "tests/*.spec.ts",

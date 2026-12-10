@@ -9,7 +9,7 @@ This file is the map. Task recipes live in the repo skills listed under [Skills]
 - **v2 is the product and lives at the repo root on `master`.** Production runs it:
   - The API is the Cloudflare Worker `spoar-api` on `api.analytics.remcostoeten.nl` (decision 34).
   - The docs and landing site is the Vercel project `v2.analytics-docs` on `docs.analytics.remcostoeten.nl`.
-  - The dashboard is the Vercel project `v2.dashboard`, served at `/dashboard` on the landing domain through a rewrite in `apps/docs` (decision 24).
+  - The dashboard is the Vercel project `v2.dashboard`, served at `/dashboard` on the landing domain through a rewrite in `apps/docs` (decision 24). It also runs as the Cloudflare Worker `spoar-dashboard` on `inventory.remcostoeten.nl/dashboard`, built with vinext from `apps/dashboard/cloudflare.config.ts`.
   - `@spoar/sdk`, `@spoar/client` and `@spoar/debugtools` publish stable versions to npm under `latest`.
 - **v1 lives in `v1/` and is frozen.** It still serves 1.x clients: the Hono ingestion on `/e`, the old Next dashboard, SDK 1.x (`@remcostoeten/analytics`) and the demo database. No features; fixes only when Remco asks. Its guide is `v1/AGENTS.md`.
 - v2 code never imports from `v1/`. Reused v1 logic is copied into the engine with its tests.
@@ -170,6 +170,7 @@ Load the `generic-program-rules` skill before writing code, prose, commits or su
 | `bun run --cwd apps/api dev` | API on Bun at `:3100` |
 | `bun run --cwd apps/api openapi` | Rewrites `apps/api/openapi.json`; a test fails while it is stale |
 | `bun run --cwd apps/api deploy:worker` | `cf deploy` of the live API Worker |
+| `bun run --cwd apps/dashboard deploy:worker` | vinext build and `cf deploy` of the dashboard Worker `spoar-dashboard` |
 | `bun run --cwd apps/dashboard dev` | Dashboard on `:3300` |
 | `bun run --cwd apps/docs dev` | Docs on `:3200` |
 | `bun run changeset` | Adds a changeset for a published package |
@@ -197,7 +198,7 @@ Bun test runs stay small: `bun test --parallel=2 --max-concurrency=2` for direct
 
 - Git deploys are off for every Vercel project (`"git": { "deploymentEnabled": false }`) to stay inside the free plan. `bun run deploy` deploys on demand (`docs/v2/deploy.md` section 11).
 - `apps/api` serves production as the Worker `spoar-api` from `apps/api/cloudflare.config.ts`. After a change in `apps/api` or a package it uses, deploy the Worker; `bun run deploy` does not. Check the live version with `cf workers deployments list --worker spoar-api` or `/v2/openapi/json`. The Vercel project `v2.ingestion` builds the same code and takes no production traffic.
-- `apps/docs` is `v2.analytics-docs`, `apps/dashboard` is `v2.dashboard`. v1 projects are `ingestion` and `analytics`.
+- `apps/docs` is `v2.analytics-docs`, `apps/dashboard` is `v2.dashboard` and the Worker `spoar-dashboard`. A new dashboard origin must be added to the API's `DASHBOARD_ORIGIN`, or sign-in and credentialed reads fail there. v1 projects are `ingestion` and `analytics`.
 - Bot Fight Mode stays off on the `remcostoeten.nl` Cloudflare zone; it answers 403 to server calls to the API.
 
 ## Gotchas
