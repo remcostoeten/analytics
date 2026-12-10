@@ -8,7 +8,10 @@
 		"build": "next build",
 		"start": "next start --port 3300",
 		"typecheck": "tsgo --noEmit",
-		"test": "bun test"
+		"test": "bun test",
+		"build:vinext": "vite build",
+		"preview:vinext": "vite preview --port 4789 --strictPort",
+		"deploy:worker": "vite build && cf deploy --prebuilt"
 	},
 	"dependencies": {
 		"@remcostoeten/notifier": "1.2.1",
@@ -19,16 +22,23 @@
 		"@tanstack/react-query": "5.104.1",
 		"geist": "1.7.2",
 		"next": "16.4.0-canary.59",
-		"react": "19.3.0",
-		"react-dom": "19.3.0"
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
 	},
 	"devDependencies": {
+		"@cloudflare/vite-plugin": "2.0.0-rc.3",
 		"@tailwindcss/postcss": "4.3.3",
 		"@types/node": "26.6.3",
 		"@types/react": "19.2.14",
 		"@types/react-dom": "19.2.3",
+		"@vitejs/plugin-react": "6.3.0",
+		"@vitejs/plugin-rsc": "0.5.39",
+		"cf": "1.0.0-rc.2",
 		"postcss": "8.5.28",
+		"react-server-dom-webpack": "19.3.1",
 		"tailwindcss": "4.3.3",
-		"typescript": "catalog:ts"
+		"typescript": "catalog:ts",
+		"vinext": "1.4.6",
+		"vite": "8.3.8"
 	}
 }
