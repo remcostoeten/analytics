@@ -45,7 +45,7 @@ kubectl -n cnpg-system rollout status deploy/cloudnative-pg
 
 ## 5. Deploy Spoar
 
-Run the `lab-image` workflow once, then make the `spoar-api` package public under the repository's packages on GitHub so the cluster can pull it.
+Run the `lab-image` workflow once. The package takes the public visibility of the repository, so the cluster pulls it without credentials.
 
 Point an A record for `lab.analytics.remcostoeten.nl` at `tofu output server_public_ip`, with the Cloudflare proxy off so Let's Encrypt reaches the cluster.
 
