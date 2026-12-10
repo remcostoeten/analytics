@@ -6,7 +6,7 @@ import { GhostSection } from "@/modules/shell/components/ghost";
 import { Link } from "@/shared/ui/link";
 import { notFound } from "next/navigation";
 
-import { ReadNotice } from "@/modules/session/components/read-notice";
+import { ReadFailure } from "@/modules/session/components/read-failure";
 import { FactsSkeleton } from "@/modules/shell/components/skeletons";
 import { useRead } from "@/shared/query/read";
 
@@ -69,8 +69,8 @@ export function SessionView() {
       ),
   );
   if (found.status === "missing") notFound();
-  const read = trail.data;
-  if (read && !read.ok && read.error.code === "NOT_FOUND") notFound();
+  const read = trail;
+  if (read.status === "failed" && read.error.code === "NOT_FOUND") notFound();
   const query = viewQuery(state);
 
   return (
@@ -88,18 +88,20 @@ export function SessionView() {
               <span className="font-mono text-xs text-muted">{found.project.domain}</span>
             ) : null}
           </div>
-          {read === undefined ? (
+          {read.status === "loading" ? (
             <FactsSkeleton facts={4} />
-          ) : read.ok ? (
+          ) : read.status === "ready" ? (
             <SessionFacts session={read.value.session} base={base} query={query} />
           ) : null}
         </header>
-        {read === undefined ? (
+        {read.status === "loading" ? (
           <GhostSection kind="list" height={ghostSizes.sessionTrail} rows={7} />
-        ) : read.ok ? (
+        ) : read.status === "ready" ? (
           <SessionTrail events={read.value} />
         ) : (
-          <ReadNotice error={read.error} what="this session" />
+          <section className="panel-section">
+            <ReadFailure read={read} what="this session" />
+          </section>
         )}
       </div>
     </div>

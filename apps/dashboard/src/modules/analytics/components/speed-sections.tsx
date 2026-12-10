@@ -6,7 +6,8 @@ import { Link } from "@/shared/ui/link";
 import { useSession } from "@/modules/session/use-session";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostSection } from "@/modules/shell/components/ghost";
-import { prefetchReads, useReadOf } from "@/shared/query/read";
+import { ReadFailure } from "@/modules/session/components/read-failure";
+import { prefetchReads, readyValue, useReadOf } from "@/shared/query/read";
 import type { QueryClient } from "@tanstack/react-query";
 import { EmptyState, IconStack } from "@/shared/ui/empty-state";
 import { GaugeIcon } from "@/shared/ui/icons";
@@ -92,16 +93,18 @@ export function SpeedSummary({ scope, view, state, project }: SummaryProps) {
   const series = useReadOf(speedSeriesQuery(scope, state, view));
   const annotations = useReadOf(annotationsQuery(scope));
   const editable = useSession().isAdmin;
-  if (summary.data === undefined || series.data === undefined) {
+  if (summary.status === "loading" || series.status === "loading") {
     return <GhostSection kind="chart" height={ghostSizes.speedChart} />;
   }
-  const data = summary.data.ok ? summary.data.value.data : null;
+  const data = readyValue(summary)?.data ?? null;
   const metric = data?.metrics[view.slug] ?? null;
-  const read = series.data;
-  const chart: ChartSeries[] = read.ok
-    ? [{ label: `${view.short} p${state.percentile}`, points: read.value.data }]
-    : [];
-  const measured = read.ok ? read.value.data.some((point) => point.value !== null) : false;
+  const read = series;
+  const chart: ChartSeries[] =
+    read.status === "ready"
+      ? [{ label: `${view.short} p${state.percentile}`, points: read.value.data }]
+      : [];
+  const measured =
+    read.status === "ready" ? read.value.data.some((point) => point.value !== null) : false;
   return (
     <section className="panel-section grid gap-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -135,8 +138,8 @@ export function SpeedSummary({ scope, view, state, project }: SummaryProps) {
         </p>
       </div>
       {metric ? <ShareBar shares={metric.shares} detailed /> : null}
-      {!read.ok ? (
-        <p className="text-sm text-err">Could not read the series: {read.error.message}</p>
+      {read.status === "failed" ? (
+        <ReadFailure read={read} what={`the ${view.short} series`} className="min-h-60" />
       ) : !measured ? (
         <p className="py-16 text-center text-sm text-muted">
           No {view.short} samples in this range. Buckets need 20 samples to show a value.
@@ -151,7 +154,7 @@ export function SpeedSummary({ scope, view, state, project }: SummaryProps) {
             { value: view.good, label: "Good" },
             { value: view.poor, label: "Poor" },
           ]}
-          annotations={annotations.data?.ok ? annotations.data.value.data : []}
+          annotations={readyValue(annotations)?.data ?? []}
           project={project}
           editable={editable}
         />
@@ -162,9 +165,9 @@ export function SpeedSummary({ scope, view, state, project }: SummaryProps) {
 
 export function SpeedRoutes({ scope, view, state, path }: Props) {
   const routes = useReadOf(speedRoutesQuery(scope, state, routeLimit));
-  if (routes.data === undefined)
+  if (routes.status === "loading")
     return <GhostSection kind="list" height={ghostSizes.speedRoutes} rows={5} />;
-  const read = routes.data;
+  const read = routes;
   return (
     <section className="panel-section grid gap-4">
       <header className="grid gap-1">
@@ -173,8 +176,8 @@ export function SpeedRoutes({ scope, view, state, path }: Props) {
           Worst score first, at p{state.percentile}. Click a route to filter every view on it.
         </p>
       </header>
-      {!read.ok ? (
-        <p className="text-sm text-err">Could not read routes: {read.error.message}</p>
+      {read.status === "failed" ? (
+        <ReadFailure read={read} what="routes" />
       ) : read.value.data.length === 0 ? (
         <EmptyState
           title="No routes with samples"
@@ -243,9 +246,9 @@ export function SpeedRoutes({ scope, view, state, path }: Props) {
 
 export function SpeedElements({ scope, view, state, path }: Props) {
   const elements = useReadOf(speedElementsQuery(scope, state, view, routeLimit));
-  if (elements.data === undefined)
+  if (elements.status === "loading")
     return <GhostSection kind="list" height={ghostSizes.speedElements} rows={4} />;
-  const read = elements.data;
+  const read = elements;
   return (
     <section className="panel-section grid gap-4">
       <header className="grid gap-1">
@@ -254,8 +257,8 @@ export function SpeedElements({ scope, view, state, path }: Props) {
           The elements web-vitals blamed in needs-improvement and poor samples, most samples first.
         </p>
       </header>
-      {!read.ok ? (
-        <p className="text-sm text-err">Could not read elements: {read.error.message}</p>
+      {read.status === "failed" ? (
+        <ReadFailure read={read} what="slow elements" />
       ) : read.value.data.length === 0 ? (
         <EmptyState
           title="No slow elements"

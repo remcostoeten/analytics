@@ -1,12 +1,12 @@
 "use client";
 
 import type { ProjectScope } from "@spoar/client";
-import { keepPreviousData, useQueries } from "@tanstack/react-query";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostTile } from "@/modules/shell/components/ghost";
 import { Link } from "@/shared/ui/link";
 
-import { useReadOf } from "@/shared/query/read";
+import { ReadFailure, RefreshNote } from "@/modules/session/components/read-failure";
+import { readyValue, useReadOf, useReads } from "@/shared/query/read";
 import type { Prefetchable } from "@/shared/query/read";
 
 import { metricPath, metricViews } from "../metrics";
@@ -54,42 +54,46 @@ function RailSkeleton() {
 
 export function MetricRail({ scope, state, base, current }: Props) {
   const stats = useReadOf(statsQuery(scope), polling);
-  const sparklines = useQueries({
-    queries: metricViews.map((view) => ({
-      ...timeseriesQuery(scope, view.series),
-      placeholderData: keepPreviousData,
-      ...polling,
-    })),
-  });
-  if (stats.data === undefined) return <RailSkeleton />;
-  const data = stats.data.ok ? stats.data.value.data : null;
+  const sparklines = useReads(
+    metricViews.map((view) => timeseriesQuery(scope, view.series)),
+    polling,
+  );
+  if (stats.status === "loading") return <RailSkeleton />;
+  const data = readyValue(stats)?.data ?? null;
 
   return (
-    <nav aria-label="Metrics" className="rail">
-      {metricViews.map((view, index) => {
-        const stat = data?.[view.stat];
-        const sparkline = sparklines[index]?.data;
-        const selected = view.slug === current.slug;
-        return (
-          <Link
-            key={view.slug}
-            href={`${metricPath(base, view)}${viewQuery(state)}`}
-            aria-current={selected ? "page" : undefined}
-            className="metric-card"
-          >
-            <span className="metric-head">
-              <span className="metric-label text-sm">{view.label}</span>
-              <ChangeBadge change={stat?.change ?? null} lowerIsBetter={view.lowerIsBetter} />
-            </span>
-            {stat ? (
-              <AnimatedNumber value={stat.value} format={view.format} className="metric-value" />
-            ) : (
-              <span className="metric-value">–</span>
-            )}
-            <Sparkline points={sparkline?.ok ? sparkline.value.data : []} />
-          </Link>
-        );
-      })}
-    </nav>
+    <div className="grid min-w-0 gap-2">
+      <nav aria-label="Metrics" className="rail">
+        {metricViews.map((view, index) => {
+          const stat = data?.[view.stat];
+          const sparkline = readyValue(sparklines[index]);
+          const selected = view.slug === current.slug;
+          return (
+            <Link
+              key={view.slug}
+              href={`${metricPath(base, view)}${viewQuery(state)}`}
+              aria-current={selected ? "page" : undefined}
+              className="metric-card"
+            >
+              <span className="metric-head">
+                <span className="metric-label text-sm">{view.label}</span>
+                <ChangeBadge change={stat?.change ?? null} lowerIsBetter={view.lowerIsBetter} />
+              </span>
+              {stat ? (
+                <AnimatedNumber value={stat.value} format={view.format} className="metric-value" />
+              ) : (
+                <span className="metric-value">–</span>
+              )}
+              <Sparkline points={sparkline?.data ?? []} />
+            </Link>
+          );
+        })}
+      </nav>
+      {stats.status === "failed" ? (
+        <ReadFailure read={stats} what="the totals" layout="inline" className="px-1" />
+      ) : (
+        <RefreshNote reads={[stats]} />
+      )}
+    </div>
   );
 }

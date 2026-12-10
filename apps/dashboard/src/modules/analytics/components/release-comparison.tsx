@@ -4,7 +4,7 @@ import type { ProjectScope } from "@spoar/client";
 import type { Release } from "@spoar/contract";
 import { useRouter } from "next/navigation";
 
-import { ReadNotice } from "@/modules/session/components/read-notice";
+import { ReadFailure } from "@/modules/session/components/read-failure";
 import { GhostSection } from "@/modules/shell/components/ghost";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { useReadOf } from "@/shared/query/read";
@@ -112,10 +112,10 @@ function releaseOptions(releases: readonly Release[], selected: readonly string[
 
 function NewIssues({ scope, base, release }: IssuesProps) {
   const issues = useReadOf(releaseIssuesQuery(scope));
-  if (issues.data === undefined) return <p className="text-sm text-muted">Reading issues</p>;
-  const read = issues.data;
-  if (!read.ok) return <ReadNotice error={read.error} what="new issues" />;
-  const found = newIssuesOf(read.value.data, release);
+  if (issues.status === "loading") return <p className="text-sm text-muted">Reading issues</p>;
+  if (issues.status === "failed")
+    return <ReadFailure read={issues} what="new issues" layout="inline" />;
+  const found = newIssuesOf(issues.value.data, release);
   if (found.length === 0)
     return <p className="text-sm text-muted">No issues were first seen in {release}.</p>;
   return (
@@ -147,25 +147,24 @@ function NewIssues({ scope, base, release }: IssuesProps) {
 export function ReleaseComparison({ scope, state, base, pair, releases }: ComparisonProps) {
   const router = useRouter();
   const compared = useReadOf(compareReleasesQuery(scope, pair));
-  if (compared.data === undefined)
+  if (compared.status === "loading")
     return <GhostSection kind="list" height={ghostSizes.releaseCompare} rows={12} />;
-  const read = compared.data;
-  if (!read.ok) {
+  if (compared.status === "failed") {
     return (
       <section className="panel-section">
-        {read.error.code === "NOT_FOUND" ? (
+        {compared.error.code === "NOT_FOUND" ? (
           <p className="text-sm text-muted">
             {pair.base || pair.head
               ? "These releases are not both in this time range."
               : "There is no earlier release in this time range to compare with."}
           </p>
         ) : (
-          <p className="text-sm text-err">Could not compare releases: {read.error.message}</p>
+          <ReadFailure read={compared} what="the comparison" />
         )}
       </section>
     );
   }
-  const data = read.value.data;
+  const data = compared.value.data;
   const names = { base: data.base.name, head: data.head.name };
   const options = releaseOptions(releases, [names.base, names.head]);
   const path = `${base}/releases`;

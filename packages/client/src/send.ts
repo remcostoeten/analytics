@@ -62,9 +62,23 @@ function readJson(text: Nullable<string>): Json | undefined {
   }
 }
 
+const codeOfStatus = new Map<number, ErrorCode>([
+  [400, "VALIDATION_FAILED"],
+  [401, "UNAUTHORIZED"],
+  [403, "FORBIDDEN"],
+  [404, "NOT_FOUND"],
+  [409, "CONFLICT"],
+  [413, "PAYLOAD_TOO_LARGE"],
+  [429, "RATE_LIMITED"],
+  [500, "INTERNAL"],
+  [503, "UNAVAILABLE"],
+]);
+
 function codeForStatus(status: Nullable<number>): ClientErrorCode {
-  const match = Object.entries(statusOf).find(([, known]) => known === status);
-  return match && isErrorCode(match[0]) ? match[0] : "BAD_RESPONSE";
+  if (status === null) return "BAD_RESPONSE";
+  const known = codeOfStatus.get(status);
+  if (known) return known;
+  return status >= 500 ? "UNAVAILABLE" : "BAD_RESPONSE";
 }
 
 function fromEnvelope(status: number, text: Nullable<string>, fallback: string): ClientError {

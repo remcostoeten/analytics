@@ -12,8 +12,8 @@ export function SidebarSlot() {
   if (projects.status === "loading") return <SidebarSkeleton />;
   return (
     <Sidebar
-      projects={projects.status === "ok" ? projects.projects : []}
-      projectsKnown={projects.status === "ok"}
+      projects={projects.status === "ready" ? projects.value : []}
+      projectsKnown={projects.status === "ready"}
       isAdmin={session.isAdmin}
       isOwner={session.role === "owner"}
       signedIn={session.user !== null}

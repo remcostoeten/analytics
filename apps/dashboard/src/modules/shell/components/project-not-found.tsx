@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 
 import { useProject } from "@/modules/analytics/use-projects";
+import { signInHref } from "@/modules/session/return-path";
 import { useSession } from "@/modules/session/use-session";
 import { EmptyState, SearchIllustration } from "@/shared/ui/empty-state";
 import { Link } from "@/shared/ui/link";
@@ -46,7 +47,10 @@ export function ProjectNotFound() {
           </Link>
         )}
         {missing && !session.user ? (
-          <Link href="/sign-in" className="ghost-button">
+          <Link
+            href={signInHref(`/projects/${encodeURIComponent(project)}`, "")}
+            className="ghost-button"
+          >
             Sign in
           </Link>
         ) : null}

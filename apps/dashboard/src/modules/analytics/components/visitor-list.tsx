@@ -5,7 +5,7 @@ import type { DeviceType, VisitorRow } from "@spoar/contract";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "@/shared/ui/link";
 
-import { ReadNotice } from "@/modules/session/components/read-notice";
+import { ReadFailure } from "@/modules/session/components/read-failure";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostSection } from "@/modules/shell/components/ghost";
 import { useReadOf } from "@/shared/query/read";
@@ -100,10 +100,20 @@ function Row({ row, href, max }: { row: VisitorRow; href: string; max: number })
 
 export function VisitorList({ scope, state, path, cursor }: Props) {
   const visitors = useReadOf(visitorsQuery(scope, cursor));
-  if (visitors.data === undefined)
+  if (visitors.status === "loading")
     return <GhostSection kind="list" height={ghostSizes.visitorList} rows={7} />;
-  const read = visitors.data;
-  if (!read.ok) return <ReadNotice error={read.error} what="visitors" />;
+  const read = visitors;
+  if (read.status === "failed") {
+    return (
+      <section className="panel-section">
+        <ReadFailure
+          read={read}
+          what="visitors"
+          clear={`${path}${viewQuery({ ...state, filters: {} })}`}
+        />
+      </section>
+    );
+  }
   const rows = read.value.data;
   const max = Math.max(1, ...rows.map((row) => Math.max(row.sessions, row.pageviews)));
   const groups = groupVisitors(rows, Date.now());

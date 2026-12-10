@@ -4,6 +4,7 @@ import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostTile } from "@/modules/shell/components/ghost";
 import { Link } from "@/shared/ui/link";
 
+import { ReadFailure } from "@/modules/session/components/read-failure";
 import { useSession } from "@/modules/session/use-session";
 import { ProjectHeading } from "@/modules/shell/components/project-heading";
 import { browserClient } from "@/shared/api/browser-client";
@@ -30,12 +31,17 @@ type Props = { project: string; state: ViewState; base: string };
 function Vitals({ project, state, base }: Props) {
   const scope = speedViewScope(browserClient(), project, state);
   const summary = useSpeedSummary(scope, state);
-  if (summary.data === undefined) return <GhostTile height={ghostSizes.vitalsTile} wide />;
+  if (summary.status === "loading") return <GhostTile height={ghostSizes.vitalsTile} wide />;
   return (
-    <VitalsCard
-      data={summary.data.ok ? summary.data.value.data : null}
-      href={`${base}/speed${viewQuery(state)}`}
-    />
+    <div className="grid gap-1">
+      <VitalsCard
+        data={summary.status === "ready" ? summary.value.data : null}
+        href={`${base}/speed${viewQuery(state)}`}
+      />
+      {summary.status === "failed" ? (
+        <ReadFailure read={summary} what="Core Web Vitals" layout="inline" className="px-1" />
+      ) : null}
+    </div>
   );
 }
 

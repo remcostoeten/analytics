@@ -8,6 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { EmptyState, KeyIllustration } from "@/shared/ui/empty-state";
 import { revokeToken } from "../actions";
 import { formatDay } from "../token-form";
+import { failureMessage } from "@/shared/api/failure";
 
 type Props = { tokens: ApiToken[] };
 
@@ -35,7 +36,7 @@ export function TokenList({ tokens }: Props) {
     const result = await revokeToken(token.id);
     setBusy(null);
     if (!result.ok) {
-      notify.error(result.error.message);
+      notify.error(failureMessage(result.error, `revoke ${token.name}`));
       return;
     }
     notify.success(`Revoked ${token.name}`);

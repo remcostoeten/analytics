@@ -1,10 +1,19 @@
 import { request } from "@spoar/shared/http";
-import type { Json } from "@spoar/shared/http";
+import type { HttpError, Json } from "@spoar/shared/http";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 
 import { apiEndpoint } from "@/shared/api/endpoint";
 import { withCredentials } from "@/shared/api/with-credentials";
+
+function reasonOf(error: HttpError) {
+  if (error.kind === "timeout") return "The API took too long to answer.";
+  if (error.kind === "status" && error.status !== null && error.status < 500) {
+    return "The API refused the request.";
+  }
+  if (error.kind === "status") return "The API ran into an error.";
+  return "The API didn't answer. Check your connection, then try again.";
+}
 
 function redirectUrl(body: Json): string | null {
   if (typeof body !== "object" || body === null || Array.isArray(body)) return null;
@@ -31,9 +40,9 @@ export async function startSignIn(
     body: { provider: "github", callbackURL, errorCallbackURL },
     fetch: withCredentials(),
   });
-  if (!answer.ok) return err(answer.error.message);
+  if (!answer.ok) return err(`Couldn't start sign-in. ${reasonOf(answer.error)}`);
   const url = redirectUrl(answer.value.body);
-  return url ? ok(url) : err("The API did not return a sign-in URL.");
+  return url ? ok(url) : err("Couldn't start sign-in. The API didn't return a GitHub address.");
 }
 
 /**
@@ -51,5 +60,5 @@ export async function signOut(): Promise<Result<null, string>> {
     body: {},
     fetch: withCredentials(),
   });
-  return answer.ok ? ok(null) : err(answer.error.message);
+  return answer.ok ? ok(null) : err(`Couldn't sign out. ${reasonOf(answer.error)}`);
 }

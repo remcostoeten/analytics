@@ -5,6 +5,7 @@ import { TokenList } from "@/modules/admin/components/token-list";
 import { listTokens } from "@/modules/admin/reads";
 import { listProjects } from "@/modules/analytics/reads";
 import { AccessNotice } from "@/modules/session/components/access-notice";
+import { ServerReadFailure } from "@/modules/session/components/read-failure";
 import { readAccess } from "@/modules/session/session";
 import { Heading } from "@/shared/ui/heading";
 
@@ -15,7 +16,7 @@ export default async function Page() {
   if (access.state !== "admin") return <AccessNotice access={access} from="/admin/tokens" />;
   const [listed, projects] = await Promise.all([listTokens(), listProjects()]);
   if (!listed.ok) {
-    return <p className="text-err text-sm">Could not list tokens: {listed.error.message}</p>;
+    return <ServerReadFailure error={listed.error} what="API tokens" />;
   }
   const tokens = listed.value;
   return (

@@ -9,6 +9,7 @@ import { KeysPanel } from "@/modules/admin/components/keys-panel";
 import { ProjectSettingsForm } from "@/modules/admin/components/project-settings-form";
 import { readProject } from "@/modules/admin/reads";
 import { AccessNotice } from "@/modules/session/components/access-notice";
+import { ServerReadFailure } from "@/modules/session/components/read-failure";
 import { readAccess } from "@/modules/session/session";
 import { ConnectionSkeleton } from "@/modules/shell/components/skeletons";
 import { serverClient } from "@/shared/api/server-client";
@@ -28,9 +29,7 @@ async function Connection({ project }: { project: string }) {
   return overview.ok ? (
     <ConnectionStatus ingest={overview.value.ingest.last24h} />
   ) : (
-    <p className="text-err text-sm">
-      Could not load the connection status: {overview.error.message}
-    </p>
+    <ServerReadFailure error={overview.error} what="the connection status" layout="inline" />
   );
 }
 
@@ -40,7 +39,7 @@ async function KeyCheckSection({ project }: { project: string }) {
   return status.ok ? (
     <KeyCheck project={project} status={status.value.data} />
   ) : (
-    <p className="text-err text-sm">Could not load the key check: {status.error.message}</p>
+    <ServerReadFailure error={status.error} what="the key check" layout="inline" />
   );
 }
 
@@ -53,7 +52,7 @@ export default async function Page({ params }: Props) {
   const found = await readProject(decodeURIComponent(id));
   if (!found.ok) {
     if (found.error.code === "NOT_FOUND") notFound();
-    return <p className="text-err text-sm">Could not load the project: {found.error.message}</p>;
+    return <ServerReadFailure error={found.error} what="this project" />;
   }
   const project = found.value;
   if (!("publicKey" in project)) notFound();

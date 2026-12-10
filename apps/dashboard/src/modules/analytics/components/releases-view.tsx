@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { ReadNotice } from "@/modules/session/components/read-notice";
+import { ReadFailure } from "@/modules/session/components/read-failure";
 import { GhostSection } from "@/modules/shell/components/ghost";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { ProjectHeading } from "@/modules/shell/components/project-heading";
@@ -24,7 +24,6 @@ export function ReleasesView() {
   const path = `${base}/releases`;
   const scope = releaseViewScope(browserClient(), project, state);
   const releases = useReadOf(releasesQuery(scope, cursor));
-  const read = releases.data;
 
   return (
     <div className="mx-auto grid max-w-[1200px] gap-6">
@@ -38,11 +37,13 @@ export function ReleasesView() {
             <PeriodSelect path={path} state={state} query={(next) => releaseQuery(next, pair)} />
           </div>
         </ProjectHeading>
-        {read === undefined ? (
+        {releases.status === "loading" ? (
           <GhostSection kind="list" height={ghostSizes.releaseList} rows={6} />
-        ) : !read.ok ? (
-          <ReadNotice error={read.error} what="releases" />
-        ) : read.value.data.length === 0 && cursor === undefined ? (
+        ) : releases.status === "failed" ? (
+          <section className="panel-section">
+            <ReadFailure read={releases} what="releases" />
+          </section>
+        ) : releases.value.data.length === 0 && cursor === undefined ? (
           <section className="panel-section">
             <ReleasesEmpty />
           </section>
@@ -50,15 +51,15 @@ export function ReleasesView() {
           <>
             <section className="panel-section grid gap-4">
               <ReleaseTable
-                releases={read.value.data}
+                releases={releases.value.data}
                 base={base}
                 state={state}
                 current={pair.head}
               />
-              {read.value.nextCursor ? (
+              {releases.value.nextCursor ? (
                 <div className="flex justify-end">
                   <Link
-                    href={`${path}${releaseQuery(state, pair)}${releaseQuery(state, pair) ? "&" : "?"}cursor=${encodeURIComponent(read.value.nextCursor)}`}
+                    href={`${path}${releaseQuery(state, pair)}${releaseQuery(state, pair) ? "&" : "?"}cursor=${encodeURIComponent(releases.value.nextCursor)}`}
                     className="ghost-button"
                   >
                     Next page
@@ -71,7 +72,7 @@ export function ReleasesView() {
               state={state}
               base={base}
               pair={pair}
-              releases={read.value.data}
+              releases={releases.value.data}
             />
           </>
         )}

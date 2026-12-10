@@ -1,20 +1,26 @@
 "use client";
 
+import { SignInLink } from "@/modules/session/components/sign-in-link";
 import { SignOutButton } from "@/modules/session/components/sign-out-button";
 import { useSessionRead } from "@/modules/session/use-session";
 import { ThemeToggle } from "@/modules/shell/components/theme-toggle";
-import { Link } from "@/shared/ui/link";
+import { AlertIcon } from "@/shared/ui/icons";
 
 function Account() {
-  const { known, session } = useSessionRead();
+  const { known, session, failed } = useSessionRead();
   if (!known) return <div className="skeleton h-4 w-16" />;
-  if (!session.user) {
+  if (failed) {
     return (
-      <Link href="/sign-in" className="text-sm text-fg hover:underline">
-        Sign in
-      </Link>
+      <span
+        className="flex items-center gap-1.5 text-xs text-muted"
+        title={`${failed.code}: ${failed.message}`}
+      >
+        <AlertIcon className="size-3.5 text-err" />
+        Can't reach the API
+      </span>
     );
   }
+  if (!session.user) return <SignInLink className="text-sm text-fg hover:underline" />;
   return (
     <>
       <span className="text-xs text-muted">

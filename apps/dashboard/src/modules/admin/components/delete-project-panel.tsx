@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Tip } from "@/shared/ui/tip";
 import { removeProject } from "../actions";
+import { failureMessage } from "@/shared/api/failure";
 
 type Props = { project: string; name: string };
 
@@ -21,7 +22,7 @@ export function DeleteProjectPanel({ project, name }: Props) {
     setBusy(true);
     const result = await removeProject(project);
     setBusy(false);
-    if (!result.ok) notify.error(result.error.message);
+    if (!result.ok) notify.error(failureMessage(result.error, "delete the project"));
   }
 
   return (

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostList, GhostSection } from "@/modules/shell/components/ghost";
+import { ReadFailure } from "@/modules/session/components/read-failure";
 import { useReadOf } from "@/shared/query/read";
 import type { Prefetchable } from "@/shared/query/read";
 
@@ -79,17 +80,23 @@ export function CountrySection({ scope, view, state, path }: Props) {
   const router = useRouter();
   const countries = useTopList(scope, "country", view.count, mapRows);
   const href = hrefFor(path, state, "country");
-  if (countries.data === undefined) return <GhostSection kind="map" rows={8} />;
-  const read = countries.data;
+  if (countries.status === "loading") return <GhostSection kind="map" rows={8} />;
   return (
     <section className="panel-section grid gap-4">
       <h2 className="text-base font-semibold">
         {view.label} by {dimensionLabel("country").toLowerCase()}
       </h2>
-      {read.ok ? (
+      {countries.status === "failed" ? (
+        <ReadFailure
+          read={countries}
+          what="countries"
+          clear={`${path}${viewQuery({ ...state, filters: {} })}`}
+          className="min-h-80"
+        />
+      ) : (
         <div className="country-grid">
           <HeatMap
-            rows={read.value.data}
+            rows={countries.value.data}
             count={view.count}
             active={state.filters.country}
             onSelect={(code) =>
@@ -103,19 +110,17 @@ export function CountrySection({ scope, view, state, path }: Props) {
             <TopList
               title="Top countries"
               dimension="country"
-              rows={read.value.data.slice(0, countryRows)}
+              rows={countries.value.data.slice(0, countryRows)}
               count={view.count}
               hrefFor={href}
             />
-            {read.value.data.length > countryRows ? (
+            {countries.value.data.length > countryRows ? (
               <p className="text-xs text-muted">
-                Top {countryRows} of {read.value.data.length} countries
+                Top {countryRows} of {countries.value.data.length} countries
               </p>
             ) : null}
           </div>
         </div>
-      ) : (
-        <p className="text-sm text-err">Could not read countries: {read.error}</p>
       )}
     </section>
   );
@@ -125,20 +130,23 @@ type SourceProps = Props & { dimension: FilterDimension; title: string };
 
 function SourceCell({ scope, view, state, path, dimension, title }: SourceProps) {
   const list = useTopList(scope, dimension, view.count, state.items);
-  if (list.data === undefined) return <GhostList height={ghostSizes.sourceList} rows={5} />;
-  const read = list.data;
-  return read.ok ? (
+  if (list.status === "loading") return <GhostList height={ghostSizes.sourceList} rows={5} />;
+  if (list.status === "failed") {
+    return (
+      <div className="grid content-start gap-2">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        <ReadFailure read={list} what={title.toLowerCase()} layout="inline" />
+      </div>
+    );
+  }
+  return (
     <TopList
       title={title}
       dimension={dimension}
-      rows={read.value.data}
+      rows={list.value.data}
       count={view.count}
       hrefFor={hrefFor(path, state, dimension)}
     />
-  ) : (
-    <p className="text-sm text-err">
-      {title}: {read.error}
-    </p>
   );
 }
 

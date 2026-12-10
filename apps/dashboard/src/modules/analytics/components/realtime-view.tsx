@@ -20,6 +20,8 @@ export function RealtimeView() {
           <h1 className="font-serif text-3xl tracking-tight">Realtime for {found.project.name}</h1>
           <span className="font-mono text-xs text-muted">{found.project.domain}</span>
         </header>
+      ) : found.status === "failed" ? (
+        <h1 className="font-serif text-3xl tracking-tight">Realtime for {project}</h1>
       ) : (
         <div className="skeleton h-9 w-72 max-w-full" aria-hidden="true" />
       )}

@@ -1,16 +1,15 @@
 "use client";
 
-import type { ClientError } from "@spoar/client";
 import type { ActiveVisitor, LiveEvent, LiveEvents, LiveSession } from "@spoar/contract";
 import { ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import { focusManager, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@/shared/ui/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { RealtimeBodySkeleton } from "@/modules/shell/components/skeletons";
 import { browserClient } from "@/shared/api/browser-client";
-import { liveIntervalMs, livePolling, useRead } from "@/shared/query/read";
+import { ReadFailure, RefreshNote } from "@/modules/session/components/read-failure";
+import { liveIntervalMs, livePolling, readyValue, useRead } from "@/shared/query/read";
 import { ActivityIllustration, EmptyState, IconStack } from "@/shared/ui/empty-state";
 import { PulseIcon, UsersIcon } from "@/shared/ui/icons";
 
@@ -22,7 +21,7 @@ import {
   formatRelative,
   formatTime,
 } from "../format";
-import { feedKeep, feedLimit, mergeEvents, needsSignIn } from "../realtime";
+import { feedKeep, feedLimit, mergeEvents } from "../realtime";
 
 type Props = {
   project: string;
@@ -57,17 +56,6 @@ function Card({ label, value, hint }: CardProps) {
 function botTone(score: number) {
   if (score >= 50) return "rating rating-poor";
   return score >= 25 ? "rating rating-needs-improvement" : "rating rating-good";
-}
-
-function DetailNote({ what }: { what: string }) {
-  return (
-    <p className="py-6 text-center text-sm text-muted">
-      <Link href="/sign-in" className="text-link underline">
-        Sign in
-      </Link>{" "}
-      to see {what}.
-    </p>
-  );
 }
 
 type FeedProps = { events: LiveEvent[] };
@@ -251,8 +239,7 @@ export function RealtimePanel({ project, base, canFollow }: Props) {
     async () => {
       const read = await scope.realtimeEvents({ limit: feedLimit });
       if (!read.ok) return read;
-      const shown = queryClient.getQueryData<Result<LiveEvents, ClientError>>(eventsKey);
-      const previous = shown?.ok ? shown.value.data : [];
+      const previous = queryClient.getQueryData<LiveEvents>(eventsKey)?.data ?? [];
       return ok({ ...read.value, data: mergeEvents(previous, read.value.data, feedKeep) });
     },
     polling,
@@ -276,35 +263,25 @@ export function RealtimePanel({ project, base, canFollow }: Props) {
     return () => clearInterval(tick);
   }, [paused]);
 
+  const reads = [summaryRead, eventsRead, visitorsRead, sessionsRead];
   const updatedAt = Math.max(
-    summaryRead.dataUpdatedAt,
-    eventsRead.dataUpdatedAt,
-    visitorsRead.dataUpdatedAt,
-    sessionsRead.dataUpdatedAt,
+    ...reads.map((read) => (read.status === "ready" ? read.updatedAt : 0)),
   );
   const secondsLeft = Math.min(
     liveIntervalMs / 1000,
     Math.max(0, Math.ceil((updatedAt + liveIntervalMs - now) / 1000)),
   );
-  if (
-    summaryRead.data === undefined ||
-    eventsRead.data === undefined ||
-    visitorsRead.data === undefined ||
-    sessionsRead.data === undefined
-  ) {
-    return <RealtimeBodySkeleton />;
-  }
-  const snapshot = {
-    summary: summaryRead.data,
-    events: eventsRead.data,
-    visitors: visitorsRead.data,
-    sessions: sessionsRead.data,
-  };
-  const events = snapshot.events.ok ? snapshot.events.value.data : [];
+  if (reads.some((read) => read.status === "loading")) return <RealtimeBodySkeleton />;
 
-  const summary = snapshot.summary.ok ? snapshot.summary.value.data : null;
-  const visitors = snapshot.visitors.ok ? snapshot.visitors.value.data : null;
-  const sessions = snapshot.sessions.ok ? snapshot.sessions.value.data : null;
+  const summary = readyValue(summaryRead)?.data ?? null;
+  const visitors = readyValue(visitorsRead)?.data ?? null;
+  const sessions = readyValue(sessionsRead)?.data ?? null;
+  const sessionsHint =
+    sessions !== null
+      ? "Sessions with an event in the last five minutes"
+      : sessionsRead.status === "failed" && sessionsRead.error.code === "UNAUTHORIZED"
+        ? "Needs sign-in"
+        : "Couldn't load";
 
   return (
     <div className="mx-auto grid w-full max-w-[1200px] items-start gap-6 lg:grid-cols-[248px_minmax(0,1fr)]">
@@ -322,13 +299,18 @@ export function RealtimePanel({ project, base, canFollow }: Props) {
         <Card
           label="Active sessions"
           value={sessions ? formatMetric(sessions.length, "count") : "–"}
-          hint={sessions ? "Sessions with an event in the last five minutes" : "Needs sign-in"}
+          hint={sessionsHint}
         />
-        <p className="px-1 text-xs text-muted" aria-live="polite">
-          {paused
-            ? "Paused while the tab is hidden"
-            : `Updated ${formatRelative(new Date(updatedAt).toISOString())} · next in ${secondsLeft}s`}
-        </p>
+        <div className="grid gap-1 px-1">
+          <p className="text-xs text-muted" aria-live="polite">
+            {paused
+              ? "Paused while the tab is hidden"
+              : updatedAt === 0
+                ? `Next try in ${secondsLeft}s`
+                : `Updated ${formatRelative(new Date(updatedAt).toISOString())} · next in ${secondsLeft}s`}
+          </p>
+          <RefreshNote reads={reads} />
+        </div>
       </aside>
 
       <div className="panel">
@@ -339,21 +321,17 @@ export function RealtimePanel({ project, base, canFollow }: Props) {
               Every event as it arrives, newest first. The feed keeps the last {feedKeep}.
             </p>
           </header>
-          {!snapshot.events.ok ? (
-            <p className="text-sm text-err">
-              Could not read live events: {snapshot.events.error.message}
-            </p>
-          ) : (
-            <Feed events={events} />
-          )}
+          {eventsRead.status === "ready" ? (
+            <Feed events={eventsRead.value.data} />
+          ) : eventsRead.status === "failed" ? (
+            <ReadFailure read={eventsRead} what="live events" />
+          ) : null}
         </section>
 
         <section className="panel-section grid gap-4">
           <h2 className="text-base font-semibold">Right now</h2>
-          {!snapshot.summary.ok ? (
-            <p className="text-sm text-err">
-              Could not read the summary: {snapshot.summary.error.message}
-            </p>
+          {summaryRead.status === "failed" ? (
+            <ReadFailure read={summaryRead} what="who is on the site" />
           ) : (
             <div className="grid gap-6 md:grid-cols-2">
               <div className="grid content-start gap-2">
@@ -401,14 +379,9 @@ export function RealtimePanel({ project, base, canFollow }: Props) {
           </header>
           {visitors ? (
             <Visitors visitors={visitors} hrefFor={detailHref} canFollow={canFollow} />
-          ) : needsSignIn(snapshot.visitors) ? (
-            <DetailNote what="active visitors" />
-          ) : (
-            <p className="text-sm text-err">
-              Could not read visitors:{" "}
-              {!snapshot.visitors.ok ? snapshot.visitors.error.message : ""}
-            </p>
-          )}
+          ) : visitorsRead.status === "failed" ? (
+            <ReadFailure read={visitorsRead} what="active visitors" />
+          ) : null}
         </section>
 
         <section className="panel-section grid gap-4">
@@ -420,14 +393,9 @@ export function RealtimePanel({ project, base, canFollow }: Props) {
           </header>
           {sessions ? (
             <Sessions sessions={sessions} hrefFor={sessionHref} canFollow={canFollow} />
-          ) : needsSignIn(snapshot.sessions) ? (
-            <DetailNote what="active sessions" />
-          ) : (
-            <p className="text-sm text-err">
-              Could not read sessions:{" "}
-              {!snapshot.sessions.ok ? snapshot.sessions.error.message : ""}
-            </p>
-          )}
+          ) : sessionsRead.status === "failed" ? (
+            <ReadFailure read={sessionsRead} what="active sessions" />
+          ) : null}
         </section>
       </div>
     </div>
