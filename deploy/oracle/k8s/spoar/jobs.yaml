@@ -1,0 +1,107 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: spoar-alerts
+spec:
+  schedule: "7 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: run
+              image: curlimages/curl:8.17.0
+              env:
+                - name: JOBS
+                  value: "alerts"
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: spoar-env
+                      key: CRON_SECRET
+              command: ["sh", "-c"]
+              args:
+                - |
+                  for job in $JOBS; do
+                    code=$(curl -sS -o /tmp/response.json -w "%{http_code}" -X POST \
+                      -H "authorization: Bearer $CRON_SECRET" \
+                      "http://spoar-api:3100/v2/admin/jobs/$job")
+                    echo "$job answered $code: $(cat /tmp/response.json)"
+                    [ "$code" = "200" ] || exit 1
+                  done
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: spoar-nightly
+spec:
+  schedule: "17 2 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: run
+              image: curlimages/curl:8.17.0
+              env:
+                - name: JOBS
+                  value: "rollup cleanup"
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: spoar-env
+                      key: CRON_SECRET
+              command: ["sh", "-c"]
+              args:
+                - |
+                  for job in $JOBS; do
+                    code=$(curl -sS -o /tmp/response.json -w "%{http_code}" -X POST \
+                      -H "authorization: Bearer $CRON_SECRET" \
+                      "http://spoar-api:3100/v2/admin/jobs/$job")
+                    echo "$job answered $code: $(cat /tmp/response.json)"
+                    [ "$code" = "200" ] || exit 1
+                  done
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: spoar-crux
+spec:
+  schedule: "43 4 * * 1"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: run
+              image: curlimages/curl:8.17.0
+              env:
+                - name: JOBS
+                  value: "crux"
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: spoar-env
+                      key: CRON_SECRET
+              command: ["sh", "-c"]
+              args:
+                - |
+                  for job in $JOBS; do
+                    code=$(curl -sS -o /tmp/response.json -w "%{http_code}" -X POST \
+                      -H "authorization: Bearer $CRON_SECRET" \
+                      "http://spoar-api:3100/v2/admin/jobs/$job")
+                    echo "$job answered $code: $(cat /tmp/response.json)"
+                    [ "$code" = "200" ] || exit 1
+                  done

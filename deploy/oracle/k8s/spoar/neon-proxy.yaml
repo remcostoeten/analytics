@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: neon-proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: neon-proxy
+  template:
+    metadata:
+      labels:
+        app: neon-proxy
+    spec:
+      containers:
+        - name: neon-proxy
+          image: ghcr.io/timowilhelm/local-neon-http-proxy:main
+          ports:
+            - containerPort: 4444
+          env:
+            - name: PG_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef:
+                  name: spoar-db-app
+                  key: uri
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: neon-proxy
+spec:
+  selector:
+    app: neon-proxy
+  ports:
+    - port: 4444
+      targetPort: 4444

@@ -1,0 +1,14 @@
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/.wrangler
+**/.vercel
+**/.env*
+!**/.env.example
+.git
+apps/api/data/*.mmdb
+deploy
+output
+test-results
+playwright-report

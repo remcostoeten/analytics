@@ -1,0 +1,16 @@
+#cloud-config
+package_update: true
+packages:
+  - iptables-persistent
+
+runcmd:
+  # Oracle's Ubuntu images reject everything but SSH in the host firewall, on top of the security list
+  - iptables -I INPUT 1 -s ${vcn_cidr} -j ACCEPT
+  - iptables -I INPUT 1 -p tcp -m multiport --dports 80,443 -j ACCEPT
+  - netfilter-persistent save
+%{ if k3s_role == "server" ~}
+  - curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION='${k3s_version}' K3S_TOKEN='${k3s_token}' sh -s - server --node-ip ${server_ip} --write-kubeconfig-mode 600
+%{ else ~}
+  - until curl -sk https://${server_ip}:6443/ping; do sleep 5; done
+  - curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION='${k3s_version}' K3S_TOKEN='${k3s_token}' K3S_URL='https://${server_ip}:6443' sh -s - agent
+%{ endif ~}

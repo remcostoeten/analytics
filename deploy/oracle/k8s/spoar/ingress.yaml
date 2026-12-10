@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: spoar-api
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - lab.analytics.remcostoeten.nl
+      secretName: spoar-api-tls
+  rules:
+    - host: lab.analytics.remcostoeten.nl
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: spoar-api
+                port:
+                  number: 3100
