@@ -1,5 +1,25 @@
 # @spoar/client
 
+## 2.2.0
+
+### Minor Changes
+
+- f3ee679: Add `privacy()` to the project scope. It reads `GET /v2/projects/:project/privacy`, the public facts about how a project handles visitor data, and answers `NOT_FOUND` while the project's `privacyPage` switch is off. Project settings now include `privacyPage`.
+- 5527cd0: Add `eventCatalog` to the project scope for the new `GET /v2/projects/:project/events/catalog` route: every custom event of the period with its count, first and last seen, and the value types of its props. `builtin: true` adds the events the SDK sends on its own, and `read` or `admin` tokens also get up to five string samples per prop.
+- 780f9ab: Add `eventNames` and `propKeys` to the project scope for the new discovery routes, an `interval` option on `stickiness`, and `stickiness` on the admin client.
+- 8dbfaa1: Projects gain `retentionEnabled`, a boolean that is off by default. Automatic deletion runs only when it is on, past `retentionDays`. Sending `retentionDays` alone never turns deletion on, and its type and default of 90 are unchanged.
+- 019ae2a: Projects gain `replayEnabled` and `llmEnabled`, both off by default. They turn on session replay and LLM observability per project and are set with `PATCH /v2/projects/:project`.
+- 820ad3b: `releases.mark(project, { release, date, url, note })` calls the new deploy hook, which marks a release with an automatic annotation before its first event arrives. Annotations carry a read-only `source`, `manual` or `auto`.
+- e8c7962: Add `releases()` and `compareReleases({ base, head })` to the project scope for the new release list and compare routes.
+- ea57d14: Add the opt-in `release.regression` alert event. `alertRoute` and `verifyAlert` read it from webhook bodies, and alert targets can subscribe to it.
+- af6d87b: The speed reads take a `release` option that keeps the samples of one release.
+- 0a1a186: Adds `scope.anomalies({ status })`, which lists a project's traffic anomalies in the scope's range, newest day first, and `admin.anomalies.dismiss(project, id)` and `admin.anomalies.restore(project, id)`. `system.runJob` accepts the new `anomalies` job.
+- fb4746b: Add the opt-in `traffic.anomaly` alert event. `alertRoute` and `verifyAlert` read it from webhook bodies, and alert targets can subscribe to it.
+
+### Patch Changes
+
+- 1b9844f: In `@spoar/client` and `@spoar/sdk/admin`, an error answer without an error body now maps to the general code for its status: 403 reads as `FORBIDDEN` instead of `FORBIDDEN_ORIGIN`, and a 502 or 504 from a proxy in front of the API reads as `UNAVAILABLE` instead of `BAD_RESPONSE`.
+
 ## 2.1.0
 
 ### Minor Changes
