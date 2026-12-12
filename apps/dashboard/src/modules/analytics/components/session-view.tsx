@@ -15,7 +15,7 @@ import { collectTrail, trailMaxPages, trailPageSize } from "../trail";
 import { useProject } from "../use-projects";
 import { useProjectView } from "../use-view";
 import { viewQuery } from "../view-state";
-import { SessionTrail } from "./session-trail";
+import { SessionTrail, VisitStory } from "./session-trail";
 
 type Props = { session: SessionEvents["session"]; base: string; query: string };
 
@@ -97,7 +97,13 @@ export function SessionView() {
         {read.status === "loading" ? (
           <GhostSection kind="list" height={ghostSizes.sessionTrail} rows={7} />
         ) : read.status === "ready" ? (
-          <SessionTrail events={read.value} />
+          <>
+            <VisitStory
+              events={read.value}
+              domain={found.status === "ok" ? found.project.domain : null}
+            />
+            <SessionTrail events={read.value} />
+          </>
         ) : (
           <section className="panel-section">
             <ReadFailure read={read} what="this session" />
