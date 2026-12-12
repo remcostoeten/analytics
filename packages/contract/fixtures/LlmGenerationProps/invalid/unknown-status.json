@@ -1,0 +1,12 @@
+{
+  "expectedPath": "/status",
+  "value": {
+    "provider": "anthropic.messages",
+    "model": "claude-haiku-5-5",
+    "status": "done",
+    "feature": "summarize",
+    "inputTokens": 1200,
+    "outputTokens": 240,
+    "durationMs": 830
+  }
+}

@@ -1,0 +1,11 @@
+---
+title: AI costs per model and feature
+description: Record what the language model calls in your app cost, how long they take and how many fail.
+date: 2026-12-12
+label: feature
+docs: /docs/guides/ai-costs
+---
+
+`@spoar/sdk/llm` is a new entry with `observeLlm()`, middleware for the AI SDK. It records each call of a model as an event: the model, tokens, duration, time to the first token and whether it failed. The API adds the cost from the model's list price and stores it with the call.
+
+Projects with the **AI costs** switch on have an **AI costs** page in the dashboard, with the cost per day, per feature and per model. Prompts, answers and provider keys are never sent, and the costs are not public, also not on a public project.

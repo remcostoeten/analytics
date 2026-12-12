@@ -59,6 +59,7 @@
 		"db:down": "docker compose down",
 		"rescore": "bun scripts/rescore.ts",
 		"size": "bun scripts/size-check.ts",
+		"llm-prices": "bun scripts/llm-prices.ts",
 		"world-map": "bun run --cwd scripts world-map",
 		"release": "bun scripts/publish.ts",
 		"deploy": "bun scripts/deploy.ts",

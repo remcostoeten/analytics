@@ -29,6 +29,7 @@ export const ghostSizes = {
   issueList: 357,
   releaseList: 357,
   releaseCompare: 560,
+  llmUsage: 760,
   issueEvents: 320,
   seoSummary: 150,
   seoList: 420,

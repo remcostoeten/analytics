@@ -8,6 +8,7 @@ export type ProjectAccess = {
   id: ProjectID;
   allowedOrigins: string[];
   widgetReports: boolean;
+  llmEnabled: boolean;
 };
 
 type Find = (key: string) => Promise<Result<Nullable<ProjectAccess>, EngineError>>;

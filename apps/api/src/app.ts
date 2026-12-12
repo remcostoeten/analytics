@@ -37,6 +37,7 @@ import type { HistorySource } from "./modules/landing/service";
 import { tokensModule } from "./modules/tokens/route";
 import { liveModule } from "./modules/live/route";
 import type { LiveOptions } from "./modules/live/route";
+import { llmModule } from "./modules/llm/route";
 import { logsModule } from "./modules/logs/route";
 import { mcpModule } from "./modules/mcp/route";
 import type { GithubDirectory } from "./modules/members/github";
@@ -183,6 +184,11 @@ export function createApp(options: AppOptions) {
         options.clock,
         options.docsBase,
       ),
+    )
+    .use(
+      options.reads.llm
+        ? llmModule(options.access, options.reads, options.reads.llm, options.docsBase)
+        : new Elysia({ name: "llm-off" }),
     )
     .use(anomaliesModule(options.access, options.reads, anomalies, options.docsBase))
     .use(seoModule(options.access, options.reads, options.seo ?? null, options.docsBase))

@@ -176,6 +176,7 @@ export function buildApi(host: Host) {
       feed: stores.feed,
       speed: stores.speed,
       releases: stores.releases,
+      llm: stores.llm,
       issues: stores.issues,
       live: { waitMs: 25_000, streamMs: 55_000 },
       limiter: memoryLimiter(clock),
