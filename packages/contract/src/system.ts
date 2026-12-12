@@ -13,6 +13,9 @@ export const Health = Type.Object(
     ok: Type.Boolean({ description: "Always true when the API answers." }),
     version: Type.String({ minLength: 1, description: "The API version." }),
     time: Type.String({ format: "date-time", description: "The server's current time." }),
+    replay: Type.Optional(
+      Type.Boolean({ description: "Whether this install has a bucket for session replay." }),
+    ),
   },
   { examples: [health] },
 );

@@ -21,9 +21,9 @@ import { fieldErrors, isOrigin, originOf, visibilityChoices } from "../form";
 import type { FieldErrors } from "../form";
 import { failureMessage } from "@/shared/api/failure";
 
-type Props = { project: Project };
+type Props = { project: Project; canReplay: boolean };
 
-export function ProjectSettingsForm({ project }: Props) {
+export function ProjectSettingsForm({ project, canReplay }: Props) {
   const [draft, setDraft] = useState(() => draftOf(project));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
@@ -162,6 +162,16 @@ export function ProjectSettingsForm({ project }: Props) {
       <section className="grid gap-3">
         <h3 className="text-sm font-medium">Features</h3>
         <div className="settings-group">
+          {canReplay ? (
+            <SwitchRow
+              id="replayEnabled"
+              label="Session replay"
+              tip="Records visits so you can watch them next to their events. Needs the replay plugin from @spoar/sdk/replay on your site, and only records visitors who gave consent. Form values and page text are masked. Recordings are never public and stay until you delete them or turn on automatic deletion."
+              hint="Records what visitors see and do. Needs the replay plugin and the visitor's consent."
+              checked={draft.replayEnabled}
+              onChange={(replayEnabled) => setDraft({ ...draft, replayEnabled })}
+            />
+          ) : null}
           <SwitchRow
             id="llmEnabled"
             label="AI costs"

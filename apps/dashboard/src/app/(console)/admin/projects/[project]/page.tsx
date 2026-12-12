@@ -7,7 +7,7 @@ import { KeyCheck } from "@/modules/admin/components/key-check";
 import { DeleteProjectPanel } from "@/modules/admin/components/delete-project-panel";
 import { KeysPanel } from "@/modules/admin/components/keys-panel";
 import { ProjectSettingsForm } from "@/modules/admin/components/project-settings-form";
-import { readProject } from "@/modules/admin/reads";
+import { readProject, readReplaySupport } from "@/modules/admin/reads";
 import { AccessNotice } from "@/modules/session/components/access-notice";
 import { ServerReadFailure } from "@/modules/session/components/read-failure";
 import { readAccess } from "@/modules/session/session";
@@ -68,7 +68,7 @@ export default async function Page({ params }: Props) {
               is kept.
             </Tip>
           </h2>
-          <ProjectSettingsForm project={project} />
+          <ProjectSettingsForm project={project} canReplay={await readReplaySupport()} />
         </section>
         <section className="grid content-start gap-4">
           <h2 className="caps text-muted flex items-center gap-1.5">

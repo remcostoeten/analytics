@@ -17,6 +17,8 @@ import { llmReads } from "./llm";
 import type { LlmReads } from "./llm";
 import { releaseReads } from "./releases";
 import type { ReleaseReads } from "./releases";
+import { replayReads } from "./replays";
+import type { ReplayReads } from "./replays";
 import { speedReads } from "./speed";
 import type { SpeedReads } from "./speed";
 
@@ -27,6 +29,7 @@ export type ProjectReads = Shared &
   ProjectDetailReads &
   ProjectOnlyReads &
   LlmReads &
+  ReplayReads &
   ReleaseReads & { download: ProjectDownloadReads };
 
 export type AllReads = Shared &
@@ -62,6 +65,7 @@ export function projectScope(send: Send, project: string): ProjectScope {
     ...projectOnlyReads(send, state),
     ...releaseReads(send, state),
     ...llmReads(send, state),
+    ...replayReads(send, state),
     download: projectDownloadReads(send, state),
   }));
 }

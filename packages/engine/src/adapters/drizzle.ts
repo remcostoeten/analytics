@@ -538,6 +538,7 @@ export function drizzleProjects(db: Database): ProjectStore {
           allowedOrigins: projects.allowedOrigins,
           widgetReports: projects.widgetReports,
           llmEnabled: projects.llmEnabled,
+          replayEnabled: projects.replayEnabled,
         })
         .from(projects)
         .where(where)

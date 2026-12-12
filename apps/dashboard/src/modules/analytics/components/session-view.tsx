@@ -4,17 +4,25 @@ import type { SessionEvents } from "@spoar/contract";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostSection } from "@/modules/shell/components/ghost";
 import { Link } from "@/shared/ui/link";
+import { notify } from "@remcostoeten/notifier";
+import { useQueryClient } from "@tanstack/react-query";
 import { notFound } from "next/navigation";
+import { useRef } from "react";
 
 import { ReadFailure } from "@/modules/session/components/read-failure";
 import { FactsSkeleton } from "@/modules/shell/components/skeletons";
-import { useRead } from "@/shared/query/read";
+import { useSession } from "@/modules/session/use-session";
+import { failureMessage } from "@/shared/api/failure";
+import { invalidateRoute, readyValue, useRead, useReadOf } from "@/shared/query/read";
 
 import { formatDateTime, formatDuration } from "../format";
 import { collectTrail, trailMaxPages, trailPageSize } from "../trail";
 import { useProject } from "../use-projects";
 import { useProjectView } from "../use-view";
 import { viewQuery } from "../view-state";
+import { replayQuery } from "../replay";
+import { ReplayPlayer } from "./replay-player";
+import type { PlayerHandle } from "./replay-player";
 import { SessionTrail, VisitStory } from "./session-trail";
 
 type Props = { session: SessionEvents["session"]; base: string; query: string };
@@ -68,10 +76,24 @@ export function SessionView() {
         trailMaxPages,
       ),
   );
+  const player = useRef<PlayerHandle>(null);
+  const queryClient = useQueryClient();
+  const { isAdmin } = useSession();
+  const recording = readyValue(useReadOf(replayQuery(scope, session)));
   if (found.status === "missing") notFound();
   const read = trail;
   if (read.status === "failed" && read.error.code === "NOT_FOUND") notFound();
   const query = viewQuery(state);
+
+  async function removeRecording() {
+    const removed = await scope.deleteReplay(session);
+    if (!removed.ok) {
+      notify.error(failureMessage(removed.error, "delete the recording"));
+      return;
+    }
+    notify.success("Deleted the recording");
+    await invalidateRoute(queryClient, "replay");
+  }
 
   return (
     <div className="mx-auto grid max-w-[1200px] gap-6">
@@ -102,7 +124,20 @@ export function SessionView() {
               events={read.value}
               domain={found.status === "ok" ? found.project.domain : null}
             />
-            <SessionTrail events={read.value} />
+            {recording ? (
+              <ReplayPlayer
+                key={session}
+                ref={player}
+                scope={scope}
+                replay={recording}
+                canDelete={isAdmin}
+                onDelete={removeRecording}
+              />
+            ) : null}
+            <SessionTrail
+              events={read.value}
+              onSeek={recording ? (ts) => player.current?.seek(ts) : null}
+            />
           </>
         ) : (
           <section className="panel-section">

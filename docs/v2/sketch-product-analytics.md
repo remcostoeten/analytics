@@ -99,59 +99,7 @@ The query engine is already there. What is missing is a way to build a read in t
 
 ## Session replay
 
-The largest build: a new ingest path, object storage and a player.
-
-### Client
-
-`@spoar/sdk/replay` lazy-loads the rrweb recorder only when the package is installed, the project switch is on and consent allows it. Installing the package alone never records.
-
-```ts
-replay({
-  sampleRate: 1,
-  minDurationMs: 3000,
-  maskAllInputs: true,
-  maskAllText: true,
-  maskTextSelector: "[data-spoar-mask]",
-  blockSelector: "[data-spoar-block]",
-});
-```
-
-- Inputs and all page text are masked by default, so personal data rendered as text on the page is not recorded. This covers replay recordings only; what `autocapture()` stores is set by its own rules. `maskAllText: false` shows text, with `maskTextSelector` still masking marked elements. While `maskAllText` is on, `data-spoar-unmask` shows a marked subtree, such as navigation. rrweb 2.2 has no unmask selector, so the plugin passes `maskTextSelector: "*"` and a `maskTextFn` that returns the original text inside `[data-spoar-unmask]`. Canvas, video and cross-origin iframes are not recorded.
-- Attributes and URLs can carry personal data that text masking does not reach. Before a chunk is compressed, the plugin rewrites the recorded events: page URLs in meta events and every URL-valued attribute (`href`, `src`, `srcset`, `action`, `formaction`, `poster`, `cite`, `data`) lose their query and hash and have token-like path segments replaced, as `autocapture()` does for `href`. While `maskAllText` is on, `title`, `alt`, `placeholder` and `aria-label` values are masked like text, and `value` attributes are always dropped.
-- Recording starts after consent and stops on `optOut()`, `reset()` and consent being revoked. These checks run again after rrweb has loaded, so a revocation during the load cancels the start.
-- Do Not Track and Global Privacy Control turn recording off, as they do for events.
-- Sessions under `minDurationMs` are discarded client-side, which drops most bounces.
-- The `ignoreSelf` plugin also turns off recording, so your own visits are not stored.
-
-### Transport
-
-Replay data does not fit the event envelope: one session is tens to hundreds of KB, past the 60 KB beacon limit.
-
-- A separate route, `POST /v2/replay/:session/:seq`, takes gzip chunks compressed in the browser with `CompressionStream`.
-- A chunk is flushed every 10 seconds or at 56 KB compressed, whichever comes first, and on `pagehide` with `fetch` and `keepalive`. The size keeps every chunk inside the 64 KB keepalive limit.
-- The public key and allowed origins apply as for events, but `Origin` is a browser policy and not authentication, so the route also limits per IP and per session. Chunks for a project without replay on answer 403 so the client stops.
-- `seq` makes retries idempotent: the same key overwrites the same object, and the chunk row is an upsert on project, session and `seq`, so a retry never counts twice.
-
-### Storage
-
-Recordings do not go in Postgres. Neon storage would fill up and every replay read would pull large rows through the pool.
-
-- **Chunks** go to object storage at `replays/<project>/<session>/<seq>.json.gz`. The API reaches it through a `ReplayStore` port with two adapters: an R2 binding on the Cloudflare Worker, which needs no credentials, and an S3-compatible adapter for the Vercel build and self-hosting. The bucket must be private, with no public access and no custom public domain; only the API's binding or credentials read it.
-- **Metadata** goes in a `replay_sessions` table: project, session, visitor, start, duration, chunk count, bytes, page count, error count, rage click count, first path and device. Totals are derived from a `replay_chunks` row per chunk, and the nightly job reconciles objects that have no row after a failed write.
-- **Retention**: no default and no fixed limit. Recordings are deleted only past `retentionDays` on a project with `retentionEnabled` on (decision 46). The cleanup job deletes objects and rows per project, and the bucket has no R2 lifecycle rule. Deleting a project removes its replay objects and rows before its tombstone. The ingest route refuses chunks for a project that has a tombstone, and the nightly reconcile also deletes objects under a deleted project's prefix, so a chunk written during the deletion does not outlive it. The tombstone stays until a sweep that starts at least a day after the deletion finds the prefix empty, so a late write still meets a tombstone.
-- **Caps**: a per-project daily byte cap so one runaway page cannot fill the bucket. Past it the route answers 429 and the client stops for that session.
-- **Self-hosting**: replay stays off until a bucket is configured: the `REPLAY_BUCKET` binding on the Worker, or `REPLAY_BUCKET` with its S3 endpoint and credentials elsewhere. Without one the replay routes answer 503 and the dashboard hides replay.
-
-### Player
-
-- A replay page in the dashboard plays the chunks with the rrweb replayer. It fetches each chunk from `GET /v2/projects/:project/replays/:session/chunks/:seq`, which streams the object, so access checks stay in one place and no signed URL can leak. The route answers `application/gzip` with `private, no-store` and checks that the session belongs to the project in the path. The replayer is about 87 KB gzipped and loads only on that page.
-- The timeline below it shows the session's own events from `sessions/:session/events`: pageviews, autocapture clicks, rage clicks, errors and web vitals. Clicking one seeks to it.
-- Entry points: the visitor detail, the session trail, an issue ("3 replays contain this error") and the replay list filtered by `has_errors`, `has_rage_clicks`, page or device.
-- Replays are visitor-level data, and stricter than other detail reads: a member whose role may read the project's visitor-level data or a token with read access to the project, and never anonymous, even on a public project with `publicVisitorData` on. The replay routes use their own check instead of the visitor-data one, so `publicVisitorData` never opens them.
-
-### Privacy
-
-Replay is the one feature that weakens the "no cookies, no raw IPs" story, because it records what a visitor saw. The docs should say so plainly, and the privacy page should list what is masked by default. Recording only after consent is the default and cannot be turned off for EU visitors.
+Built as described in decision 45 and the [session replay guide](../../apps/docs/content/docs/guides/session-replay.mdx). Left out of the first version: an S3-compatible bucket adapter, filters on the replay list, counts of errors and rage clicks per recording, and links to a recording from an issue.
 
 ## LLM observability
 

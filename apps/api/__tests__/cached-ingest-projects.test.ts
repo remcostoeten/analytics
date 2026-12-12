@@ -11,6 +11,7 @@ const project: ProjectAccess = {
   allowedOrigins: [],
   widgetReports: false,
   llmEnabled: false,
+  replayEnabled: false,
 };
 
 function counted(state: { fail: boolean }) {

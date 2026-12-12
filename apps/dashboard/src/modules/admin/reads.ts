@@ -63,3 +63,20 @@ export async function readProject(
   else cacheLife("seconds");
   return found.ok ? ok(found.value.data) : err(found.error);
 }
+
+/**
+ * @name readReplaySupport
+ * @description Whether this install has a bucket for session replay, so the settings only offer a
+ * switch that works. False when the API cannot be read.
+ *
+ * @example
+ * const canReplay = await readReplaySupport();
+ */
+export async function readReplaySupport(): Promise<boolean> {
+  "use cache: private";
+  const api = await serverClient();
+  const health = await api.system.health();
+  if (health.ok) cacheLife("minutes");
+  else cacheLife("seconds");
+  return health.ok && health.value.replay === true;
+}

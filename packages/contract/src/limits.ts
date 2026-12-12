@@ -7,3 +7,5 @@ export const maxGroupId = 128;
 export const maxReleaseLength = 2048;
 // A group type: a lowercase letter, then up to 31 lowercase letters, digits or underscores.
 export const groupTypePattern = "^[a-z][a-z0-9_]{0,31}$";
+export const maxReplayChunkBytes = 1024 * 1024;
+export const maxReplaySeq = 999;

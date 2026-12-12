@@ -65,6 +65,22 @@ export function FolderIcon(props: Props) {
   );
 }
 
+export function PlayIcon(props: Props) {
+  return (
+    <Icon {...props}>
+      <path d="M5 3.2v9.6L12.5 8Z" />
+    </Icon>
+  );
+}
+
+export function PauseIcon(props: Props) {
+  return (
+    <Icon {...props}>
+      <path d="M5.5 3.5v9M10.5 3.5v9" />
+    </Icon>
+  );
+}
+
 export function CoinIcon(props: Props) {
   return (
     <Icon {...props}>

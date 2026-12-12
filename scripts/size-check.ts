@@ -27,6 +27,8 @@ export const entryBudgets: Budget[] = [
   { file: "solid.mjs", limitBytes: 0.75 * 1024 },
   { file: "solid-router.mjs", limitBytes: 0.75 * 1024 },
   { file: "effect.mjs", limitBytes: 0.75 * 1024 },
+  { file: "replay.mjs", limitBytes: 3 * 1024 },
+  { file: "llm.mjs", limitBytes: 1.25 * 1024 },
 ];
 
 export const debugtoolsBudgets: Budget[] = [

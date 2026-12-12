@@ -8,6 +8,7 @@ export type HealthOptions = {
   version: string;
   clock: () => Date;
   geo: { city: string | null; asn: string | null; loadMs: number };
+  replay: boolean;
 };
 
 const HealthDetails = Type.Composite([
@@ -65,6 +66,7 @@ export function healthModule(options: HealthOptions) {
         bootedAt,
         ipHeader: ipHeader(request.headers),
         geo: options.geo,
+        replay: options.replay,
       };
     },
     {

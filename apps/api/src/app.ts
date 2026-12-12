@@ -28,6 +28,8 @@ import { projectsModule } from "./modules/projects/route";
 import { queryModule } from "./modules/query/route";
 import type { QueryOptions } from "./modules/query/service";
 import { readsModule } from "./modules/reads/route";
+import { replayModule } from "./modules/replay/route";
+import type { ReplayDeps } from "./modules/replay/route";
 import { seoModule } from "./modules/seo/route";
 import type { SeoDeps } from "./modules/seo/service";
 import { setupModule } from "./modules/setup/route";
@@ -78,6 +80,7 @@ export type AppOptions = {
   widget?: Nullable<WidgetDeps>;
   privacy?: Nullable<PrivacyOptions>;
   seo?: Nullable<SeoDeps>;
+  replay?: Nullable<ReplayDeps>;
   live?: LiveOptions;
   adapter?: ElysiaAdapter;
   liveSocket?: boolean;
@@ -139,7 +142,14 @@ export function createApp(options: AppOptions) {
       }),
     )
     .use(docs(version))
-    .use(healthModule({ version, clock: options.clock, geo: options.geo }))
+    .use(
+      healthModule({
+        version,
+        clock: options.clock,
+        geo: options.geo,
+        replay: Boolean(options.replay),
+      }),
+    )
     .use(
       eventsModule({
         engine: options.engine,
@@ -190,6 +200,7 @@ export function createApp(options: AppOptions) {
         ? llmModule(options.access, options.reads, options.reads.llm, options.docsBase)
         : new Elysia({ name: "llm-off" }),
     )
+    .use(replayModule(options.access, options.reads, options.replay ?? null, options.docsBase))
     .use(anomaliesModule(options.access, options.reads, anomalies, options.docsBase))
     .use(seoModule(options.access, options.reads, options.seo ?? null, options.docsBase))
     .use(queryModule(options.access, options.query, options.docsBase))
@@ -207,6 +218,7 @@ export function createApp(options: AppOptions) {
           annotations: options.annotations,
           releases: options.reads.releases ?? null,
           anomalies,
+          replay: options.replay ?? null,
         },
         options.docsBase,
       ),

@@ -27,6 +27,7 @@ import type {
   SavedQueryStore,
   LlmStore,
   ReleaseStore,
+  ReplayIndex,
   SpeedStore,
   IssueStore,
   OpsStore,
@@ -57,6 +58,7 @@ import { drizzleOps } from "./drizzle-ops";
 import { drizzlePrivacy } from "./drizzle-privacy";
 import { drizzleLlm } from "./drizzle-llm";
 import { drizzleReleases } from "./drizzle-releases";
+import { drizzleReplays } from "./drizzle-replay";
 import { drizzleSpeed } from "./drizzle-speed";
 import { drizzleQueryLog, drizzleSavedQueries, readQuerySecret } from "./drizzle-queries";
 import { drizzleReads } from "./drizzle-reads";
@@ -489,6 +491,7 @@ export type Access = {
   speed: SpeedStore;
   releases: ReleaseStore;
   llm: LlmStore;
+  replays: ReplayIndex;
   issues: IssueStore;
   ops: OpsStore;
   alerts: AlertStore;
@@ -527,6 +530,7 @@ export function accessOn(db: Database, transact: Transact, now?: () => Date): Ac
     speed: drizzleSpeed(db),
     releases: drizzleReleases(db),
     llm: drizzleLlm(db),
+    replays: drizzleReplays(db),
     issues: drizzleIssues(db),
     ops: drizzleOps(db),
     alerts: drizzleAlerts(db),
