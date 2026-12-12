@@ -1,7 +1,7 @@
 "use client";
 
 import { notify } from "@remcostoeten/notifier";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/shared/ui/button";
 import { Tip } from "@/shared/ui/tip";
@@ -11,14 +11,19 @@ import { failureMessage } from "@/shared/api/failure";
 type Props = { project: string; name: string };
 
 export function DeleteProjectPanel({ project, name }: Props) {
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    if (!asking || busy) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setAsking(false);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [asking, busy]);
+
   async function remove() {
-    const confirmed = await notify.confirm(
-      `Delete ${name}? Its keys stop at once and every event, session and visitor is purged.`,
-      { confirmLabel: "Delete", cancelLabel: "Keep" },
-    );
-    if (!confirmed) return;
     setBusy(true);
     const result = await removeProject(project);
     setBusy(false);
@@ -35,13 +40,31 @@ export function DeleteProjectPanel({ project, name }: Props) {
             your site stops being tracked.
           </Tip>
         </h2>
-        <Button variant="danger" disabled={busy} onClick={remove}>
-          {busy ? "Deleting" : "Delete"}
+        <Button
+          variant={asking ? "ghost" : "danger"}
+          disabled={busy}
+          aria-expanded={asking}
+          onClick={() => setAsking(!asking)}
+        >
+          {asking ? "Keep" : "Delete"}
         </Button>
       </div>
       <p className="text-muted text-xs">
         Owner only. The id stays reserved until the cleanup job has purged the project's rows.
       </p>
+      {asking ? (
+        <div className="grid gap-3 border-line border-t pt-3">
+          <p role="alert" className="text-sm">
+            Delete {name}? Its keys stop working at once, and all its events, sessions and visitors
+            are deleted for good.
+          </p>
+          <div>
+            <Button variant="danger" disabled={busy} onClick={remove}>
+              {busy ? "Deleting" : "Delete project"}
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

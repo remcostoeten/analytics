@@ -19,6 +19,7 @@ import {
   formatMetric,
   formatRelative,
 } from "../format";
+import { describeEvent } from "../story";
 import { formatProps } from "../trail";
 
 type Props = { scope: ProjectScope; visitor: VisitorID; sessionHref: (session: string) => string };
@@ -265,14 +266,18 @@ export function VisitList({ scope, visitor, sessionHref }: Props) {
               </ol>
               {visit.actions.length > 0 ? (
                 <ul className="flex flex-wrap gap-2 text-xs">
-                  {visit.actions.map((action, index) => (
-                    <li key={`${index} ${action.at}`} className="chip">
-                      <span className="font-medium">{action.name}</span>
-                      {formatProps(action.props).length > 0 ? (
-                        <span className="text-muted">{formatProps(action.props).join(", ")}</span>
-                      ) : null}
-                    </li>
-                  ))}
+                  {visit.actions.map((action, index) => {
+                    const { title, detail } = describeEvent(action.name, action.props);
+                    return (
+                      <li
+                        key={`${index} ${action.at}`}
+                        className="chip"
+                        title={detail ?? undefined}
+                      >
+                        {title}
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : null}
             </li>

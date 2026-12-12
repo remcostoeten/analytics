@@ -136,8 +136,8 @@ export function ProjectSettingsForm({ project }: Props) {
           <SwitchRow
             id="publicVisitorData"
             label="Public visitor data"
-            tip="Only matters when the project is public. Off: the public sees totals only. On: anyone can also browse individual visits, visitors and sessions. Team members with detail access see them either way."
-            hint="On a public project, anyone may also read events, visitors and sessions."
+            tip="Only works when Visibility is set to public. Off: people who are not signed in see totals only, like page views. On: anyone can open the visitor list, see what each visitor did, who is online now, and the errors they ran into. Owners, admins and analysts on this project always see this. To share it with a few people, leave this off and add them as analysts under Members."
+            hint="Lets anyone, even signed out, see individual visitors on a public project. Off shows them totals only."
             checked={draft.publicVisitorData}
             onChange={(publicVisitorData) => setDraft({ ...draft, publicVisitorData })}
           />
