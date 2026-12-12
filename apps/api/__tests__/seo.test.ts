@@ -248,6 +248,23 @@ beforeEach(() => {
   handler = shop;
 });
 
+async function tool(name: string, args = {}, api = bare) {
+  const response = await api.handle(
+    new Request("http://localhost/v2/mcp", {
+      method: "POST",
+      headers: { ...admin, "content-type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name, arguments: { project: "shop", ...args } },
+      }),
+    }),
+  );
+  const { result } = await response.json();
+  return result;
+}
+
 describe("access", () => {
   test("needs a project admin, also on a public project", async () => {
     for (const path of ["seo", "search-console", "search-console/index"]) {
@@ -315,6 +332,30 @@ describe("the site check", () => {
     const moved = await read(SeoAudit, "shop/seo");
     expect(moved.data.site[0]?.found).toBe("Redirects to https://elsewhere.test/");
     expect(calls.some((url) => url.includes("elsewhere"))).toBe(false);
+  });
+});
+
+describe("the seo_check tool", () => {
+  test("groups what did not pass, failures first, and leaves the passed checks out", async () => {
+    const { data } = await read(SeoAudit, "shop/seo");
+    const { structuredContent: report } = await tool("seo_check");
+    expect(report.summary).toEqual(data.summary);
+    const statuses = report.problems.map((problem: SeoCheck) => problem.status);
+    expect(statuses).toEqual(statuses.toSorted());
+    expect(new Set(statuses)).toEqual(new Set(["fail", "warn"]));
+    const places = report.problems.flatMap((problem: { places: object[] }) => problem.places);
+    expect(places).toHaveLength(data.summary.warn + data.summary.fail);
+    const viewport = report.problems.find((problem: SeoCheck) => problem.id === "viewport");
+    expect(viewport).toMatchObject({ status: "fail", places: [{ path: "/hidden" }] });
+    const nosniff = report.problems.find((problem: SeoCheck) => problem.id === "nosniff");
+    expect(nosniff.places[0].path).toBeNull();
+    expect(report.pages).toHaveLength(data.pages.length);
+    expect(report.pages[0]).not.toHaveProperty("checks");
+  });
+
+  test("passes the route's error on", async () => {
+    const result = await tool("seo_check", { project: "local" });
+    expect(result.isError).toBe(true);
   });
 });
 
@@ -430,6 +471,27 @@ describe("Search Console", () => {
       ["/private/a", "not-indexed"],
     ]);
     expect(data.pages[2]?.error).toContain("Quota exceeded");
+  });
+
+  test("reads the numbers and the index status over MCP", async () => {
+    handler = google;
+    const numbers = await tool("search_console", { period: "7d" }, connected);
+    expect(numbers.structuredContent).toMatchObject({
+      state: "connected",
+      range: { from: "2026-12-03", to: "2026-12-09" },
+      totals: { clicks: 4 },
+    });
+    expect(numbers.structuredContent).not.toHaveProperty("note");
+    const index = await tool("search_index", {}, connected);
+    expect(index.structuredContent.pages[0]).toMatchObject({ path: "/", verdict: "indexed" });
+  });
+
+  test("tells an MCP client how to get Search Console connected", async () => {
+    for (const name of ["search_console", "search_index"]) {
+      const { structuredContent } = await tool(name);
+      expect(structuredContent.state).toBe("not-configured");
+      expect(structuredContent.note).toContain("owner connects a Google account");
+    }
   });
 
   test("passes Google's own message on when a call fails", async () => {

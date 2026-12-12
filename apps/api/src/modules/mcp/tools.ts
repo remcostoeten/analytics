@@ -1,5 +1,6 @@
 import { Type } from "@sinclair/typebox";
 import type { TObject } from "@sinclair/typebox";
+import { Value } from "@sinclair/typebox/value";
 import {
   AnomaliesQuery,
   CheckKeys,
@@ -15,6 +16,7 @@ import {
   RangeQuery,
   ReleaseCompareQuery,
   RotateKey,
+  SeoAudit,
   SpeedQuery,
   TimeseriesQuery,
   TrafficFilter,
@@ -25,6 +27,7 @@ import type { Json } from "@spoar/shared/http";
 
 import type { Caller } from "../../access/types";
 import type { JsonObject } from "./protocol";
+import { seoReport } from "./seo-report";
 
 export type ToolResult = { text: string; structured?: JsonObject; isError?: boolean };
 
@@ -472,6 +475,73 @@ const addOrigins: Tool = {
   },
 };
 
+const seoCheck: Tool = {
+  name: "seo_check",
+  title: "SEO site check",
+  description:
+    "Requests the project's live site and up to 20 pages and checks them against search and web best practices. `summary` counts the checks by status. `problems` holds each check that did not pass, failures first, with `fix` and every page in `places` (a null `path` is the whole site). `pages` has visitors of the last 30 days, title, canonical and whether a search engine may index it. Takes a few seconds and stores nothing; run it again after a fix is deployed to see the counts change.",
+  level: "admin",
+  readOnly: true,
+  inputSchema: Type.Object({ project: Project }),
+  call: async (input, context) => {
+    const response = await context.forward({ method: "GET", path: `${projectPath(input)}/seo` });
+    if (!response.ok) return fromResponse(response);
+    const { data } = Value.Parse(SeoAudit, await response.json());
+    return fromResponse(Response.json({ data: seoReport(data) }));
+  },
+};
+
+const searchNotes: { [state: string]: string } = {
+  "not-configured":
+    "Search Console is not connected, so there are no numbers. The owner connects a Google account in the dashboard under SEO, Search Console.",
+  "no-property":
+    "The connected Google account cannot read a Search Console property for this domain. Add the site in Search Console, or give `account` access to its property when it is set.",
+};
+
+function searchTool(
+  name: string,
+  title: string,
+  description: string,
+  inputSchema: TObject,
+  route: string,
+): Tool {
+  return {
+    name,
+    title,
+    description,
+    level: "admin",
+    readOnly: true,
+    inputSchema,
+    call: async (input, context) => {
+      const { picked, rest } = split(input, ["project"]);
+      const response = await context.forward({
+        method: "GET",
+        path: `${projectPath(picked)}/${route}`,
+        query: rest,
+      });
+      const payload: Json = response.ok ? await response.clone().json() : null;
+      const state = isObject(payload) && isObject(payload.data) ? text(payload.data.state) : "";
+      return fromResponse(response, searchNotes[state]);
+    },
+  };
+}
+
+const searchConsole = searchTool(
+  "search_console",
+  "Search Console numbers",
+  "Clicks, impressions, `ctr` (`0.08` is 8%) and average position from Google: in total next to the period before, per day, and for the top 50 queries, pages and countries, the devices and the submitted sitemaps with their errors. The period ends three days ago because Google publishes late. Google leaves out rare queries, so the queries add up to less than the total.",
+  Type.Object({ project: Project, ...RangeQuery.properties }),
+  "search-console",
+);
+
+const searchIndex = searchTool(
+  "search_index",
+  "Index status per page",
+  "Google's URL inspection of the home page and the most visited pages, up to 10: `verdict`, Google's own `coverage` text, the last crawl, the robots and indexing state, and the canonical Google chose next to the page's own. Every page counts towards Google's limit of 2,000 inspections per property per day, so do not repeat it without a reason.",
+  Type.Object({ project: Project }),
+  "search-console/index",
+);
+
 const listTokens: Tool = {
   name: "list_tokens",
   title: "List API tokens",
@@ -520,7 +590,7 @@ const createToken: Tool = {
  * @name tools
  * @description The MCP tools, each a call to one existing route with the caller's own token:
  * the reads any token may make, `sql` for the `sql` scope, and for the `admin` scope the
- * project, origin, key and token writes plus key usage. There is no project deletion; that
+ * project, origin, key and token writes plus key usage and the SEO reads. There is no project deletion; that
  * stays with the owner in the dashboard.
  *
  * @example
@@ -547,6 +617,9 @@ export const tools: Tool[] = [
   rotateKey,
   checkKeys,
   keyUsage,
+  seoCheck,
+  searchConsole,
+  searchIndex,
   listTokens,
   revokeToken,
   createToken,
