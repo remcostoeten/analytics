@@ -23,6 +23,8 @@ export default defineConfig({
       DATABASE_URL: bindings.secret(),
       GITHUB_CLIENT_ID: bindings.secret(),
       GITHUB_CLIENT_SECRET: bindings.secret(),
+      GOOGLE_CLIENT_ID: bindings.secret(),
+      GOOGLE_CLIENT_SECRET: bindings.secret(),
       IP_HASH_SECRET: bindings.secret(),
       SPOAR_PRIVACY_HOSTING: bindings.text("Cloudflare Workers"),
       SPOAR_PRIVACY_DATABASE: bindings.text("Neon Postgres"),
