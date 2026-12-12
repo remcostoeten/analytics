@@ -49,9 +49,6 @@
     --json-string: #1a7f5a;
     --json-number: #b8410a;
     --json-literal: #1f94bd;
-    --sparkle-peach: color-mix(in oklab, var(--series-1) 40%, var(--peach));
-    --sparkle-lilac: color-mix(in oklab, var(--link) 40%, var(--lilac));
-    --sparkle-haze: 0.5;
     --sans: var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
     --mono: var(--font-geist-mono), "Geist Mono", ui-monospace, "SFMono-Regular", monospace;
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -83,9 +80,6 @@
     --json-string: #7fd6a9;
     --json-number: #ff9a66;
     --json-literal: #6cc3e6;
-    --sparkle-peach: color-mix(in oklab, var(--peach) 72%, var(--fg));
-    --sparkle-lilac: color-mix(in oklab, var(--lilac) 70%, var(--fg));
-    --sparkle-haze: 0.82;
     color-scheme: dark;
   }
 
@@ -1412,7 +1406,6 @@
 
 .metric-card {
   display: grid;
-  overflow: hidden;
   gap: 0.375rem;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -1519,123 +1512,76 @@
 }
 
 .dot-spark {
-  position: relative;
-  z-index: 0;
-  display: block;
+  --dot-0: color-mix(in oklab, var(--map-land) 85%, var(--surface));
+  --dot-1: color-mix(in oklab, var(--series-1) 28%, var(--map-land));
+  --dot-2: color-mix(in oklab, var(--series-1) 46%, var(--map-land));
+  --dot-3: color-mix(in oklab, var(--series-1) 64%, var(--map-land));
+  --dot-4: color-mix(in oklab, var(--series-1) 82%, var(--map-land));
+  --dot-5: var(--series-1);
+  container-type: inline-size;
   height: 2rem;
-  pointer-events: none;
-}
 
-.sparkle-dots {
-  position: absolute;
-  top: -12px;
-  left: -12px;
-  display: block;
-  width: calc(100% + 24px);
-  height: 56px;
+  & svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  & path {
+    fill: none;
+    stroke-width: 3px;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  & svg[data-columns="52"] {
+    display: none;
+  }
+
+  @container (min-width: 300px) {
+    & svg[data-columns="32"] {
+      display: none;
+    }
+    & svg[data-columns="52"] {
+      display: block;
+    }
+  }
 
   @media (prefers-reduced-motion: no-preference) {
-    animation: dot-spark-reveal 420ms steps(8, end) both;
-  }
-}
-
-.sparkle-haze {
-  position: absolute;
-  inset: -20px -14px -13px;
-  opacity: var(--sparkle-haze, 0.82);
-  filter: blur(9px);
-  pointer-events: none;
-
-  @media (prefers-reduced-motion: no-preference) {
-    animation: sparkle-haze-in 700ms var(--ease-out) 420ms both;
-  }
-
-  :is(a, button):hover > .dot-spark & * {
-    animation-play-state: paused;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    & * {
-      animation: none;
+    & svg {
+      animation: dot-spark-reveal 420ms steps(8, end) both;
+    }
+    & .dot-step-0 {
+      transition: stroke 160ms var(--ease-out);
     }
   }
 }
 
-.sparkle-sky {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  animation: sparkle-breathe var(--breath, 8s) ease-in-out infinite alternate;
+.metric-card:hover .dot-step-0,
+.kpi-tile:hover .dot-step-0 {
+  stroke: color-mix(in oklab, var(--series-1) 12%, var(--dot-0));
 }
 
-.sparkle-blob {
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--c) 62%, transparent),
-    transparent
-  );
-  opacity: var(--o);
-  animation: sparkle-drift var(--dur) ease-in-out var(--delay) infinite alternate;
+.dot-step-0 {
+  stroke: var(--dot-0);
 }
-
-.sparkle-bokeh {
-  position: absolute;
-  border-radius: 50%;
-  background: var(--c);
-  opacity: 0;
-  animation: sparkle-bokeh var(--dur) ease-in-out var(--delay) infinite;
+.dot-step-1 {
+  stroke: var(--dot-1);
 }
-
-.metric-card > :not(.dot-spark),
-.kpi-tile > :not(.dot-spark) {
-  position: relative;
-  z-index: 1;
+.dot-step-2 {
+  stroke: var(--dot-2);
 }
-
-@keyframes sparkle-haze-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: var(--sparkle-haze, 0.82);
-  }
+.dot-step-3 {
+  stroke: var(--dot-3);
 }
-
-@keyframes sparkle-breathe {
-  from {
-    opacity: 0.5;
-  }
-  to {
-    opacity: 1;
-  }
+.dot-step-4 {
+  stroke: var(--dot-4);
 }
-
-@keyframes sparkle-drift {
-  0% {
-    transform: translate3d(calc(var(--dx) * -1), calc(var(--dy) * -1), 0);
-    opacity: calc(var(--o) * 0.4);
-  }
-  55% {
-    opacity: var(--o);
-  }
-  100% {
-    transform: translate3d(var(--dx), var(--dy), 0);
-    opacity: calc(var(--o) * 0.62);
-  }
+.dot-step-5 {
+  stroke: var(--dot-5);
 }
-
-@keyframes sparkle-bokeh {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  42%,
-  58% {
-    opacity: var(--o);
-  }
+.dot-spark .dot-latest {
+  stroke: var(--dot-5);
+  stroke-width: 5px;
 }
 
 @keyframes dot-spark-reveal {
@@ -1999,50 +1945,93 @@
 }
 
 .heat-level-1 {
-  --heat-dot: color-mix(in oklab, var(--series-1) 28%, var(--map-land));
+  --heat-fill: color-mix(in oklab, var(--series-1) 28%, var(--map-land));
 }
 
 .heat-level-2 {
-  --heat-dot: color-mix(in oklab, var(--series-1) 46%, var(--map-land));
+  --heat-fill: color-mix(in oklab, var(--series-1) 46%, var(--map-land));
 }
 
 .heat-level-3 {
-  --heat-dot: color-mix(in oklab, var(--series-1) 64%, var(--map-land));
+  --heat-fill: color-mix(in oklab, var(--series-1) 64%, var(--map-land));
 }
 
 .heat-level-4 {
-  --heat-dot: color-mix(in oklab, var(--series-1) 82%, var(--map-land));
+  --heat-fill: color-mix(in oklab, var(--series-1) 82%, var(--map-land));
 }
 
 .heat-level-5 {
-  --heat-dot: color-mix(in oklab, var(--series-1), var(--accent-ink) 30%);
+  --heat-fill: color-mix(in oklab, var(--series-1), var(--accent-ink) 30%);
 }
 
 .heat-land,
-.heat-dots,
-.heat-hit {
-  fill: none;
-  stroke-linecap: round;
+.heat-shape,
+.heat-empty {
+  stroke: var(--raised);
+  stroke-width: 0.5;
 }
 
 .heat-land {
-  stroke: color-mix(in oklab, var(--muted) 18%, var(--map-land));
-  stroke-width: 3.6;
+  fill: var(--map-land);
 }
 
-.heat-dots {
-  stroke: var(--heat-dot);
-  stroke-width: 4.6;
-  transition: stroke-width 200ms var(--ease-out);
+.heat-shape {
+  fill: var(--heat-fill);
+
+  &[data-hovered="true"],
+  &[data-selected="true"] {
+    fill: color-mix(in oklab, var(--heat-fill) 78%, var(--fg));
+  }
+}
+
+.heat-empty {
+  fill: color-mix(in oklab, var(--muted) 40%, var(--map-land));
+
+  &[data-hovered="true"] {
+    fill: color-mix(in oklab, var(--muted) 60%, var(--map-land));
+  }
 }
 
 .heat-hit {
-  stroke: transparent;
-  pointer-events: stroke;
+  fill: transparent;
+}
+
+.heat-pin {
+  fill: var(--fg);
+  stroke: var(--bg);
+  stroke-width: 0.75;
+}
+
+.heat-ripple {
+  pointer-events: none;
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: heat-ripple 2.6s var(--ease-out) infinite;
+  }
+}
+
+@keyframes heat-ripple {
+  from {
+    transform: scale(0.5);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(3);
+    opacity: 0;
+  }
 }
 
 .heat-country {
-  transition: opacity 200ms var(--ease-out);
+  transition:
+    opacity 200ms var(--ease-out),
+    fill 200ms var(--ease-out);
 }
 
 .heat-map[data-active="true"] .heat-country:not([data-hovered="true"]):not([data-selected="true"]) {
@@ -2051,19 +2040,6 @@
 
 .heat-map[data-selectable="true"] .heat-country {
   cursor: pointer;
-}
-
-.heat-country[data-hovered="true"] .heat-dots,
-.heat-country[data-selected="true"] .heat-dots {
-  stroke-width: 5.8;
-}
-
-.heat-country[data-hovered="true"] .heat-dots {
-  filter: drop-shadow(0 0 3px color-mix(in oklab, var(--heat-dot) 70%, transparent));
-}
-
-.heat-empty .heat-dots {
-  stroke: color-mix(in oklab, var(--series-1) 40%, var(--map-land));
 }
 
 .heat-stage {
@@ -2234,7 +2210,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .heat-dots,
+  .heat-country,
   .heat-tooltip,
   .country-card {
     transition: none;
@@ -2252,13 +2228,13 @@
 
 .heat-scale-steps {
   display: flex;
-  gap: 3px;
+  gap: 2px;
 
   & span {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 999px;
-    background: var(--heat-dot);
+    width: 1.25rem;
+    height: 0.375rem;
+    border-radius: 2px;
+    background: var(--heat-fill);
   }
 }
 
