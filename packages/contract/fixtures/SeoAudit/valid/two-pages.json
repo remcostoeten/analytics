@@ -1,0 +1,106 @@
+{
+  "data": {
+    "origin": "https://skriuw.com",
+    "checkedAt": "2026-12-12T09:00:00.000Z",
+    "summary": {
+      "pass": 3,
+      "warn": 1,
+      "fail": 0
+    },
+    "verification": [
+      {
+        "engine": "google",
+        "found": [
+          "dns"
+        ]
+      },
+      {
+        "engine": "bing",
+        "found": []
+      },
+      {
+        "engine": "yandex",
+        "found": []
+      }
+    ],
+    "sitemap": {
+      "url": "https://skriuw.com/sitemap.xml",
+      "urls": {
+        "count": 12,
+        "complete": true
+      }
+    },
+    "site": [
+      {
+        "id": "robots-txt",
+        "category": "indexing",
+        "status": "pass",
+        "label": "robots.txt",
+        "found": "Present, and the home page may be crawled",
+        "fix": null
+      }
+    ],
+    "pages": [
+      {
+        "path": "/",
+        "url": "https://skriuw.com/",
+        "status": 200,
+        "visitors": 412,
+        "inSitemap": true,
+        "indexable": true,
+        "title": "Skriuw, a local-first notes app",
+        "description": "Write notes that stay on your own device and sync when you want them to.",
+        "canonical": "https://skriuw.com/",
+        "structuredData": [
+          "WebSite"
+        ],
+        "words": 320,
+        "responseMs": 84,
+        "bytes": 41230,
+        "checks": [
+          {
+            "id": "title",
+            "category": "content",
+            "status": "pass",
+            "label": "Title",
+            "found": "31 characters",
+            "fix": null
+          }
+        ]
+      },
+      {
+        "path": "/changelog",
+        "url": "https://skriuw.com/changelog",
+        "status": 200,
+        "visitors": null,
+        "inSitemap": true,
+        "indexable": true,
+        "title": "Changelog",
+        "description": null,
+        "canonical": null,
+        "structuredData": [],
+        "words": 940,
+        "responseMs": 120,
+        "bytes": 60211,
+        "checks": [
+          {
+            "id": "status",
+            "category": "indexing",
+            "status": "pass",
+            "label": "Page answers",
+            "found": "Answers 200",
+            "fix": null
+          },
+          {
+            "id": "description",
+            "category": "content",
+            "status": "warn",
+            "label": "Meta description",
+            "found": "No meta description",
+            "fix": "Write a meta description of 50 to 160 characters that is specific to this page."
+          }
+        ]
+      }
+    ]
+  }
+}

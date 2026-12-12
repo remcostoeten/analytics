@@ -1,0 +1,19 @@
+{
+  "data": {
+    "state": "not-configured",
+    "account": null,
+    "property": null,
+    "range": {
+      "from": "2026-12-08",
+      "to": "2026-12-09"
+    },
+    "totals": null,
+    "previous": null,
+    "days": [],
+    "queries": [],
+    "pages": [],
+    "countries": [],
+    "devices": [],
+    "sitemaps": []
+  }
+}

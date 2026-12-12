@@ -57,6 +57,9 @@ A private project answers 404, not 403, to callers without access, so its name d
 | POST | `/v2/projects/:project/releases` | admin or project secret key | Deploy hook that marks a release before its first event (decision 48) |
 | GET | `/v2/projects/:project/events/catalog` | project | Custom event names, counts and prop types; sample values only with a `read` or `admin` token. |
 | GET | `/v2/projects/:project/privacy` | public while `privacyPage` is on | Facts about the project's data handling as JSON, or Markdown with `format=md`; 404 while `privacyPage` is off (decision 50) |
+| GET | `/v2/projects/:project/seo` | admin | Live site check of the project's domain and up to 20 pages; takes a few seconds and stores nothing (decision 52) |
+| GET | `/v2/projects/:project/search-console` | admin | Google Search Console totals, days, queries, pages, countries, devices and sitemaps; `period` or `from` and `to`, ending three days ago (decision 52) |
+| GET | `/v2/projects/:project/search-console/index` | admin | Google's index status of the home page and the most visited pages, up to 10 (decision 52) |
 | GET, POST | `/v2/tokens` | admin | List and create API tokens; widget tokens are never listed |
 | DELETE | `/v2/tokens/:token` | admin | Revoke a token |
 | GET, POST | `/v2/members` | owner | List the GitHub logins that may sign in; allow one after GitHub confirms it exists |

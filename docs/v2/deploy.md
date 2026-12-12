@@ -76,6 +76,7 @@ Variables:
 | `MAIL_FROM` | Optional: the sender of alert mail, such as `Analytics <you@gmail.com>`; with Gmail it must be the account's own address |
 | `INTERNAL_PROJECT_SECRET` | Optional: the secret key of a project that should collect the API's own errors |
 | `CRUX_API_KEY` | Optional: a Google Cloud API key with the Chrome UX Report API enabled |
+| `GOOGLE_SEARCH_CREDENTIALS` | Optional: the JSON key of a Google service account that is a user of the Search Console properties, or an `authorized_user` JSON with a refresh token. Add it to `env` in `apps/api/cloudflare.config.ts` as a secret when you set it |
 | `SPOAR_PRIVACY_HOSTING` | Optional: where the API runs, shown on each public privacy page as `Hosting: <value>`, such as `Cloudflare Workers, worldwide`. Unset leaves the fact out |
 | `SPOAR_PRIVACY_DATABASE` | Optional: the database and its region, shown as `Database: <value>`, such as `Neon Postgres, AWS eu-central-1 (Frankfurt)`. Unset leaves the fact out |
 | `SPOAR_PRIVACY_CONTACT` | Optional: an address for questions about visitor data, shown as `Questions about this data: <value>`. Unset leaves the fact out |

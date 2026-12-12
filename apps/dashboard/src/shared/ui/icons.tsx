@@ -314,3 +314,12 @@ export function GlobeIcon(props: Props) {
     </Icon>
   );
 }
+
+export function SearchIcon(props: Props) {
+  return (
+    <Icon {...props}>
+      <circle cx="7" cy="7" r="4.5" />
+      <path d="m10.5 10.5 3 3" />
+    </Icon>
+  );
+}

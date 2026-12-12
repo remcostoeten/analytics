@@ -48,6 +48,10 @@
       "description": "Core Web Vitals and the Real Experience Score"
     },
     {
+      "name": "SEO",
+      "description": "The live site check and Google Search Console"
+    },
+    {
       "name": "Issues",
       "description": "Error tracking, issues and error rules"
     },
@@ -31700,6 +31704,1530 @@
           }
         },
         "operationId": "postV2ProjectsByProjectAnomaliesByAnomalyRestore"
+      }
+    },
+    "/v2/projects/{project}/seo": {
+      "get": {
+        "summary": "Site check",
+        "description": "Requests the project's home page, `robots.txt`, sitemap and up to 20 pages, and checks them against search and web best practices. The most visited pages of the last 30 days come first, then pages from the sitemap. It runs on every call, takes a few seconds and stores nothing.",
+        "tags": [
+          "SEO"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "origin": "https://skriuw.com",
+                        "checkedAt": "2026-12-12T09:00:00.000Z",
+                        "summary": {
+                          "pass": 3,
+                          "warn": 1,
+                          "fail": 0
+                        },
+                        "verification": [
+                          {
+                            "engine": "google",
+                            "found": [
+                              "dns"
+                            ]
+                          },
+                          {
+                            "engine": "bing",
+                            "found": []
+                          },
+                          {
+                            "engine": "yandex",
+                            "found": []
+                          }
+                        ],
+                        "sitemap": {
+                          "url": "https://skriuw.com/sitemap.xml",
+                          "urls": {
+                            "count": 12,
+                            "complete": true
+                          }
+                        },
+                        "site": [
+                          {
+                            "id": "robots-txt",
+                            "category": "indexing",
+                            "status": "pass",
+                            "label": "robots.txt",
+                            "found": "Present, and the home page may be crawled",
+                            "fix": null
+                          }
+                        ],
+                        "pages": [
+                          {
+                            "path": "/",
+                            "url": "https://skriuw.com/",
+                            "status": 200,
+                            "visitors": 412,
+                            "inSitemap": true,
+                            "indexable": true,
+                            "title": "Skriuw, a local-first notes app",
+                            "description": "Write notes that stay on your own device and sync when you want them to.",
+                            "canonical": "https://skriuw.com/",
+                            "structuredData": [
+                              "WebSite"
+                            ],
+                            "words": 320,
+                            "responseMs": 84,
+                            "bytes": 41230,
+                            "checks": [
+                              {
+                                "id": "title",
+                                "category": "content",
+                                "status": "pass",
+                                "label": "Title",
+                                "found": "31 characters",
+                                "fix": null
+                              }
+                            ]
+                          },
+                          {
+                            "path": "/changelog",
+                            "url": "https://skriuw.com/changelog",
+                            "status": 200,
+                            "visitors": null,
+                            "inSitemap": true,
+                            "indexable": true,
+                            "title": "Changelog",
+                            "description": null,
+                            "canonical": null,
+                            "structuredData": [],
+                            "words": 940,
+                            "responseMs": 120,
+                            "bytes": 60211,
+                            "checks": [
+                              {
+                                "id": "status",
+                                "category": "indexing",
+                                "status": "pass",
+                                "label": "Page answers",
+                                "found": "Answers 200",
+                                "fix": null
+                              },
+                              {
+                                "id": "description",
+                                "category": "content",
+                                "status": "warn",
+                                "label": "Meta description",
+                                "found": "No meta description",
+                                "fix": "Write a meta description of 50 to 160 characters that is specific to this page."
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "origin",
+                        "checkedAt",
+                        "summary",
+                        "verification",
+                        "sitemap",
+                        "site",
+                        "pages"
+                      ],
+                      "properties": {
+                        "origin": {
+                          "description": "The origin that was checked, after redirects.",
+                          "type": "string"
+                        },
+                        "checkedAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        },
+                        "summary": {
+                          "description": "Site and page checks counted by status.",
+                          "type": "object",
+                          "required": [
+                            "pass",
+                            "warn",
+                            "fail"
+                          ],
+                          "properties": {
+                            "pass": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "warn": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "fail": {
+                              "minimum": 0,
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "verification": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "engine",
+                              "found"
+                            ],
+                            "properties": {
+                              "engine": {
+                                "type": "string",
+                                "enum": [
+                                  "google",
+                                  "bing",
+                                  "yandex"
+                                ]
+                              },
+                              "found": {
+                                "description": "Where a verification code was found: a meta tag on the home page or a DNS TXT record. Empty when neither has one, which does not rule out verification by file or through another account.",
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "meta",
+                                    "dns"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "sitemap": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "required": [
+                            "url",
+                            "urls"
+                          ],
+                          "properties": {
+                            "url": {
+                              "type": "string"
+                            },
+                            "urls": {
+                              "type": "object",
+                              "required": [
+                                "count",
+                                "complete"
+                              ],
+                              "properties": {
+                                "count": {
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "complete": {
+                                  "description": "False when only part of the sitemap was read.",
+                                  "type": "boolean"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "site": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "category",
+                              "status",
+                              "label",
+                              "found",
+                              "fix"
+                            ],
+                            "properties": {
+                              "id": {
+                                "minLength": 1,
+                                "description": "A stable name for the check, such as `title`.",
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": "string",
+                                "enum": [
+                                  "indexing",
+                                  "content",
+                                  "sharing",
+                                  "structure",
+                                  "delivery",
+                                  "security"
+                                ],
+                                "description": "The part of the site the check is about."
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "pass",
+                                  "warn",
+                                  "fail"
+                                ],
+                                "description": "`fail` keeps a page out of search or breaks it, `warn` goes against a best practice, `pass` is fine."
+                              },
+                              "label": {
+                                "description": "What the check looks at.",
+                                "type": "string"
+                              },
+                              "found": {
+                                "description": "What the check found.",
+                                "type": "string"
+                              },
+                              "fix": {
+                                "description": "What to change; null when the check passes.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "pages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "path",
+                              "url",
+                              "status",
+                              "visitors",
+                              "inSitemap",
+                              "indexable",
+                              "title",
+                              "description",
+                              "canonical",
+                              "structuredData",
+                              "words",
+                              "responseMs",
+                              "bytes",
+                              "checks"
+                            ],
+                            "properties": {
+                              "path": {
+                                "description": "The path that was requested.",
+                                "type": "string"
+                              },
+                              "url": {
+                                "description": "The address after redirects.",
+                                "type": "string"
+                              },
+                              "status": {
+                                "description": "The HTTP status; null when nothing answered.",
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "visitors": {
+                                "minimum": 0,
+                                "description": "Human visitors in the last 30 days; null for a page taken from the sitemap.",
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "inSitemap": {
+                                "description": "Null without a sitemap, or when the sitemap was too large to read whole.",
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ]
+                              },
+                              "indexable": {
+                                "description": "Whether the status, robots rules and canonical allow a search engine to index it.",
+                                "type": "boolean"
+                              },
+                              "title": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "description": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "canonical": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "structuredData": {
+                                "description": "The schema.org types in the page's JSON-LD.",
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "words": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "responseMs": {
+                                "minimum": 0,
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "bytes": {
+                                "minimum": 0,
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "checks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "id",
+                                    "category",
+                                    "status",
+                                    "label",
+                                    "found",
+                                    "fix"
+                                  ],
+                                  "properties": {
+                                    "id": {
+                                      "minLength": 1,
+                                      "description": "A stable name for the check, such as `title`.",
+                                      "type": "string"
+                                    },
+                                    "category": {
+                                      "type": "string",
+                                      "enum": [
+                                        "indexing",
+                                        "content",
+                                        "sharing",
+                                        "structure",
+                                        "delivery",
+                                        "security"
+                                      ],
+                                      "description": "The part of the site the check is about."
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "pass",
+                                        "warn",
+                                        "fail"
+                                      ],
+                                      "description": "`fail` keeps a page out of search or breaks it, `warn` goes against a best practice, `pass` is fine."
+                                    },
+                                    "label": {
+                                      "description": "What the check looks at.",
+                                      "type": "string"
+                                    },
+                                    "found": {
+                                      "description": "What the check found.",
+                                      "type": "string"
+                                    },
+                                    "fix": {
+                                      "description": "What to change; null when the check passes.",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectSeo"
+      }
+    },
+    "/v2/projects/{project}/search-console": {
+      "get": {
+        "summary": "Search Console numbers",
+        "description": "Clicks, impressions, click-through rate and position from Google Search Console, in total, per day and per query, page, country and device, with the submitted sitemaps. The period ends three days ago, because Google publishes its numbers late. `state` says whether the API has Google credentials and a property for the project's domain.",
+        "tags": [
+          "SEO"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "description": "Start of the range; send with `to`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "description": "End of the range, exclusive.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d",
+                "90d",
+                "12mo",
+                "all"
+              ],
+              "description": "A range ending at the start of the current UTC hour, so today is included. Ignored when `from` and `to` are sent; `30d` by default."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "state": "connected",
+                        "account": "spoar@example-project.iam.gserviceaccount.com",
+                        "property": {
+                          "id": "sc-domain:skriuw.com",
+                          "permission": "siteFullUser",
+                          "filtered": true
+                        },
+                        "range": {
+                          "from": "2026-12-08",
+                          "to": "2026-12-09"
+                        },
+                        "totals": {
+                          "clicks": 31,
+                          "impressions": 820,
+                          "ctr": 0.0378,
+                          "position": 14.2
+                        },
+                        "previous": {
+                          "clicks": 24,
+                          "impressions": 790,
+                          "ctr": 0.0304,
+                          "position": 15.1
+                        },
+                        "days": [
+                          {
+                            "day": "2026-12-08",
+                            "clicks": 14,
+                            "impressions": 400,
+                            "ctr": 0.035,
+                            "position": 14.6
+                          },
+                          {
+                            "day": "2026-12-09",
+                            "clicks": 17,
+                            "impressions": 420,
+                            "ctr": 0.0405,
+                            "position": 13.8
+                          }
+                        ],
+                        "queries": [
+                          {
+                            "value": "local first notes",
+                            "clicks": 9,
+                            "impressions": 210,
+                            "ctr": 0.0429,
+                            "position": 6.4
+                          }
+                        ],
+                        "pages": [
+                          {
+                            "value": "https://skriuw.com/",
+                            "clicks": 22,
+                            "impressions": 610,
+                            "ctr": 0.0361,
+                            "position": 12.1
+                          }
+                        ],
+                        "countries": [
+                          {
+                            "value": "NL",
+                            "clicks": 18,
+                            "impressions": 300,
+                            "ctr": 0.06,
+                            "position": 9.5
+                          }
+                        ],
+                        "devices": [
+                          {
+                            "value": "mobile",
+                            "clicks": 16,
+                            "impressions": 450,
+                            "ctr": 0.0356,
+                            "position": 13
+                          }
+                        ],
+                        "sitemaps": [
+                          {
+                            "url": "https://skriuw.com/sitemap.xml",
+                            "submittedAt": "2026-10-01T08:00:00.000Z",
+                            "readAt": "2026-12-10T03:12:00.000Z",
+                            "pending": false,
+                            "errors": 0,
+                            "warnings": 0,
+                            "urls": 12
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "state",
+                        "account",
+                        "property",
+                        "range",
+                        "totals",
+                        "previous",
+                        "days",
+                        "queries",
+                        "pages",
+                        "countries",
+                        "devices",
+                        "sitemaps"
+                      ],
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "connected",
+                            "not-configured",
+                            "no-property"
+                          ],
+                          "description": "`not-configured` when the API has no Google credentials, `no-property` when the credentials cannot read a Search Console property that covers the project's domain."
+                        },
+                        "account": {
+                          "description": "The service account to add as a user in Search Console; null without one.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "property": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "required": [
+                            "id",
+                            "permission",
+                            "filtered"
+                          ],
+                          "properties": {
+                            "id": {
+                              "description": "Such as `sc-domain:example.com` or `https://example.com/`.",
+                              "type": "string"
+                            },
+                            "permission": {
+                              "description": "Such as `siteFullUser`.",
+                              "type": "string"
+                            },
+                            "filtered": {
+                              "description": "True for a domain property, whose numbers are narrowed to the project's host.",
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "range": {
+                          "description": "Days in Pacific time, both included. Google publishes days late.",
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "properties": {
+                            "from": {
+                              "format": "date",
+                              "type": "string"
+                            },
+                            "to": {
+                              "format": "date",
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "totals": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "required": [
+                            "clicks",
+                            "impressions",
+                            "ctr",
+                            "position"
+                          ],
+                          "properties": {
+                            "clicks": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "impressions": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "ctr": {
+                              "minimum": 0,
+                              "maximum": 1,
+                              "description": "A fraction from 0 to 1; `0.25` is 25%.",
+                              "type": "number"
+                            },
+                            "position": {
+                              "minimum": 0,
+                              "description": "The average position, where 1 is the top; 0 without impressions.",
+                              "type": "number"
+                            }
+                          }
+                        },
+                        "previous": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "required": [
+                            "clicks",
+                            "impressions",
+                            "ctr",
+                            "position"
+                          ],
+                          "properties": {
+                            "clicks": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "impressions": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "ctr": {
+                              "minimum": 0,
+                              "maximum": 1,
+                              "description": "A fraction from 0 to 1; `0.25` is 25%.",
+                              "type": "number"
+                            },
+                            "position": {
+                              "minimum": 0,
+                              "description": "The average position, where 1 is the top; 0 without impressions.",
+                              "type": "number"
+                            }
+                          }
+                        },
+                        "days": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "day",
+                              "clicks",
+                              "impressions",
+                              "ctr",
+                              "position"
+                            ],
+                            "properties": {
+                              "day": {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              "clicks": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "impressions": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "ctr": {
+                                "minimum": 0,
+                                "maximum": 1,
+                                "description": "A fraction from 0 to 1; `0.25` is 25%.",
+                                "type": "number"
+                              },
+                              "position": {
+                                "minimum": 0,
+                                "description": "The average position, where 1 is the top; 0 without impressions.",
+                                "type": "number"
+                              }
+                            }
+                          }
+                        },
+                        "queries": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "value",
+                              "clicks",
+                              "impressions",
+                              "ctr",
+                              "position"
+                            ],
+                            "properties": {
+                              "value": {
+                                "type": "string"
+                              },
+                              "clicks": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "impressions": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "ctr": {
+                                "minimum": 0,
+                                "maximum": 1,
+                                "description": "A fraction from 0 to 1; `0.25` is 25%.",
+                                "type": "number"
+                              },
+                              "position": {
+                                "minimum": 0,
+                                "description": "The average position, where 1 is the top; 0 without impressions.",
+                                "type": "number"
+                              }
+                            }
+                          }
+                        },
+                        "pages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "value",
+                              "clicks",
+                              "impressions",
+                              "ctr",
+                              "position"
+                            ],
+                            "properties": {
+                              "value": {
+                                "type": "string"
+                              },
+                              "clicks": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "impressions": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "ctr": {
+                                "minimum": 0,
+                                "maximum": 1,
+                                "description": "A fraction from 0 to 1; `0.25` is 25%.",
+                                "type": "number"
+                              },
+                              "position": {
+                                "minimum": 0,
+                                "description": "The average position, where 1 is the top; 0 without impressions.",
+                                "type": "number"
+                              }
+                            }
+                          }
+                        },
+                        "countries": {
+                          "description": "`value` is a two-letter code, empty when Google does not know the country.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "value",
+                              "clicks",
+                              "impressions",
+                              "ctr",
+                              "position"
+                            ],
+                            "properties": {
+                              "value": {
+                                "type": "string"
+                              },
+                              "clicks": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "impressions": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "ctr": {
+                                "minimum": 0,
+                                "maximum": 1,
+                                "description": "A fraction from 0 to 1; `0.25` is 25%.",
+                                "type": "number"
+                              },
+                              "position": {
+                                "minimum": 0,
+                                "description": "The average position, where 1 is the top; 0 without impressions.",
+                                "type": "number"
+                              }
+                            }
+                          }
+                        },
+                        "devices": {
+                          "description": "`value` is `desktop`, `mobile` or `tablet`.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "value",
+                              "clicks",
+                              "impressions",
+                              "ctr",
+                              "position"
+                            ],
+                            "properties": {
+                              "value": {
+                                "type": "string"
+                              },
+                              "clicks": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "impressions": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "ctr": {
+                                "minimum": 0,
+                                "maximum": 1,
+                                "description": "A fraction from 0 to 1; `0.25` is 25%.",
+                                "type": "number"
+                              },
+                              "position": {
+                                "minimum": 0,
+                                "description": "The average position, where 1 is the top; 0 without impressions.",
+                                "type": "number"
+                              }
+                            }
+                          }
+                        },
+                        "sitemaps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "url",
+                              "submittedAt",
+                              "readAt",
+                              "pending",
+                              "errors",
+                              "warnings",
+                              "urls"
+                            ],
+                            "properties": {
+                              "url": {
+                                "type": "string"
+                              },
+                              "submittedAt": {
+                                "format": "date-time",
+                                "description": "ISO 8601 timestamp in UTC.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "readAt": {
+                                "format": "date-time",
+                                "description": "ISO 8601 timestamp in UTC.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "pending": {
+                                "type": "boolean"
+                              },
+                              "errors": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "warnings": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "urls": {
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectSearch-console"
+      }
+    },
+    "/v2/projects/{project}/search-console/index": {
+      "get": {
+        "summary": "Index status per page",
+        "description": "Google's URL inspection of the home page and the most visited pages, up to 10: whether each is indexed, when it was last crawled and which canonical Google chose.",
+        "tags": [
+          "SEO"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "state": "connected",
+                        "account": "spoar@example-project.iam.gserviceaccount.com",
+                        "property": {
+                          "id": "sc-domain:skriuw.com",
+                          "permission": "siteFullUser",
+                          "filtered": true
+                        },
+                        "pages": [
+                          {
+                            "path": "/",
+                            "url": "https://skriuw.com/",
+                            "verdict": "indexed",
+                            "coverage": "Submitted and indexed",
+                            "crawledAt": "2026-12-10T21:04:00.000Z",
+                            "fetchState": "SUCCESSFUL",
+                            "robotsState": "ALLOWED",
+                            "indexingState": "INDEXING_ALLOWED",
+                            "googleCanonical": "https://skriuw.com/",
+                            "userCanonical": "https://skriuw.com/",
+                            "richResults": [],
+                            "inspectionUrl": "https://search.google.com/search-console/inspect?resource_id=sc-domain:skriuw.com",
+                            "error": null
+                          },
+                          {
+                            "path": "/changelog",
+                            "url": "https://skriuw.com/changelog",
+                            "verdict": "not-indexed",
+                            "coverage": "Discovered - currently not indexed",
+                            "crawledAt": null,
+                            "fetchState": null,
+                            "robotsState": null,
+                            "indexingState": null,
+                            "googleCanonical": null,
+                            "userCanonical": null,
+                            "richResults": [],
+                            "inspectionUrl": null,
+                            "error": null
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "state",
+                        "account",
+                        "property",
+                        "pages"
+                      ],
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "connected",
+                            "not-configured",
+                            "no-property"
+                          ],
+                          "description": "`not-configured` when the API has no Google credentials, `no-property` when the credentials cannot read a Search Console property that covers the project's domain."
+                        },
+                        "account": {
+                          "description": "The service account to add as a user in Search Console; null without one.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "property": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "required": [
+                            "id",
+                            "permission",
+                            "filtered"
+                          ],
+                          "properties": {
+                            "id": {
+                              "description": "Such as `sc-domain:example.com` or `https://example.com/`.",
+                              "type": "string"
+                            },
+                            "permission": {
+                              "description": "Such as `siteFullUser`.",
+                              "type": "string"
+                            },
+                            "filtered": {
+                              "description": "True for a domain property, whose numbers are narrowed to the project's host.",
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "pages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "path",
+                              "url",
+                              "verdict",
+                              "coverage",
+                              "crawledAt",
+                              "fetchState",
+                              "robotsState",
+                              "indexingState",
+                              "googleCanonical",
+                              "userCanonical",
+                              "richResults",
+                              "inspectionUrl",
+                              "error"
+                            ],
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "verdict": {
+                                "type": "string",
+                                "enum": [
+                                  "indexed",
+                                  "not-indexed",
+                                  "unknown"
+                                ],
+                                "description": "`unknown` when Google gave no verdict or the inspection failed."
+                              },
+                              "coverage": {
+                                "description": "Google's own wording, such as `Submitted and indexed`.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "crawledAt": {
+                                "format": "date-time",
+                                "description": "ISO 8601 timestamp in UTC.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "fetchState": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "robotsState": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "indexingState": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "googleCanonical": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "userCanonical": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "richResults": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "inspectionUrl": {
+                                "description": "The same inspection in Search Console.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "error": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectSearch-consoleIndex"
       }
     },
     "/v2/projects/{project}/query": {

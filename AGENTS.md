@@ -16,11 +16,11 @@ This file is the map. Task recipes live in the repo skills listed under [Skills]
 
 ## The plan
 
-The plan lives in [`docs/v2/`](docs/v2/README.md). The decisions table in `docs/v2/plan.md` is binding: if a task conflicts with a row, stop and ask Remco. Rows are not in numeric order (19 sits after 24, 26 before 25). Decision 35 is still Proposed.
+The plan lives in [`docs/v2/`](docs/v2/README.md). The decisions table in `docs/v2/plan.md` is binding: if a task conflicts with a row, stop and ask Remco. Rows are not in numeric order (19 sits after 24, 26 before 25). Decisions 35 and 52 are still Proposed.
 
 | File | Covers |
 | --- | --- |
-| `docs/v2/plan.md` | Decisions 1 to 51, architecture, product focus and phases. The body below the table is context and partly stale; the table wins |
+| `docs/v2/plan.md` | Decisions 1 to 52, architecture, product focus and phases. The body below the table is context and partly stale; the table wins |
 | `docs/v2/api-reference.md` | Every route with examples |
 | `docs/v2/sdk-design.md` | SDK API shape and internals (its file list is partly stale; the code wins) |
 | `docs/v2/schemas-and-types.md` | Semantic, wire and domain types, tables |
@@ -32,7 +32,7 @@ The plan lives in [`docs/v2/`](docs/v2/README.md). The decisions table in `docs/
 | `docs/decisions/` | Records 0001 to 0017 only; rows 18 to 46 have no record |
 | `docs/release-checklist.md` | Manual browser and blocker matrix for SDK releases |
 
-Product priorities (decision 17): visitors, pages, sources and realtime; bot detection; speed and errors; annotations; Search Console (the only one not built); reliability, privacy and self-hosting. Goals, funnels, experiment statistics, feature flags, click heatmaps, surveys and data pipelines are not planned. New features from decisions 40 to 45 are off by default per project.
+Product priorities (decision 17): visitors, pages, sources and realtime; bot detection; speed and errors; annotations; Search Console (the SEO section, decision 52); reliability, privacy and self-hosting. Goals, funnels, experiment statistics, feature flags, click heatmaps, surveys and data pipelines are not planned. New features from decisions 40 to 45 are off by default per project.
 
 ## How it fits together
 

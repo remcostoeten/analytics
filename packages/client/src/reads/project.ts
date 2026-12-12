@@ -14,6 +14,9 @@ import type {
   PropKeysResponse,
   QueryParams,
   QueryResult,
+  SearchConsole,
+  SearchIndex,
+  SeoAudit,
 } from "@spoar/contract";
 
 import type { Result } from "@spoar/shared/result";
@@ -37,6 +40,8 @@ export type EventCatalogOptions = { builtin?: boolean };
 export type LiveVisitorsOptions = LiveRowsOptions & { everyMs?: number; signal?: AbortSignal };
 
 const defaultEveryMs = 5000;
+
+const slowTimeoutMs = 60_000;
 
 function pause(ms: number, signal: AbortSignal | undefined) {
   return new Promise<void>((resolve) => {
@@ -67,6 +72,9 @@ export type ProjectOnlyReads = {
   eventCatalog: (options?: EventCatalogOptions) => ClientResult<EventCatalog>;
   query: (sql: string, params?: QueryParams) => ClientResult<QueryResult>;
   privacy: () => ClientResult<PrivacyPage>;
+  seo: () => ClientResult<SeoAudit>;
+  searchConsole: () => ClientResult<SearchConsole>;
+  searchIndex: () => ClientResult<SearchIndex>;
 };
 
 export type AllOnlyReads = {
@@ -81,7 +89,7 @@ export type AllOnlyReads = {
  * @description The terminals that exist only under `/v2/projects/:project`: the live visitor and
  * session rows, `liveVisitors` as an async iterable that reads `realtime/visitors` every
  * `everyMs` (5 seconds by default) until the signal aborts or a call fails, the dev widget's
- * `overview` and `logs` (the last 100 engine decisions, filtered by level, kind or message text), the `annotations` that overlap the scope's range, the traffic `anomalies` in it (`open` by default, newest day first), the `eventNames` and `propKeys` of the last 30 days for autocomplete, the `eventCatalog` of event names and prop types over the scope's `period` (with `builtin` for the SDK's own events), SQL over the project's views, and the public `privacy` page facts, which answer `NOT_FOUND` while the project's `privacyPage` switch is off.
+ * `overview` and `logs` (the last 100 engine decisions, filtered by level, kind or message text), the `annotations` that overlap the scope's range, the traffic `anomalies` in it (`open` by default, newest day first), the `eventNames` and `propKeys` of the last 30 days for autocomplete, the `eventCatalog` of event names and prop types over the scope's `period` (with `builtin` for the SDK's own events), SQL over the project's views, the public `privacy` page facts, which answer `NOT_FOUND` while the project's `privacyPage` switch is off, and for project admins the live `seo` site check, the `searchConsole` numbers over the scope's range and the `searchIndex` status per page. Those three wait up to 60 seconds for an answer.
  *
  * @example
  * const reads = projectOnlyReads(send, { project: "skriuw", period: "7d", filter: {} });
@@ -171,6 +179,21 @@ export function projectOnlyReads(send: Send, state: ScopeState): ProjectOnlyRead
         body: toBody(params ? { sql, params } : { sql }),
       }),
     privacy: () => send.json<PrivacyPage>({ method: "GET", path: `${base}/privacy` }),
+    seo: () =>
+      send.json<SeoAudit>({ method: "GET", path: `${base}/seo`, timeoutMs: slowTimeoutMs }),
+    searchConsole: () =>
+      send.json<SearchConsole>({
+        method: "GET",
+        path: `${base}/search-console`,
+        query: { from, to, period },
+        timeoutMs: slowTimeoutMs,
+      }),
+    searchIndex: () =>
+      send.json<SearchIndex>({
+        method: "GET",
+        path: `${base}/search-console/index`,
+        timeoutMs: slowTimeoutMs,
+      }),
   };
 }
 

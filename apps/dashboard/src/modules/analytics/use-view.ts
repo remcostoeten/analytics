@@ -12,6 +12,7 @@ export type ProjectParams = {
   project: string;
   metric?: string[];
   traffic?: string[];
+  tab?: string[];
   issue?: string;
   visitor?: string;
   session?: string;

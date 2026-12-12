@@ -236,6 +236,9 @@ describe("read terminals", () => {
     await reads.query("select 1", { project: "skriuw" });
     await client(api.fetcher).query("select 2");
     await reads.anomalies({ status: "all", limit: 10 });
+    await reads.seo();
+    await reads.searchConsole();
+    await reads.searchIndex();
     expect(api.paths()).toEqual([
       "/v2/projects/skriuw/realtime/visitors?limit=20",
       "/v2/projects/skriuw/realtime/sessions",
@@ -244,6 +247,9 @@ describe("read terminals", () => {
       "/v2/projects/skriuw/query",
       "/v2/query",
       "/v2/projects/skriuw/anomalies?period=90d&status=all&limit=10",
+      "/v2/projects/skriuw/seo",
+      "/v2/projects/skriuw/search-console?period=90d",
+      "/v2/projects/skriuw/search-console/index",
     ]);
     expect(JSON.parse(api.calls[4]?.body ?? "")).toEqual({
       sql: "select 1",

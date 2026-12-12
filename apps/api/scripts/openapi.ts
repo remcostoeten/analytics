@@ -85,6 +85,7 @@ async function openapiDocument(): Promise<string> {
       deployment: { hosting: null, database: null, contact: null },
       clock: () => clock.now(),
     },
+    seo: { send: fetch, clock: () => clock.now(), google: null },
     alerts: {
       plugin: alerts({
         channels: [mail({ transport: smtp(undefined), from: "a@b.co" }), webhook(), discord()],

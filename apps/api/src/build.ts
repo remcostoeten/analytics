@@ -25,6 +25,7 @@ import { throttledTokens } from "./access/throttled-tokens";
 import { createApp } from "./app";
 import { accessCacheSeconds, betterAuthSessions, createAuth } from "./auth/better-auth";
 import { githubDirectory } from "./modules/members/github";
+import { googleToken, readGoogleCredentials } from "./modules/seo/google-token";
 import { privacyDeployment } from "./modules/privacy/service";
 import type { ElysiaAdapter } from "elysia";
 
@@ -36,6 +37,20 @@ export type Host = {
   liveSocket: boolean;
   commit: string | null;
 };
+
+function googleSearch(text: string | undefined, clock: () => Date) {
+  if (!text) return null;
+  const credentials = readGoogleCredentials(text);
+  if (!credentials) {
+    console.warn("[api] GOOGLE_SEARCH_CREDENTIALS is not a Google credentials file; ignoring it.");
+    return null;
+  }
+  return {
+    token: googleToken({ credentials, send: fetch, clock }),
+    send: fetch,
+    account: credentials.type === "service_account" ? credentials.client_email : null,
+  };
+}
 
 function logger(requestId: string) {
   return jsonLogger((line) => console.log(line), { requestId });
@@ -197,6 +212,11 @@ export function buildApi(host: Host) {
       store: stores.privacy,
       deployment: privacyDeployment(process.env),
       clock: () => clock.now(),
+    },
+    seo: {
+      send: fetch,
+      clock: () => clock.now(),
+      google: googleSearch(process.env.GOOGLE_SEARCH_CREDENTIALS, () => clock.now()),
     },
     github: githubDirectory({ send: fetch, token: process.env.GITHUB_TOKEN || null }),
     history: {
