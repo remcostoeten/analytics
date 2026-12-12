@@ -14,7 +14,7 @@ import type { Forward, Tool } from "./tools";
 const tags = ["MCP"];
 
 const instructions =
-  "Spoar web analytics. Read tools answer questions about a project's traffic, speed and errors; admin tools create projects, rotate keys and check that a site is connected. Project ids come from list_projects. The setup prompt walks through connecting a site.";
+  "Spoar web analytics. Read tools answer questions about a project's traffic, speed and errors; admin tools create projects, rotate keys, check that a site is connected and read its SEO: seo_check for what to fix on the site, search_console and search_index for how Google sees it. Project ids come from list_projects. The setup prompt walks through connecting a site.";
 
 const reply = t.Object(
   {

@@ -4,7 +4,7 @@ description: Let Claude Code, Cursor and other MCP clients read your analytics a
 icon: Bot
 ---
 
-`POST /v2/mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server over Streamable HTTP. An AI client connects with an API token as the bearer and gets a tool per read route, the SQL console for `sql` tokens, and the project, key and token writes for `admin` tokens. Every tool call runs the matching API route with that token, so access is judged exactly as it is for the API.
+`POST /v2/mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server over Streamable HTTP. An AI client connects with an API token as the bearer and gets a tool per read route, the SQL console for `sql` tokens, and the SEO reads and the project, key and token writes for `admin` tokens. Every tool call runs the matching API route with that token, so access is judged exactly as it is for the API.
 
 ## Connect
 
@@ -33,7 +33,7 @@ A self-hosted API serves the same path on its own origin. The server is stateles
 
 ## Tools
 
-Which tools a client sees follows the token's scope. A `read` token gets the reads; `sql` adds `sql`; `admin` adds the writes. A tool the token may not use is not listed and is unknown when called.
+Which tools a client sees follows the token's scope. A `read` token gets the reads; `sql` adds `sql`; `admin` adds the SEO reads and the writes. A tool the token may not use is not listed and is unknown when called.
 
 | Tool | Scope | Does |
 | --- | --- | --- |
@@ -57,6 +57,9 @@ Which tools a client sees follows the token's scope. A `read` token gets the rea
 | `rotate_key` | admin | A new public or secret key; the old one stops at once |
 | `check_keys` | admin | Verifies a secret key by hash and reports whether pageviews arrive |
 | `key_usage` | admin | When and from which origin each key last authorized a batch |
+| `seo_check` | admin | Checks the live site and lists what to fix, with the pages each problem is on |
+| `search_console` | admin | Clicks, impressions, position, queries, pages and sitemaps from Google |
+| `search_index` | admin | Whether Google has the home page and most visited pages in its index |
 | `list_tokens` | admin | Every API token, without its value |
 | `revoke_token` | admin | Stops a token by its id |
 | `create_token` | admin | Another API token, for CI or a second client |
@@ -76,6 +79,18 @@ Some tools add a note to their answer because the API alone cannot tell the agen
 - `check_keys` explains the states: `waiting` until the first real pageview, `connected` after it, `rejected` when events came from an origin outside `allowedOrigins`.
 - `add_origins` warns when the project allowed every origin before, since the list it writes is now the only one accepted.
 - `revoke_token` reminds the agent that whatever used the token needs a new one.
+
+## Improve a site's SEO
+
+With an `admin` token, an agent can read what the [SEO section](/docs/guides/seo) shows:
+
+1. `seo_check` requests the live site and answers the number of passed, warned and failed checks, then each problem with its fix and the pages it is on. Checks that passed are only counted.
+2. `search_index` shows which pages Google has, and why it left others out.
+3. `search_console` shows the queries and pages with their clicks and position, next to the period before.
+
+A question such as "run the SEO check on skriuw and sort the problems by visitors" is enough for the agent to combine them. Run `seo_check` again after a fix is deployed to see the counts change.
+
+`search_console` and `search_index` need a [connected Google account](/docs/guides/seo#connect-google-search-console). Without one they answer a note that says so. Connecting stays with the owner in the dashboard.
 
 ## The setup prompt
 
