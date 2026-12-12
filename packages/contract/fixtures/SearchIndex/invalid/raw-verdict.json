@@ -1,0 +1,46 @@
+{
+  "expectedPath": "/data/pages/0/verdict",
+  "value": {
+    "data": {
+      "state": "connected",
+      "account": "spoar@example-project.iam.gserviceaccount.com",
+      "property": {
+        "id": "sc-domain:skriuw.com",
+        "permission": "siteFullUser",
+        "filtered": true
+      },
+      "pages": [
+        {
+          "path": "/",
+          "url": "https://skriuw.com/",
+          "verdict": "PASS",
+          "coverage": "Submitted and indexed",
+          "crawledAt": "2026-12-10T21:04:00.000Z",
+          "fetchState": "SUCCESSFUL",
+          "robotsState": "ALLOWED",
+          "indexingState": "INDEXING_ALLOWED",
+          "googleCanonical": "https://skriuw.com/",
+          "userCanonical": "https://skriuw.com/",
+          "richResults": [],
+          "inspectionUrl": "https://search.google.com/search-console/inspect?resource_id=sc-domain:skriuw.com",
+          "error": null
+        },
+        {
+          "path": "/changelog",
+          "url": "https://skriuw.com/changelog",
+          "verdict": "not-indexed",
+          "coverage": "Discovered - currently not indexed",
+          "crawledAt": null,
+          "fetchState": null,
+          "robotsState": null,
+          "indexingState": null,
+          "googleCanonical": null,
+          "userCanonical": null,
+          "richResults": [],
+          "inspectionUrl": null,
+          "error": null
+        }
+      ]
+    }
+  }
+}

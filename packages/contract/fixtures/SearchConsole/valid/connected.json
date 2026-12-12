@@ -1,0 +1,90 @@
+{
+  "data": {
+    "state": "connected",
+    "account": "spoar@example-project.iam.gserviceaccount.com",
+    "property": {
+      "id": "sc-domain:skriuw.com",
+      "permission": "siteFullUser",
+      "filtered": true
+    },
+    "range": {
+      "from": "2026-12-08",
+      "to": "2026-12-09"
+    },
+    "totals": {
+      "clicks": 31,
+      "impressions": 820,
+      "ctr": 0.0378,
+      "position": 14.2
+    },
+    "previous": {
+      "clicks": 24,
+      "impressions": 790,
+      "ctr": 0.0304,
+      "position": 15.1
+    },
+    "days": [
+      {
+        "day": "2026-12-08",
+        "clicks": 14,
+        "impressions": 400,
+        "ctr": 0.035,
+        "position": 14.6
+      },
+      {
+        "day": "2026-12-09",
+        "clicks": 17,
+        "impressions": 420,
+        "ctr": 0.0405,
+        "position": 13.8
+      }
+    ],
+    "queries": [
+      {
+        "value": "local first notes",
+        "clicks": 9,
+        "impressions": 210,
+        "ctr": 0.0429,
+        "position": 6.4
+      }
+    ],
+    "pages": [
+      {
+        "value": "https://skriuw.com/",
+        "clicks": 22,
+        "impressions": 610,
+        "ctr": 0.0361,
+        "position": 12.1
+      }
+    ],
+    "countries": [
+      {
+        "value": "NL",
+        "clicks": 18,
+        "impressions": 300,
+        "ctr": 0.06,
+        "position": 9.5
+      }
+    ],
+    "devices": [
+      {
+        "value": "mobile",
+        "clicks": 16,
+        "impressions": 450,
+        "ctr": 0.0356,
+        "position": 13.0
+      }
+    ],
+    "sitemaps": [
+      {
+        "url": "https://skriuw.com/sitemap.xml",
+        "submittedAt": "2026-10-01T08:00:00.000Z",
+        "readAt": "2026-12-10T03:12:00.000Z",
+        "pending": false,
+        "errors": 0,
+        "warnings": 0,
+        "urls": 12
+      }
+    ]
+  }
+}

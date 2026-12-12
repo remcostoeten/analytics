@@ -28,6 +28,8 @@ import { projectsModule } from "./modules/projects/route";
 import { queryModule } from "./modules/query/route";
 import type { QueryOptions } from "./modules/query/service";
 import { readsModule } from "./modules/reads/route";
+import { seoModule } from "./modules/seo/route";
+import type { SeoDeps } from "./modules/seo/service";
 import { setupModule } from "./modules/setup/route";
 import { speedModule } from "./modules/speed/route";
 import type { ReadsOptions } from "./modules/reads/guard";
@@ -74,6 +76,7 @@ export type AppOptions = {
   commit?: Nullable<string>;
   widget?: Nullable<WidgetDeps>;
   privacy?: Nullable<PrivacyOptions>;
+  seo?: Nullable<SeoDeps>;
   live?: LiveOptions;
   adapter?: ElysiaAdapter;
   liveSocket?: boolean;
@@ -90,7 +93,7 @@ async function signedInAdmin(headers: Headers, access: AccessDeps) {
 /**
  * @name createApp
  * @description Builds the v2 API under `/v2`, with the landing page at `/` and `/v2`: request ids, CORS, the error envelope, OpenAPI docs,
- * health, ingest, sign-in, projects, the retired setup page's redirect, tokens, the reads, annotations, traffic anomalies, the releases (the deploy hook, and the release reads when `reads.releases` is set), the SQL console, the MCP server at `/v2/mcp`, with
+ * health, ingest, sign-in, projects, the retired setup page's redirect, tokens, the reads, annotations, traffic anomalies, the SEO reads, the releases (the deploy hook, and the release reads when `reads.releases` is set), the SQL console, the MCP server at `/v2/mcp`, with
  * `alerts` the alert routes, and with `widget` the dev widget's bootstrap, active visitors and
  * sessions, overview, log and the `live` WebSocket, and with `privacy` the public privacy page. The engine is created per request so its
  * log lines carry the request id. Events sent with a signed-in admin's session cookie are
@@ -182,6 +185,7 @@ export function createApp(options: AppOptions) {
       ),
     )
     .use(anomaliesModule(options.access, options.reads, anomalies, options.docsBase))
+    .use(seoModule(options.access, options.reads, options.seo ?? null, options.docsBase))
     .use(queryModule(options.access, options.query, options.docsBase))
     .use(
       jobsModule(

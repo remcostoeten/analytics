@@ -19,6 +19,7 @@ The v2 API on Elysia. Production runs it as the Cloudflare Worker `spoar-api`, a
 | `GET /v2/projects/:project/realtime/events` | The live feed through the engine's `RealtimeFeed` port: long-polls with `after` (25 s wait, a check every 2 s) or streams server-sent events for `Accept: text/event-stream`, resuming from `Last-Event-ID`. Visitor and session ids need `detail` access |
 | `GET /v2/projects/:project/speed`, `speed/timeseries`, `speed/routes`, `speed/elements`, and the same under `/v2/speed` | Speed insights from `web_vitals`: the Real Experience Score and per-metric percentiles by `device` and `percentile`, per day, per route worst first, and the selectors behind slow values; values under 20 samples are null |
 | `GET /v2/projects/:project/issues`, `issues/:issue`, `issues/:issue/events`, `PATCH issues/:issue`, `GET /v2/issues` | Error tracking: errors grouped into issues by fingerprint at ingest, with counts, visitors, releases and regressions; lists and events at the `detail` level, status changes for admins; `filter[issue]=iss_<id>` on any breakdown |
+| `GET /v2/projects/:project/seo`, `search-console`, `search-console/index` | For admins: the live site check, Google Search Console numbers and Google's index status per page |
 | `GET, POST /v2/projects/:project/error-rules`, `DELETE error-rules/:rule` | Admin error rules: ignore patterns on the message or stack, and mutes until a date or a count, listed as `mute_iss_<id>` |
 | `GET, POST /v2/projects/:project/annotations`, `PATCH, DELETE annotations/:annotation` | Dated labels on the time series (release, post, content, incident, other): listed by overlap with the read range for anyone who may read the project, written by its admins. See `docs/v2/api-reference.md#annotations` |
 | `POST /v2/admin/jobs/rollup?days=` | Cron-secret job: rolls `web_vitals` into `rollup_vitals` and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on |
@@ -58,6 +59,7 @@ Every response carries `x-request-id`, and every error uses the envelope `{ erro
 | `MAIL_URL` | For mail alerts | The SMTP server, `smtps://user:password@host:465` or `smtp://...:587` (`STARTTLS`); read by `analytics.config.ts` |
 | `MAIL_FROM` | No | The sender of alert mail; defaults to `Analytics <remco@gmail.com>` |
 | `CRUX_API_KEY` | For the crux job | A Google API key with the Chrome UX Report API enabled |
+| `GOOGLE_SEARCH_CREDENTIALS` | For Search Console | The JSON key of a Google service account, or an `authorized_user` JSON with a refresh token |
 | `GITHUB_TOKEN` | No | A GitHub token with public repository read access; raises the commit history rate limit on the landing page from 60 to 5000 requests an hour |
 | `INTERNAL_PROJECT_SECRET` | No | A project's secret key; the API records its own `INTERNAL` errors there |
 | `SPOAR_PRIVACY_HOSTING` | No | Where the API runs, shown on every privacy page as `Hosting: <value>`; unset or blank leaves the fact out |

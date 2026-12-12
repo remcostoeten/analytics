@@ -30,4 +30,8 @@ export const ghostSizes = {
   releaseList: 357,
   releaseCompare: 560,
   issueEvents: 320,
+  seoSummary: 150,
+  seoList: 420,
+  searchChart: 330,
+  searchList: 357,
 } as const;

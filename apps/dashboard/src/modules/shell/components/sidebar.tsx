@@ -8,6 +8,7 @@ import type { ComponentType, CSSProperties, SVGProps } from "react";
 
 import { logPath, trafficOptions } from "@/modules/analytics/logs";
 import { metricPath, metricView, metricViews } from "@/modules/analytics/metrics";
+import { seoPath, seoTab, seoTabs } from "@/modules/analytics/seo";
 import { vitalView, vitalViews } from "@/modules/analytics/speed";
 
 import { siteUrl } from "@/shared/config/site";
@@ -25,6 +26,7 @@ import {
   KeyIcon,
   ListIcon,
   PulseIcon,
+  SearchIcon,
   TagIcon,
   UsersIcon,
 } from "@/shared/ui/icons";
@@ -59,6 +61,7 @@ const projectSections = [
   "overview",
   "speed",
   "releases",
+  "seo",
   "issues",
   "realtime",
   "logs",
@@ -255,6 +258,17 @@ export function Sidebar({ projects, projectsKnown, isAdmin, isOwner, signedIn }:
       );
     }
     if (isAdmin) {
+      workspace.push({
+        label: "SEO",
+        href: seoPath(projectPath, "check"),
+        icon: SearchIcon,
+        active: section === "seo",
+        children: seoTabs.map((tab) => ({
+          label: tab.label,
+          href: seoPath(projectPath, tab.value),
+          active: section === "seo" && seoTab(detail) === tab.value,
+        })),
+      });
       workspace.push({
         label: "Settings",
         href: `/admin/projects/${encoded}`,

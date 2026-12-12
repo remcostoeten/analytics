@@ -15,6 +15,7 @@ export * from "./privacy";
 export * from "./query";
 export * from "./releases";
 export * from "./schema";
+export * from "./seo";
 export * from "./signals";
 export * from "./speed";
 export * from "./stats";

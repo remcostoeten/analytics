@@ -1,0 +1,63 @@
+---
+title: Check your site for search
+description: Run the SEO site check on a project, and connect Google Search Console to see clicks, queries and index status.
+icon: Search
+---
+
+The **SEO** section of a project has two tabs: a live check of the site, and the numbers from Google Search Console. Both are only shown to project admins, also on a public project.
+
+## Run the site check
+
+Open **SEO** in the sidebar. The check runs when the page opens and takes a few seconds. **Check again** runs it once more after you change something. Spoar stores none of the results.
+
+The check requests the project's domain from the API, without running scripts:
+
+- The home page, `robots.txt`, the sitemap and an address that does not exist.
+- The `http://` address, and the one with or without `www.` on a main domain.
+- Up to 20 pages: first the most visited ones of the last 30 days, then pages from the sitemap.
+
+**To fix** groups the results per check, with the pages each one applies to. `Failed` keeps a page out of search or breaks it. `Warning` goes against a best practice. Open a page in **Pages** to see every check for it.
+
+| Part | Checks |
+| --- | --- |
+| Indexing | Status codes, `robots.txt`, `noindex`, canonical addresses, the sitemap, and 404 answers for missing pages |
+| Content | Title, meta description, headings, alt text, text in the HTML, and duplicates between pages |
+| Sharing | Open Graph tags and the favicon |
+| Structure | Page language, viewport, heading order, image dimensions, and JSON-LD |
+| Delivery | Whether the home page answers, and the response time measured from the API |
+| Security | HTTPS redirects, resources over `http://`, `Strict-Transport-Security`, and `X-Content-Type-Options` |
+
+The check also looks for verification codes of Google, Bing, and Yandex in the home page's meta tags, and for Google and Yandex in DNS. A site can be verified in other ways, so no code found does not mean the site is missing there.
+
+The requests carry the user agent `SpoarSiteCheck/1.0`. If a firewall blocks them, allow that user agent.
+
+## Connect Google Search Console
+
+The connection is made once per API and covers every project whose domain the Google account can read. It asks Google for read-only access.
+
+1. In the [Google Cloud console](https://console.cloud.google.com), create a project and turn on the Google Search Console API.
+2. Create a service account in that project, and add a JSON key to it. It needs no roles.
+3. Set `GOOGLE_SEARCH_CREDENTIALS` on the API to the content of the JSON file, and restart or deploy the API.
+4. Open **SEO**, then **Search Console** in the dashboard, and copy the account's address.
+5. In [Search Console](https://search.google.com/search-console), open the property, then **Settings**, **Users and permissions**, and add that address as a full user.
+
+If Search Console answers that the address is not found, use your own Google account instead. Create an OAuth client of the type Desktop app in the same Cloud project and download its JSON file, then run:
+
+```bash
+gcloud auth application-default login \
+  --client-id-file=client.json \
+  --scopes=https://www.googleapis.com/auth/webmasters.readonly,https://www.googleapis.com/auth/cloud-platform
+```
+
+Set `GOOGLE_SEARCH_CREDENTIALS` to the content of the `application_default_credentials.json` file it writes. The refresh token of an OAuth app in testing expires after 7 days, so publish the app first.
+
+Spoar picks the domain property of the project's domain, then an `https://` address property, and then the domain property of a parent domain. With a domain property, the numbers only count addresses on the project's own host.
+
+## Read the Search Console tab
+
+- The period ends three days ago, because Google publishes its numbers late. Days are in Pacific time.
+- Clicks, impressions, click-through rate, and average position are compared with the period of the same length before it.
+- **In Google's index** shows the home page and the most visited pages, up to 10: whether Google has the page, what it says about it, and when it last crawled it.
+- Google leaves out rare queries to protect its users, so the queries add up to less than the total.
+
+Each page in the index list counts towards Google's limit of 2,000 inspections per property per day.

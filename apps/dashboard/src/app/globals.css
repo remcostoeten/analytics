@@ -3078,7 +3078,8 @@
     outline: none;
     color: var(--fg);
   }
-  &[aria-current="page"] {
+  &[aria-current="page"],
+  &[aria-pressed="true"] {
     background: var(--raised);
     color: var(--fg);
   }
