@@ -1,0 +1,13 @@
+---
+title: Session replay
+description: Record visits with consent, with text and form values masked, and watch them next to the visit's events.
+date: 2026-12-12
+label: feature
+docs: /docs/guides/session-replay
+---
+
+`@spoar/sdk/replay` is a new entry with the `replay()` plugin. It records a visit after the visitor gives consent, with form values and page text masked, and sends it to your own R2 bucket. A recorded visit has a player on its page in the dashboard. Select a step in the trail to jump to that moment.
+
+Recordings are never public. Admins can delete them one by one, and automatic deletion covers them too. The **Session replay** switch appears in a project's settings once the API has a bucket.
+
+The page of a visit also starts with a short summary of what happened, and clicks from `autocapture()` read as "Clicked "Upgrade"" instead of a list of props.

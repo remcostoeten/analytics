@@ -1,0 +1,88 @@
+{
+  "data": {
+    "totals": {
+      "calls": 12,
+      "errors": 1,
+      "costUsd": 0.0425,
+      "unpricedCalls": 0,
+      "inputTokens": 14000,
+      "outputTokens": 2900,
+      "cachedTokens": 0,
+      "durationP50": 820,
+      "durationP95": 2400,
+      "firstTokenP50": 310
+    },
+    "days": [
+      {
+        "bucket": "2026-12-11",
+        "calls": 4,
+        "costUsd": 0.01
+      },
+      {
+        "bucket": "2026-12-12",
+        "calls": 8,
+        "costUsd": 0.0325
+      }
+    ],
+    "models": [
+      {
+        "name": "claude-sonnet-5-5",
+        "calls": 8,
+        "errors": 0,
+        "costUsd": 0.04,
+        "unpricedCalls": 0,
+        "inputTokens": 10000,
+        "outputTokens": 2000,
+        "cachedTokens": 0,
+        "durationP50": 820,
+        "durationP95": 2400,
+        "firstTokenP50": 310
+      },
+      {
+        "name": "claude-haiku-5-5",
+        "calls": 4,
+        "errors": 1,
+        "costUsd": 0.0025,
+        "unpricedCalls": 0,
+        "inputTokens": 4000,
+        "outputTokens": 900,
+        "cachedTokens": 0,
+        "durationP50": 820,
+        "durationP95": 2400,
+        "firstTokenP50": 310
+      }
+    ],
+    "features": [
+      {
+        "name": "summarize",
+        "calls": 11,
+        "errors": 0,
+        "costUsd": 0.0424,
+        "unpricedCalls": 0,
+        "inputTokens": 13900,
+        "outputTokens": 2890,
+        "cachedTokens": 0,
+        "durationP50": 820,
+        "durationP95": 2400,
+        "firstTokenP50": 310
+      },
+      {
+        "name": null,
+        "calls": 1,
+        "errors": 1,
+        "costUsd": 0.0001,
+        "unpricedCalls": 0,
+        "inputTokens": 100,
+        "outputTokens": 10,
+        "cachedTokens": 0,
+        "durationP50": 820,
+        "durationP95": 2400,
+        "firstTokenP50": 310
+      }
+    ]
+  },
+  "range": {
+    "from": "2026-12-11T00:00:00.000Z",
+    "to": "2026-12-13T00:00:00.000Z"
+  }
+}

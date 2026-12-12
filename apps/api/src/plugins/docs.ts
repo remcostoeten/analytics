@@ -76,6 +76,8 @@ export const apiTags = [
   },
   { name: "All projects", description: "The same reads across every readable project" },
   { name: "Speed", description: "Core Web Vitals and the Real Experience Score" },
+  { name: "Session replay", description: "Recordings of visits, never public" },
+  { name: "LLM", description: "Cost, latency and failures of your app's language model calls" },
   { name: "SEO", description: "The live site check and Google Search Console" },
   { name: "Issues", description: "Error tracking, issues and error rules" },
   { name: "Annotations", description: "Dated labels on a project's time series" },

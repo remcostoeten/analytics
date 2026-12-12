@@ -5,6 +5,7 @@ import { createApp } from "@spoar/api/app";
 import { openGeo } from "@spoar/api/geo";
 import { createEngine, defaultEnrichers, defaultSignals, defaultStages } from "@spoar/engine";
 import { memoryLogger } from "@spoar/engine/adapters/memory";
+import { memoryBucket } from "@spoar/engine/adapters/replay-bucket";
 import { pgliteAccess, pgliteAdapters } from "@spoar/engine/adapters/pglite";
 import { systemClock, webCryptoHasher } from "@spoar/engine/adapters/system";
 import { runMigrations } from "@spoar/engine/db/migrate";
@@ -42,7 +43,7 @@ async function prepare() {
   );
   if (!report.ok) throw new Error(report.error.message);
   await database.query(
-    "INSERT INTO projects (id, name, domain, allowed_origins, public_key, secret_key_hash) VALUES ('site', 'site', 'localhost', '{}', $1, $2)",
+    "INSERT INTO projects (id, name, domain, allowed_origins, replay_enabled, public_key, secret_key_hash) VALUES ('site', 'site', 'localhost', '{}', true, $1, $2)",
     [publicKey, await webCryptoHasher().sha256(secretKey)],
   );
   await database.query(
@@ -65,8 +66,8 @@ async function bundle() {
       {
         name: "built-sdk",
         setup: (build) => {
-          build.onResolve({ filter: /^@spoar\/sdk(\/plugins)?$/ }, (args) => ({
-            path: join(dist, args.path.endsWith("/plugins") ? "plugins.mjs" : "index.mjs"),
+          build.onResolve({ filter: /^@spoar\/sdk(\/plugins|\/replay)?$/ }, (args) => ({
+            path: join(dist, `${args.path.split("/")[2] ?? "index"}.mjs`),
           }));
         },
       },
@@ -88,6 +89,33 @@ function page(scenario: string) {
     <button id="navigate" type="button">Next page</button>
     <button id="fail" type="button">Throw an error</button>
     <input id="name" aria-label="Name">
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>`;
+}
+
+function replayPage(scenario: string) {
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"><title>Account of Jane Doe</title>
+    <style>body{font:16px sans-serif;margin:2rem;display:grid;gap:1rem;max-width:30rem}button,input{font:inherit;padding:.5rem}</style>
+  </head>
+  <body data-scenario="${scenario}">
+    <nav data-spoar-unmask><h1>Public menu</h1></nav>
+    <p id="balance">Balance of Jane Doe</p>
+    <a href="/invite/a8f3k2m9x1?token=sesame" title="Invite Jane">Invite</a>
+    <input id="name" aria-label="Name">
+    <button id="grant" type="button">Grant consent</button>
+    <button id="more" type="button">Show more</button>
+    <div data-spoar-block>Blocked words</div>
+    <script>
+      document.querySelector("#more").addEventListener("click", () => {
+        const added = document.createElement("p");
+        added.textContent = "Later words";
+        document.body.append(added);
+      });
+    </script>
     <script type="module" src="/app.js"></script>
   </body>
 </html>`;
@@ -197,6 +225,7 @@ const api = createApp({
     feed: pgliteAccess(database).feed,
     speed: pgliteAccess(database).speed,
     releases: pgliteAccess(database).releases,
+    llm: pgliteAccess(database).llm,
     issues: pgliteAccess(database).issues,
     live: { waitMs: 25_000, streamMs: 55_000 },
     limiter: pgliteAdapters(database, clock).limiter,
@@ -213,6 +242,15 @@ const api = createApp({
     perMinute: 30,
   },
   annotations: pgliteAccess(database).annotations,
+  replay: {
+    bucket: memoryBucket(new Map()),
+    index: pgliteAccess(database).replays,
+    projects: pgliteAdapters(database, clock).projects,
+    limiter: pgliteAdapters(database, clock).limiter,
+    hasher: webCryptoHasher(),
+    clock,
+    limits: { perMinute: 100, dailyBytes: 50 * 1024 * 1024 },
+  },
   anomalies: {
     store: pgliteAccess(database).anomalies,
     source: pgliteAccess(database).anomalySource,
@@ -235,6 +273,9 @@ Bun.serve({
     const [, scenario] = url.pathname.split("/");
     if (scenario === "vitals") {
       return new Response(vitalsPage(), { headers: { "content-type": "text/html" } });
+    }
+    if (scenario === "replay" || scenario === "replay-proxy") {
+      return new Response(replayPage(scenario), { headers: { "content-type": "text/html" } });
     }
     if (scenario === "direct" || scenario === "proxy" || scenario === "consent") {
       return new Response(page(scenario), { headers: { "content-type": "text/html" } });

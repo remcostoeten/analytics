@@ -1,6 +1,6 @@
 "use client";
 
-import type { PublicProject } from "@spoar/contract";
+import type { Project, PublicProject } from "@spoar/contract";
 import { Link } from "@/shared/ui/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,6 +17,7 @@ import {
   BookIcon,
   BugIcon,
   ChartIcon,
+  CoinIcon,
   FolderIcon,
   GaugeIcon,
   GearIcon,
@@ -38,7 +39,7 @@ import { SidebarToggle } from "./sidebar-toggle";
 import { useHoverIndicator } from "./use-hover-indicator";
 
 type Props = {
-  projects: PublicProject[];
+  projects: (Project | PublicProject)[];
   projectsKnown: boolean;
   isAdmin: boolean;
   isOwner: boolean;
@@ -61,6 +62,7 @@ const projectSections = [
   "overview",
   "speed",
   "releases",
+  "llm",
   "seo",
   "issues",
   "realtime",
@@ -73,6 +75,10 @@ export function currentProject(pathname: string) {
   const match = /^\/(?:admin\/)?projects\/([^/]+)/.exec(pathname);
   const id = match?.[1] ? decodeURIComponent(match[1]) : null;
   return id === "new" ? null : id;
+}
+
+function recordsLlm(projects: Props["projects"], id: string | null) {
+  return projects.some((entry) => entry.id === id && "llmEnabled" in entry && entry.llmEnabled);
 }
 
 const listSections = ["issues", "visitors"];
@@ -256,6 +262,14 @@ export function Sidebar({ projects, projectsKnown, isAdmin, isOwner, signedIn }:
           active: section === "visitors" || section === "sessions",
         },
       );
+    }
+    if (recordsLlm(projects, project)) {
+      workspace.push({
+        label: "AI costs",
+        href: `${projectPath}/llm`,
+        icon: CoinIcon,
+        active: section === "llm",
+      });
     }
     if (isAdmin) {
       workspace.push({

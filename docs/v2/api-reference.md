@@ -55,6 +55,12 @@ A private project answers 404, not 403, to callers without access, so its name d
 | GET | `/v2/projects/:project/releases` | project | Releases first seen in the range (default `90d`) with traffic, errors, new issues and speed (decision 48) |
 | GET | `/v2/projects/:project/releases/compare` | project | Every release metric for `base` and `head` with the delta (decision 48) |
 | POST | `/v2/projects/:project/releases` | admin or project secret key | Deploy hook that marks a release before its first event (decision 48) |
+| POST | `/v2/replay/:session/:seq?visitor=` | ingest keys | One chunk of a recording, gzip or a JSON array, up to 1 MB; 403 while `replayEnabled` is off, 503 without a bucket (decision 45) |
+| GET | `/v2/projects/:project/replays` | analyst, admin, owner or token that lists the project | Recordings, newest first; `visitor` narrows to one visitor |
+| GET | `/v2/projects/:project/replays/:session` | same | One recording with its chunk numbers |
+| GET | `/v2/projects/:project/replays/:session/chunks/:seq` | same | The stored gzip of one chunk |
+| DELETE | `/v2/projects/:project/replays/:session` | admin | Deletes one recording |
+| GET | `/v2/projects/:project/llm` | project, and never anonymous | Cost, tokens, latency and failures of `llm_generation` events: totals, per UTC day, and the 50 most expensive models and features (decision 44) |
 | GET | `/v2/projects/:project/events/catalog` | project | Custom event names, counts and prop types; sample values only with a `read` or `admin` token. |
 | GET | `/v2/projects/:project/privacy` | public while `privacyPage` is on | Facts about the project's data handling as JSON, or Markdown with `format=md`; 404 while `privacyPage` is off (decision 50) |
 | GET | `/v2/projects/:project/seo` | admin | Live site check of the project's domain and up to 20 pages; takes a few seconds and stores nothing (decision 52) |

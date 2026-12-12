@@ -298,6 +298,7 @@ export function createAnalytics<Events extends EventMap = EventMap>(
   const client = methods<Events>({});
   const pluginClient: PluginClient = {
     ...methods<EventMap>({}),
+    key: config.key,
     beforeSend: host.beforeSend,
     onPage: host.onPage,
     onHidden: host.onHidden,

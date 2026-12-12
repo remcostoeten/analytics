@@ -21,9 +21,9 @@ import { fieldErrors, isOrigin, originOf, visibilityChoices } from "../form";
 import type { FieldErrors } from "../form";
 import { failureMessage } from "@/shared/api/failure";
 
-type Props = { project: Project };
+type Props = { project: Project; canReplay: boolean };
 
-export function ProjectSettingsForm({ project }: Props) {
+export function ProjectSettingsForm({ project, canReplay }: Props) {
   const [draft, setDraft] = useState(() => draftOf(project));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
@@ -136,8 +136,8 @@ export function ProjectSettingsForm({ project }: Props) {
           <SwitchRow
             id="publicVisitorData"
             label="Public visitor data"
-            tip="Only matters when the project is public. Off: the public sees totals only. On: anyone can also browse individual visits, visitors and sessions. Team members with detail access see them either way."
-            hint="On a public project, anyone may also read events, visitors and sessions."
+            tip="Only works when Visibility is set to public. Off: people who are not signed in see totals only, like page views. On: anyone can open the visitor list, see what each visitor did, who is online now, and the errors they ran into. Owners, admins and analysts on this project always see this. To share it with a few people, leave this off and add them as analysts under Members."
+            hint="Lets anyone, even signed out, see individual visitors on a public project. Off shows them totals only."
             checked={draft.publicVisitorData}
             onChange={(publicVisitorData) => setDraft({ ...draft, publicVisitorData })}
           />
@@ -162,19 +162,21 @@ export function ProjectSettingsForm({ project }: Props) {
       <section className="grid gap-3">
         <h3 className="text-sm font-medium">Features</h3>
         <div className="settings-group">
-          <SwitchRow
-            id="replayEnabled"
-            label="Session replay"
-            tip="Records what visitors saw on your site so you can play a visit back next to its events. Needs the @spoar/replay package on the site, and a visitor's consent. Form inputs are hidden in recordings."
-            hint="Off by default. While off, replay recordings are refused."
-            checked={draft.replayEnabled}
-            onChange={(replayEnabled) => setDraft({ ...draft, replayEnabled })}
-          />
+          {canReplay ? (
+            <SwitchRow
+              id="replayEnabled"
+              label="Session replay"
+              tip="Records visits so you can watch them next to their events. Needs the replay plugin from @spoar/sdk/replay on your site, and only records visitors who gave consent. Form values and page text are masked. Recordings are never public and stay until you delete them or turn on automatic deletion."
+              hint="Records what visitors see and do. Needs the replay plugin and the visitor's consent."
+              checked={draft.replayEnabled}
+              onChange={(replayEnabled) => setDraft({ ...draft, replayEnabled })}
+            />
+          ) : null}
           <SwitchRow
             id="llmEnabled"
-            label="LLM observability"
-            tip="Stores the cost, duration and errors of the language model calls your app makes through @spoar/llm. Your provider key never leaves your app."
-            hint="Off by default. While off, LLM call telemetry is refused."
+            label="AI costs"
+            tip="Stores the cost, duration and errors of the AI calls your app makes, and adds an AI costs page to the sidebar. Needs observeLlm from @spoar/sdk/llm on your server. Prompts, answers and your provider key are never sent."
+            hint="Records what the AI calls in your app cost. Needs a few lines of code in your app first."
             checked={draft.llmEnabled}
             onChange={(llmEnabled) => setDraft({ ...draft, llmEnabled })}
           />

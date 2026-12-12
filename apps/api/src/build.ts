@@ -5,6 +5,7 @@ import {
   defaultStages,
   ipSecretProblem,
 } from "@spoar/engine";
+import type { ReplayBucket } from "@spoar/engine";
 import {
   neonTransact,
   postgresAccess,
@@ -37,6 +38,7 @@ export type Host = {
   adapter?: ElysiaAdapter;
   liveSocket: boolean;
   commit: string | null;
+  replayBucket?: ReplayBucket | null;
 };
 
 function googleCredentials(text: string | undefined) {
@@ -178,6 +180,7 @@ export function buildApi(host: Host) {
       feed: stores.feed,
       speed: stores.speed,
       releases: stores.releases,
+      llm: stores.llm,
       issues: stores.issues,
       live: { waitMs: 25_000, streamMs: 55_000 },
       limiter: memoryLimiter(clock),
@@ -229,6 +232,20 @@ export function buildApi(host: Host) {
         clock: () => clock.now(),
       }),
     },
+    replay: host.replayBucket
+      ? {
+          bucket: host.replayBucket,
+          index: stores.replays,
+          projects: ingestProjects,
+          hasher,
+          limiter: memoryLimiter(clock),
+          clock,
+          limits: {
+            perMinute: Number(process.env.REPLAY_RATE_LIMIT ?? 60),
+            dailyBytes: Number(process.env.REPLAY_DAILY_MB ?? 200) * 1024 * 1024,
+          },
+        }
+      : null,
     github: githubDirectory({ send: fetch, token: process.env.GITHUB_TOKEN || null }),
     history: {
       repo: "remcostoeten/analytics",

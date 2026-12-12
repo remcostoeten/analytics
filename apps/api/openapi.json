@@ -48,6 +48,14 @@
       "description": "Core Web Vitals and the Real Experience Score"
     },
     {
+      "name": "Session replay",
+      "description": "Recordings of visits, never public"
+    },
+    {
+      "name": "LLM",
+      "description": "Cost, latency and failures of your app's language model calls"
+    },
+    {
       "name": "SEO",
       "description": "The live site check and Google Search Console"
     },
@@ -419,6 +427,10 @@
                       "format": "date-time",
                       "description": "The server's current time.",
                       "type": "string"
+                    },
+                    "replay": {
+                      "description": "Whether this install has a bucket for session replay.",
+                      "type": "boolean"
                     },
                     "runtime": {
                       "description": "The runtime and its version, such as `bun 1.3.14`.",
@@ -30570,6 +30582,1339 @@
         "operationId": "getV2ProjectsByProjectReleasesCompare"
       }
     },
+    "/v2/projects/{project}/llm": {
+      "get": {
+        "summary": "LLM costs",
+        "description": "Cost, tokens, latency and failures of the `llm_generation` events in the range (`period` is `30d` by default): the totals, one entry per UTC day, and the 50 most expensive models and features. `costUsd` uses the price each call was recorded with; `unpricedCalls` counts the calls of models without a known price. Never public: it needs a member or token that lists the project.",
+        "tags": [
+          "LLM"
+        ],
+        "security": [
+          {},
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "description": "Start of the range; send with `to`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "description": "End of the range, exclusive.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d",
+                "90d",
+                "12mo",
+                "all"
+              ],
+              "description": "A range ending at the start of the current UTC hour, so today is included. Ignored when `from` and `to` are sent; `30d` by default."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "totals": {
+                          "calls": 12,
+                          "errors": 1,
+                          "costUsd": 0.0425,
+                          "unpricedCalls": 0,
+                          "inputTokens": 14000,
+                          "outputTokens": 2900,
+                          "cachedTokens": 0,
+                          "durationP50": 820,
+                          "durationP95": 2400,
+                          "firstTokenP50": 310
+                        },
+                        "days": [
+                          {
+                            "bucket": "2026-12-11",
+                            "calls": 4,
+                            "costUsd": 0.01
+                          },
+                          {
+                            "bucket": "2026-12-12",
+                            "calls": 8,
+                            "costUsd": 0.0325
+                          }
+                        ],
+                        "models": [
+                          {
+                            "name": "claude-sonnet-5-5",
+                            "calls": 8,
+                            "errors": 0,
+                            "costUsd": 0.04,
+                            "unpricedCalls": 0,
+                            "inputTokens": 10000,
+                            "outputTokens": 2000,
+                            "cachedTokens": 0,
+                            "durationP50": 820,
+                            "durationP95": 2400,
+                            "firstTokenP50": 310
+                          },
+                          {
+                            "name": "claude-haiku-5-5",
+                            "calls": 4,
+                            "errors": 1,
+                            "costUsd": 0.0025,
+                            "unpricedCalls": 0,
+                            "inputTokens": 4000,
+                            "outputTokens": 900,
+                            "cachedTokens": 0,
+                            "durationP50": 820,
+                            "durationP95": 2400,
+                            "firstTokenP50": 310
+                          }
+                        ],
+                        "features": [
+                          {
+                            "name": "summarize",
+                            "calls": 11,
+                            "errors": 0,
+                            "costUsd": 0.0424,
+                            "unpricedCalls": 0,
+                            "inputTokens": 13900,
+                            "outputTokens": 2890,
+                            "cachedTokens": 0,
+                            "durationP50": 820,
+                            "durationP95": 2400,
+                            "firstTokenP50": 310
+                          },
+                          {
+                            "name": null,
+                            "calls": 1,
+                            "errors": 1,
+                            "costUsd": 0.0001,
+                            "unpricedCalls": 0,
+                            "inputTokens": 100,
+                            "outputTokens": 10,
+                            "cachedTokens": 0,
+                            "durationP50": 820,
+                            "durationP95": 2400,
+                            "firstTokenP50": 310
+                          }
+                        ]
+                      },
+                      "range": {
+                        "from": "2026-12-11T00:00:00.000Z",
+                        "to": "2026-12-13T00:00:00.000Z"
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "range"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "totals",
+                        "days",
+                        "models",
+                        "features"
+                      ],
+                      "properties": {
+                        "totals": {
+                          "type": "object",
+                          "required": [
+                            "calls",
+                            "errors",
+                            "costUsd",
+                            "unpricedCalls",
+                            "inputTokens",
+                            "outputTokens",
+                            "cachedTokens",
+                            "durationP50",
+                            "durationP95",
+                            "firstTokenP50"
+                          ],
+                          "properties": {
+                            "calls": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "errors": {
+                              "minimum": 0,
+                              "description": "Calls that failed.",
+                              "type": "integer"
+                            },
+                            "costUsd": {
+                              "minimum": 0,
+                              "description": "US dollars, from the price of the model when each call was recorded.",
+                              "type": "number"
+                            },
+                            "unpricedCalls": {
+                              "minimum": 0,
+                              "description": "Successful calls without a known price, which `costUsd` leaves out.",
+                              "type": "integer"
+                            },
+                            "inputTokens": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "outputTokens": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "cachedTokens": {
+                              "minimum": 0,
+                              "description": "Input tokens read from the cache.",
+                              "type": "integer"
+                            },
+                            "durationP50": {
+                              "description": "Median call duration in milliseconds.",
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "durationP95": {
+                              "description": "95th percentile duration in milliseconds.",
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "firstTokenP50": {
+                              "description": "Median time to the first token of streamed calls.",
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "days": {
+                          "description": "One entry per UTC day in the range, including days without calls.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "bucket",
+                              "calls",
+                              "costUsd"
+                            ],
+                            "properties": {
+                              "bucket": {
+                                "type": "string"
+                              },
+                              "calls": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "costUsd": {
+                                "minimum": 0,
+                                "description": "US dollars, from the price of the model when each call was recorded.",
+                                "type": "number"
+                              }
+                            }
+                          }
+                        },
+                        "models": {
+                          "description": "The 50 most expensive models.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "calls",
+                              "errors",
+                              "costUsd",
+                              "unpricedCalls",
+                              "inputTokens",
+                              "outputTokens",
+                              "cachedTokens",
+                              "durationP50",
+                              "durationP95",
+                              "firstTokenP50",
+                              "name"
+                            ],
+                            "properties": {
+                              "calls": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "errors": {
+                                "minimum": 0,
+                                "description": "Calls that failed.",
+                                "type": "integer"
+                              },
+                              "costUsd": {
+                                "minimum": 0,
+                                "description": "US dollars, from the price of the model when each call was recorded.",
+                                "type": "number"
+                              },
+                              "unpricedCalls": {
+                                "minimum": 0,
+                                "description": "Successful calls without a known price, which `costUsd` leaves out.",
+                                "type": "integer"
+                              },
+                              "inputTokens": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "outputTokens": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "cachedTokens": {
+                                "minimum": 0,
+                                "description": "Input tokens read from the cache.",
+                                "type": "integer"
+                              },
+                              "durationP50": {
+                                "description": "Median call duration in milliseconds.",
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "durationP95": {
+                                "description": "95th percentile duration in milliseconds.",
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "firstTokenP50": {
+                                "description": "Median time to the first token of streamed calls.",
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "name": {
+                                "description": "Null for calls without this label.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "features": {
+                          "description": "The 50 most expensive features.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "calls",
+                              "errors",
+                              "costUsd",
+                              "unpricedCalls",
+                              "inputTokens",
+                              "outputTokens",
+                              "cachedTokens",
+                              "durationP50",
+                              "durationP95",
+                              "firstTokenP50",
+                              "name"
+                            ],
+                            "properties": {
+                              "calls": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "errors": {
+                                "minimum": 0,
+                                "description": "Calls that failed.",
+                                "type": "integer"
+                              },
+                              "costUsd": {
+                                "minimum": 0,
+                                "description": "US dollars, from the price of the model when each call was recorded.",
+                                "type": "number"
+                              },
+                              "unpricedCalls": {
+                                "minimum": 0,
+                                "description": "Successful calls without a known price, which `costUsd` leaves out.",
+                                "type": "integer"
+                              },
+                              "inputTokens": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "outputTokens": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "cachedTokens": {
+                                "minimum": 0,
+                                "description": "Input tokens read from the cache.",
+                                "type": "integer"
+                              },
+                              "durationP50": {
+                                "description": "Median call duration in milliseconds.",
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "durationP95": {
+                                "description": "95th percentile duration in milliseconds.",
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "firstTokenP50": {
+                                "description": "Median time to the first token of streamed calls.",
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "name": {
+                                "description": "Null for calls without this label.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "range": {
+                      "description": "The time range the numbers cover, in UTC.",
+                      "type": "object",
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "properties": {
+                        "from": {
+                          "format": "date-time",
+                          "description": "Start of the range, inclusive.",
+                          "type": "string"
+                        },
+                        "to": {
+                          "format": "date-time",
+                          "description": "End of the range, exclusive.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectLlm"
+      }
+    },
+    "/v2/replay/{session}/{seq}": {
+      "post": {
+        "summary": "Upload a replay chunk",
+        "description": "One chunk of a recording as rrweb events: a gzipped JSON array, or a plain one that the API compresses, up to 1 MB. The key works as for events. `403` while the project's `replayEnabled` is off, `429` past the limit per session or the project's daily size, `503` when the install has no bucket. The same `seq` again replaces the chunk.",
+        "tags": [
+          "Session replay"
+        ],
+        "security": [
+          {
+            "projectKey": []
+          },
+          {
+            "apiToken": []
+          },
+          {},
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "seq",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "maximum": 999,
+              "anyOf": [
+                {
+                  "format": "integer",
+                  "default": 0,
+                  "type": "string"
+                },
+                {
+                  "minimum": 0,
+                  "maximum": 999,
+                  "type": "integer"
+                }
+              ]
+            }
+          },
+          {
+            "name": "visitor",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "The project's public key.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Response for status 202",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "bytes"
+                  ],
+                  "properties": {
+                    "bytes": {
+                      "minimum": 0,
+                      "description": "The size of the chunk as stored, gzipped.",
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postV2ReplayBySessionBySeq"
+      }
+    },
+    "/v2/projects/{project}/replays": {
+      "get": {
+        "summary": "List replays",
+        "description": "The project's recordings, newest first. Never public: it needs an owner, admin or analyst who lists the project, or a token that does.",
+        "tags": [
+          "Session replay"
+        ],
+        "security": [
+          {},
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Rows per page.",
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "description": "The `nextCursor` from the previous page; leave it out for the first page.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "visitor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Only this visitor's recordings.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": [
+                        {
+                          "session": "01930000-0000-7000-a000-000000000001",
+                          "visitor": "01930000-0000-7000-9000-000000000001",
+                          "startedAt": "2026-12-12T10:00:00.000Z",
+                          "endedAt": "2026-12-12T10:00:40.000Z",
+                          "chunks": 2,
+                          "bytes": 48213
+                        }
+                      ],
+                      "nextCursor": null
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "session",
+                          "visitor",
+                          "startedAt",
+                          "endedAt",
+                          "chunks",
+                          "bytes"
+                        ],
+                        "properties": {
+                          "session": {
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                            "type": "string"
+                          },
+                          "visitor": {
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                            "type": "string"
+                          },
+                          "startedAt": {
+                            "format": "date-time",
+                            "description": "When the first chunk arrived.",
+                            "type": "string"
+                          },
+                          "endedAt": {
+                            "format": "date-time",
+                            "description": "When the last chunk arrived.",
+                            "type": "string"
+                          },
+                          "chunks": {
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "bytes": {
+                            "minimum": 0,
+                            "description": "The stored size, gzipped.",
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "nextCursor": {
+                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectReplays"
+      }
+    },
+    "/v2/projects/{project}/replays/{session}": {
+      "get": {
+        "summary": "Read a replay",
+        "description": "One recording and the chunks it is made of.",
+        "tags": [
+          "Session replay"
+        ],
+        "security": [
+          {},
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "session": "01930000-0000-7000-a000-000000000001",
+                        "visitor": "01930000-0000-7000-9000-000000000001",
+                        "startedAt": "2026-12-12T10:00:00.000Z",
+                        "endedAt": "2026-12-12T10:00:40.000Z",
+                        "chunks": 2,
+                        "bytes": 48213,
+                        "seqs": [
+                          0,
+                          1
+                        ]
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "session",
+                        "visitor",
+                        "startedAt",
+                        "endedAt",
+                        "chunks",
+                        "bytes",
+                        "seqs"
+                      ],
+                      "properties": {
+                        "session": {
+                          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                          "type": "string"
+                        },
+                        "visitor": {
+                          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                          "type": "string"
+                        },
+                        "startedAt": {
+                          "format": "date-time",
+                          "description": "When the first chunk arrived.",
+                          "type": "string"
+                        },
+                        "endedAt": {
+                          "format": "date-time",
+                          "description": "When the last chunk arrived.",
+                          "type": "string"
+                        },
+                        "chunks": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "bytes": {
+                          "minimum": 0,
+                          "description": "The stored size, gzipped.",
+                          "type": "integer"
+                        },
+                        "seqs": {
+                          "description": "The chunks to read, in order. A gap is a chunk that never arrived.",
+                          "type": "array",
+                          "items": {
+                            "minimum": 0,
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectReplaysBySession"
+      },
+      "delete": {
+        "summary": "Delete a replay",
+        "description": "Deletes one recording for good. The session's events stay.",
+        "tags": [
+          "Session replay"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response for status 204"
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "deleteV2ProjectsByProjectReplaysBySession"
+      }
+    },
+    "/v2/projects/{project}/replays/{session}/chunks/{seq}": {
+      "get": {
+        "summary": "Read a replay chunk",
+        "description": "The stored gzip of one chunk: a JSON array of rrweb events. Answers `application/gzip` and is never cached.",
+        "tags": [
+          "Session replay"
+        ],
+        "security": [
+          {},
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "seq",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "maximum": 999,
+              "anyOf": [
+                {
+                  "format": "integer",
+                  "default": 0,
+                  "type": "string"
+                },
+                {
+                  "minimum": 0,
+                  "maximum": 999,
+                  "type": "integer"
+                }
+              ]
+            }
+          }
+        ],
+        "operationId": "getV2ProjectsByProjectReplaysBySessionChunksBySeq"
+      }
+    },
     "/v2/projects/{project}/anomalies": {
       "get": {
         "summary": "Traffic anomalies",
@@ -36697,7 +38042,7 @@
     "/v2/admin/jobs/cleanup": {
       "post": {
         "summary": "Delete expired rows",
-        "description": "For projects with `retentionEnabled` on, deletes events, sessions, raw speed rows, log lines, traffic anomalies and finished alert deliveries older than `retentionDays`, up to 50,000 of each per run. Other projects keep them. Also deletes expired widget tokens, ingest and sign-in rate limit rows older than a day and the rows of deleted projects; `rowsDeleted` is the total. Needs the cron secret.",
+        "description": "For projects with `retentionEnabled` on, deletes events, sessions, raw speed rows, log lines, traffic anomalies and finished alert deliveries older than `retentionDays`, up to 50,000 of each per run. Other projects keep them. Also deletes expired widget tokens, ingest and sign-in rate limit rows older than a day and the rows of deleted projects. With a replay bucket it deletes the recordings of the same projects too, up to 5,000 chunks per run. `rowsDeleted` is the total. Needs the cron secret.",
         "tags": [
           "Jobs"
         ],

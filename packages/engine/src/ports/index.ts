@@ -92,6 +92,16 @@ export type {
   Traffic,
 } from "./reads";
 export type {
+  NewReplayChunk,
+  ReplayAdded,
+  ReplayBucket,
+  ReplayChunk,
+  ReplayIndex,
+  ReplayPage,
+  ReplayRecord,
+} from "./replay";
+export type { LlmScope, LlmStore } from "./llm";
+export type {
   ReleaseFacts,
   ReleasePair,
   ReleaseScope,

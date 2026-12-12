@@ -144,11 +144,11 @@ function failure(code: ClientErrorCode, message: string): ClientError {
 /**
  * @name createSend
  * @description Builds the one HTTP layer every client method uses: `json` for routes that answer
- * JSON and `text` for CSV and SQL downloads. Both add the bearer token or browser credentials from
+ * JSON, `text` for CSV and SQL downloads and `bytes` for binary ones. All add the bearer token or browser credentials from
  * the options, append the query string (repeating array values), stop after `timeoutMs`, and turn
  * any failure into a `ClientError` whose `code` is the API's own code when the body carries one.
  * A `token` that is the empty string (an unset environment variable) answers `NO_TOKEN` without
- * a request, while no `token` at all sends anonymously. Neither ever throws.
+ * a request, while no `token` at all sends anonymously. None ever throws.
  *
  * @example
  * const send = createSend({ endpoint: "https://api.analytics.remcostoeten.nl", token });
@@ -183,7 +183,7 @@ export function createSend(options: ClientOptions): Send {
     return answer.ok ? ok(answer.value.body) : err(fromHttpError(answer.error));
   }
 
-  async function text(call: Call): ClientResult<string> {
+  async function bytes(call: Call): ClientResult<ArrayBuffer> {
     if (noToken) return err(noToken);
     const url = withQuery(`${base}${call.path}`, call.query);
     const timeoutMs = call.timeoutMs ?? options.timeoutMs ?? defaultTimeoutMs;
@@ -193,18 +193,18 @@ export function createSend(options: ClientOptions): Send {
         method: call.method,
         headers: {
           ...authorization,
-          accept: "text/csv, application/sql, text/plain, application/json",
+          accept: "text/csv, application/sql, text/plain, application/json, application/gzip",
           ...(body === undefined ? {} : { "content-type": "application/json" }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: combinedSignal(call.signal, timeoutMs),
       });
-      const content = await response.text();
+      const content = await response.arrayBuffer();
       if (!response.ok) {
         return err(
           fromEnvelope(
             response.status,
-            content,
+            new TextDecoder().decode(content),
             `${call.method} ${call.path} answered ${response.status}`,
           ),
         );
@@ -218,5 +218,10 @@ export function createSend(options: ClientOptions): Send {
     }
   }
 
-  return { json, text };
+  async function text(call: Call): ClientResult<string> {
+    const content = await bytes(call);
+    return content.ok ? ok(new TextDecoder().decode(content.value)) : content;
+  }
+
+  return { json, text, bytes };
 }

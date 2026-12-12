@@ -1,5 +1,12 @@
 # @spoar/client
 
+## 2.3.0
+
+### Minor Changes
+
+- 5fcbb31: Add `@spoar/sdk/llm` with `observeLlm()`, AI SDK middleware that records the tokens, cost, duration and failures of your app's model calls without sending prompts, answers or the provider key. The read client gets `llm()` on a project scope, with the cost per day, model and feature.
+- 00e52e3: Add `@spoar/sdk/replay` with the `replay()` plugin, which records visits after consent with form values and page text masked, and let `createProxy` pass recordings on. It needs `@rrweb/record` and a project with session replay on. The read client gets `replays()`, `replay()`, `replayEvents()` and `deleteReplay()` on a project scope.
+
 ## 2.2.0
 
 ### Minor Changes

@@ -96,6 +96,9 @@ export {
 } from "./speed/score";
 export type { VitalName, VitalRating } from "./speed/score";
 export { rawVitalsFrom } from "./speed/retention";
+export { deleteReplay, replayKey, storeReplayChunk, sweepReplays } from "./replay/recordings";
+export type { ReplayLimits, ReplayPorts, ReplayStore, ReplayUpload } from "./replay/recordings";
+export { generationCost, modelPrice } from "./llm/cost";
 export { markNewReleases, markRelease } from "./releases/marks";
 export type { ReleaseMark } from "./releases/marks";
 export { maxReleaseTitleName, releaseTitle } from "./releases/title";

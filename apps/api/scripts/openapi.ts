@@ -5,6 +5,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { createEngine } from "@spoar/engine";
 import { alerts, apiLinks, discord, mail, smtp, webhook } from "@spoar/engine/alerts";
 import { fixedClock, memoryLogger } from "@spoar/engine/adapters/memory";
+import { memoryBucket } from "@spoar/engine/adapters/replay-bucket";
 import { pgliteAccess, pgliteAdapters } from "@spoar/engine/adapters/pglite";
 import { webCryptoHasher } from "@spoar/engine/adapters/system";
 
@@ -55,6 +56,7 @@ async function openapiDocument(): Promise<string> {
       feed: stores.feed,
       speed: stores.speed,
       releases: stores.releases,
+      llm: stores.llm,
       issues: stores.issues,
       live: { waitMs: 0, streamMs: 0 },
       limiter: adapters.limiter,
@@ -71,6 +73,15 @@ async function openapiDocument(): Promise<string> {
       perMinute: 1,
     },
     annotations: stores.annotations,
+    replay: {
+      bucket: memoryBucket(new Map()),
+      index: stores.replays,
+      projects: adapters.projects,
+      limiter: adapters.limiter,
+      hasher,
+      clock,
+      limits: { perMinute: 1, dailyBytes: 1 },
+    },
     anomalies: { store: stores.anomalies, source: stores.anomalySource },
     authHandler: null,
     ops: stores.ops,

@@ -18,6 +18,8 @@ The v2 API on Elysia. Production runs it as the Cloudflare Worker `spoar-api`, a
 | `GET /v2/projects/:project/paths`, `retention`, `heatmap`, `map` | Page paths (`page`, `direction`), weekly or monthly retention cohorts, the weekday and hour heatmap in a `timezone`, and visitors per country, region or city with coordinates |
 | `GET /v2/projects/:project/realtime/events` | The live feed through the engine's `RealtimeFeed` port: long-polls with `after` (25 s wait, a check every 2 s) or streams server-sent events for `Accept: text/event-stream`, resuming from `Last-Event-ID`. Visitor and session ids need `detail` access |
 | `GET /v2/projects/:project/speed`, `speed/timeseries`, `speed/routes`, `speed/elements`, and the same under `/v2/speed` | Speed insights from `web_vitals`: the Real Experience Score and per-metric percentiles by `device` and `percentile`, per day, per route worst first, and the selectors behind slow values; values under 20 samples are null |
+| `POST /v2/replay/:session/:seq`, `GET /v2/projects/:project/replays`, `replays/:session`, `replays/:session/chunks/:seq`, `DELETE replays/:session` | Session replay: upload with the ingest keys, watch as an analyst, admin or token, delete as an admin; 503 without the `REPLAY_BUCKET` binding |
+| `GET /v2/projects/:project/llm` | Cost, tokens, latency and failures of `llm_generation` events, for members and tokens that list the project; ingest takes those events only with the secret key and while `llmEnabled` is on |
 | `GET /v2/projects/:project/issues`, `issues/:issue`, `issues/:issue/events`, `PATCH issues/:issue`, `GET /v2/issues` | Error tracking: errors grouped into issues by fingerprint at ingest, with counts, visitors, releases and regressions; lists and events at the `detail` level, status changes for admins; `filter[issue]=iss_<id>` on any breakdown |
 | `GET /v2/projects/:project/seo`, `search-console`, `search-console/index` | For admins: the live site check, Google Search Console numbers and Google's index status per page |
 | `GET, DELETE /v2/search-console`, `POST /v2/search-console/connect` | For the owner: the Google account Search Console is read with |
@@ -59,6 +61,8 @@ Every response carries `x-request-id`, and every error uses the envelope `{ erro
 | `MAXMIND_LICENSE_KEY` | For production builds | A free GeoLite2 license key; the build downloads from MaxMind and checks the SHA-256. Without it the build uses a community mirror, which is fine for local work |
 | `MAIL_URL` | For mail alerts | The SMTP server, `smtps://user:password@host:465` or `smtp://...:587` (`STARTTLS`); read by `analytics.config.ts` |
 | `MAIL_FROM` | No | The sender of alert mail; defaults to `Analytics <remco@gmail.com>` |
+| `REPLAY_DAILY_MB` | No | Megabytes of recordings per project per UTC day; defaults to 200 |
+| `REPLAY_RATE_LIMIT` | No | Replay chunks per session per minute; defaults to 60 |
 | `CRUX_API_KEY` | For the crux job | A Google API key with the Chrome UX Report API enabled |
 | `GOOGLE_SEARCH_CREDENTIALS` | For Search Console | The JSON key of a Google service account, or an `authorized_user` JSON with a refresh token |
 | `GITHUB_TOKEN` | No | A GitHub token with public repository read access; raises the commit history rate limit on the landing page from 60 to 5000 requests an hour |

@@ -8,12 +8,13 @@ The v2 dashboard on Next, laid out after Cloudflare's Web Analytics. It is serve
 | `/` | Every project you can read, with pageviews and visitors over the last 24 hours |
 | `/projects/:id`, `/projects/:id/:metric` | Web analytics for one project: a Core Web Vitals card and the metric rail (refreshed every five minutes), filters, time range, summary chart with annotations and per-series totals, a country map with the top countries, and sources. Visitors sit at the project root; the other metrics are `pageviews`, `visits` (sessions), `bounce-rate` and `duration` |
 | `/projects/:id/speed/:vital` | Core Web Vitals per metric and percentile: the vitals rail, thresholds on the chart, routes and slow elements that filter on click |
+| `/projects/:id/llm` | What the app's AI calls cost, per day, feature and model, with their duration and failures; in the sidebar for admins while the project records them |
 | `/projects/:id/issues`, `/projects/:id/issues/:issue` | Grouped errors by status, and one issue with its events, stacks and breadcrumbs; admins resolve, ignore and reopen |
 | `/projects/:id/overview` | Traffic overview in Cloudflare's layout: KPI tiles with sparklines and change, page views over time, a device donut, top countries, the human, bot and internal split, and top paths, hosts, referrers, browsers, operating systems and channels |
 | `/projects/:id/realtime` | Visitors now, live events, active visitors and sessions, polled every five seconds through TanStack Query with a visible countdown |
 | `/projects/:id/logs[/human\|bots\|internal]` | The raw event log: page views by outcome over time, a field sidebar with the top values per field as filters, and 50 events per page that expand to every field, with links to the session and visitor. Defaults to all traffic; needs sign-in |
 | `/projects/:id/visitors`, `/projects/:id/visitors/:visitor` | The visitor list in the range, and one visitor with their facts and visits |
-| `/projects/:id/sessions/:session` | One session as an ordered timeline of pageviews and events |
+| `/projects/:id/sessions/:session` | One session: a summary of what happened, the recording when there is one, and an ordered timeline of pageviews and events that jumps through the recording |
 | `/projects/:id/seo`, `/projects/:id/seo/search` | For admins: the live site check with what to fix per page, and Search Console clicks, queries, pages, sitemaps and index status. The owner connects the Google account there |
 | `/admin/projects`, `/admin/tokens` | Projects, their settings and keys, and API tokens, for the owner and admins |
 

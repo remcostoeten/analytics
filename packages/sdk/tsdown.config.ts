@@ -27,6 +27,8 @@ export default defineConfig([
     clean: false,
   },
   { ...shared, entry: { server: "src/server/index.ts" }, clean: false },
+  { ...shared, entry: { llm: "src/llm/index.ts" }, clean: false },
+  { ...shared, entry: { replay: "src/replay/index.ts" }, clean: false },
   { ...shared, entry: { proxy: "src/proxy/index.ts" }, clean: false },
   { ...shared, entry: { admin: "src/admin/index.ts" }, clean: false },
   { ...adapter, entry: { vue: "src/vue/index.ts" } },

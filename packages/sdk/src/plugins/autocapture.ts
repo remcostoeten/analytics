@@ -3,6 +3,7 @@ import { noop } from "@spoar/shared/noop";
 import type { Nullable } from "@spoar/shared/semantic";
 
 import { definePlugin } from "../core/plugin-host";
+import { redact, tokenLike } from "../core/redact";
 
 export type AutocaptureOptions = {
   kinds?: AutocaptureKind[];
@@ -18,13 +19,6 @@ const targets: { [type: string]: string } = {
 
 // Field types and autocomplete tokens for personal data, such as `password`, `tel-national` or `cc-number`.
 const sensitive = /mail|tel|cc-|name|word|one-time|addr|postal|bday/i;
-// An email, six digits in a row, or a run of 8+ letters and digits holding at least one digit.
-const tokenLike = /@|%40|\d{6}|(^|[^a-z\d])(?=[a-z]*\d)[a-z\d]{8,}/i;
-
-function redact(path: string) {
-  return path.replace(/[^/]+/g, (part) => (tokenLike.test(part) ? ":redacted" : part));
-}
-
 function pathOf(raw: Nullable<string>) {
   const link = document.createElement("a");
   link.href = raw ?? "";

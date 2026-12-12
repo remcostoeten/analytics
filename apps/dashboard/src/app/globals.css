@@ -2853,6 +2853,29 @@
   color: var(--muted);
 }
 
+.replay-frame {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+
+  & iframe {
+    border: 0;
+    background: #fff;
+  }
+}
+
+.timeline-seek {
+  text-align: left;
+  border-radius: 4px;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--accent);
+    outline: none;
+  }
+}
+
 .timeline {
   display: grid;
   gap: 0;

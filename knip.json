@@ -17,6 +17,7 @@
         "scripts/*.ts"
       ],
       "ignoreDependencies": [
+        "cloudflare",
         "wrangler"
       ]
     },

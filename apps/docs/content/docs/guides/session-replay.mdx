@@ -1,0 +1,99 @@
+---
+title: Record visits
+description: Turn on session replay, choose what is masked, watch a visit next to its events, and delete recordings.
+icon: Clapperboard
+---
+
+Session replay records what happens on the page during a visit, so you can watch it next to the visit's events. It is the one feature that stores what a visitor saw, so it starts masked, needs consent and is never public.
+
+## Before you start
+
+- The API needs a private Cloudflare R2 bucket. On an install without one, the dashboard leaves the switch out. See [Set up the bucket](#set-up-the-bucket).
+- The visitor has to give consent through `analytics.consent.grant()`. Without that call nothing is recorded, also with `consent: "optional"`.
+
+## Record your site
+
+1. Open the project's settings in the dashboard and turn on **Session replay**.
+2. Install the recorder next to the SDK:
+
+```sh
+bun add @rrweb/record
+```
+
+3. Add the plugin:
+
+```ts
+import { createAnalytics } from "@spoar/sdk";
+import { autocapture } from "@spoar/sdk/plugins";
+import { replay } from "@spoar/sdk/replay";
+
+createAnalytics({
+  project: "example.com",
+  key: "pk_...",
+  endpoint: "/_ra",
+  consent: "required",
+  plugins: [autocapture(), replay()],
+});
+```
+
+If you use the [proxy](/docs/guides/proxy), update `@spoar/sdk` on the server too, because older versions do not pass recordings on.
+
+4. Open a visit in the dashboard, under **Visitors**. A recorded visit has a **Recording** section above its trail. Select the time of a step in the trail to see that moment.
+
+The recorder is about 23 KB gzipped and loads only once a visit is recorded.
+
+## Options
+
+| Option | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `sampleRate` | `number` | `1` | The share of visits to record, from 0 to 1 |
+| `minDurationMs` | `number` | `3000` | Shorter visits are not sent |
+| `maskAllText` | `boolean` | `true` | Replaces page text with asterisks |
+| `maskTextSelector` | `string` | `[data-spoar-mask]` | What stays masked when `maskAllText` is `false` |
+| `blockSelector` | `string` | `[data-spoar-block]` | Elements that are left out and show as an empty box |
+
+## What is masked
+
+| On the page | In the recording |
+| --- | --- |
+| Form values | Always masked |
+| Page text | Masked. Add `data-spoar-unmask` to an element to show its text, such as your navigation |
+| `title`, `alt`, `placeholder` and `aria-label` | Masked together with page text |
+| URLs in links, images and the address | Without query string and hash. In links, parts that look like an id, a token or an email address are replaced |
+| `data-*` attributes that look like an id or an email address | Emptied |
+| Canvas, video and frames from other sites | Not recorded |
+
+Images are not masked: the recording keeps their address and loads them again when you watch it. Put `data-spoar-block` on images that show a person or a document. An image whose address needs its query string, such as one from an image optimizer, stays empty.
+
+Watch one of your own visits before you turn on `maskAllText: false` for everyone.
+
+## When recording stops
+
+- The visitor opts out, revokes consent or your app calls `reset()`. What was not sent yet is dropped.
+- The browser sends Do Not Track or Global Privacy Control, unless `privacySignals` is `"ignore"`. Then recording never starts.
+- The API refuses a chunk, because the switch is off or the project reached its daily size.
+- The visit reaches 1,000 chunks, which is more than two and a half hours of activity.
+
+Revoking consent does not delete what was already sent. Delete that recording in the dashboard if the visitor asks for it.
+
+## Who can watch
+
+Owners, admins and analysts of the project, and API tokens that list it. Viewers and signed-out people cannot, also when the project is public and **Public visitor data** is on.
+
+## Delete recordings
+
+An admin deletes one recording with **Delete** on the visit. Deleting a project deletes its recordings in the next nightly cleanup. Other recordings stay until you turn on **Automatic deletion** in the project's settings; then they go after the same number of days as the events.
+
+## Set up the bucket
+
+On your own install, create a private R2 bucket without a public domain, add it to `env` in `apps/api/cloudflare.config.ts` and deploy the API:
+
+```ts
+REPLAY_BUCKET: bindings.r2({ name: "spoar-replays" }),
+```
+
+A project can store 200 MB a day. Change that with the API variable `REPLAY_DAILY_MB`. Only the Cloudflare Worker can store recordings; an API on Bun or Vercel has no bucket adapter yet.
+
+## Tell your visitors
+
+Recording a visit is processing of personal data in most places, also when it is masked. Say in your consent text and your privacy policy that you record visits, what is masked, how long you keep recordings and who can watch them. The [privacy page](/docs/guides/privacy-page) of the project says that session replay is on.

@@ -50,6 +50,32 @@ describe("createProxy", () => {
     expect(call?.headers.get("x-visitor-ua")).toBe("Mozilla/5.0 Firefox/130.0");
   });
 
+  test("sends a replay chunk to the replay route as it came", async () => {
+    const sent: { url: string; body: ArrayBuffer }[] = [];
+    const proxy = createProxy({
+      secret: "sk_test",
+      endpoint: "https://api.example.test",
+      fetch: async (url, init) => {
+        sent.push({ url, body: await new Response(init.body).arrayBuffer() });
+        return new Response(null, { status: 202 });
+      },
+    });
+    const chunk = new Uint8Array([0x1f, 0x8b, 0xff, 0x00]);
+    function post(body: Uint8Array<ArrayBuffer>) {
+      return proxy(
+        new Request("https://remcostoeten.nl/_ra?replay=s1/../x&seq=3&visitor=v1", {
+          method: "POST",
+          body,
+          headers: { origin: "https://remcostoeten.nl" },
+        }),
+      );
+    }
+    expect((await post(chunk)).status).toBe(202);
+    expect(sent[0]?.url).toBe("https://api.example.test/v2/replay/s1%2F..%2Fx/3?visitor=v1");
+    expect([...new Uint8Array(sent[0]?.body ?? [])]).toEqual([...chunk]);
+    expect((await post(new Uint8Array(1024 * 1024 + 1))).status).toBe(413);
+  });
+
   test.each([
     ["no secret", {}, () => browserPost(), 500],
     ["a GET", undefined, () => new Request("https://remcostoeten.nl/_ra"), 405],

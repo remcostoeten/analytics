@@ -3,11 +3,66 @@ import type { SessionEvents } from "@spoar/contract";
 import { ActivityIllustration, EmptyState } from "@/shared/ui/empty-state";
 
 import { formatDuration, formatTime } from "../format";
-import { countSteps, formatProps, trailSteps } from "../trail";
+import { describeEvent, visitStory } from "../story";
+import { countSteps, trailSteps } from "../trail";
+import type { TrailStep } from "../trail";
 
-type Props = { events: SessionEvents };
+type Seek = (ts: string) => void;
 
-export function SessionTrail({ events }: Props) {
+type Props = { events: SessionEvents; domain: string | null };
+
+function EventStep({ step }: { step: TrailStep }) {
+  const { title, detail } = describeEvent(step.name, step.props);
+  return (
+    <>
+      <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
+        <span className={`min-w-0 break-words ${step.name === "error" ? "text-err" : ""}`}>
+          {title}
+        </span>
+        <span className="font-mono text-xs text-muted">{step.path}</span>
+      </span>
+      {detail ? <span className="break-words font-mono text-xs text-muted">{detail}</span> : null}
+    </>
+  );
+}
+
+export function VisitStory({ events, domain }: Props) {
+  const story = visitStory(events.data, { domain, complete: events.nextCursor === null });
+  if (story.length === 0) return null;
+  return (
+    <section className="panel-section grid gap-2">
+      <h2 className="text-base font-semibold">What happened</h2>
+      <p className="max-w-prose break-words text-sm leading-relaxed">{story.join(" ")}</p>
+    </section>
+  );
+}
+
+function StepTime({ step, onSeek }: { step: TrailStep; onSeek: Seek | null }) {
+  const time = (
+    <>
+      {formatTime(step.ts)}
+      <span className="block text-[10px]">+{formatDuration(step.offsetMs)}</span>
+    </>
+  );
+  if (!onSeek)
+    return (
+      <span className="timeline-time font-mono text-xs text-muted" title={step.ts}>
+        {time}
+      </span>
+    );
+  return (
+    <button
+      type="button"
+      className="timeline-time timeline-seek font-mono text-xs text-muted"
+      title="Show this moment in the recording"
+      onClick={() => onSeek(step.ts)}
+    >
+      {time}
+    </button>
+  );
+}
+
+export function SessionTrail({ events, onSeek }: Pick<Props, "events"> & { onSeek: Seek | null }) {
   const steps = trailSteps(events.data);
   const counts = countSteps(steps);
   return (
@@ -29,34 +84,22 @@ export function SessionTrail({ events }: Props) {
         <ol className="timeline">
           {steps.map((step) => (
             <li key={step.id} className={`timeline-step timeline-${step.kind}`}>
-              <span className="timeline-time font-mono text-xs text-muted" title={step.ts}>
-                {formatTime(step.ts)}
-                <span className="block text-[10px]">+{formatDuration(step.offsetMs)}</span>
-              </span>
+              <StepTime step={step} onSeek={onSeek} />
               <span className="timeline-dot" aria-hidden="true" />
               <span className="grid min-w-0 gap-0.5">
-                <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                  {step.kind === "pageview" ? (
-                    <span className="font-mono">{step.path}</span>
-                  ) : (
-                    <>
-                      <span className="font-medium">{step.name}</span>
-                      <span className="font-mono text-xs text-muted">{step.path}</span>
-                    </>
-                  )}
-                </span>
-                {step.kind === "pageview" ? (
-                  <span className="text-xs text-muted">
-                    {step.title ? `${step.title} · ` : ""}
-                    {step.dwellMs === null
-                      ? "last page"
-                      : `${formatDuration(step.dwellMs)} on page`}
-                  </span>
-                ) : formatProps(step.props).length > 0 ? (
-                  <span className="font-mono text-xs text-muted">
-                    {formatProps(step.props).join(" · ")}
-                  </span>
-                ) : null}
+                {step.kind === "event" ? (
+                  <EventStep step={step} />
+                ) : (
+                  <>
+                    <span className="font-mono text-sm">{step.path}</span>
+                    <span className="text-xs text-muted">
+                      {step.title ? `${step.title} · ` : ""}
+                      {step.dwellMs === null
+                        ? "last page"
+                        : `${formatDuration(step.dwellMs)} on page`}
+                    </span>
+                  </>
+                )}
               </span>
             </li>
           ))}

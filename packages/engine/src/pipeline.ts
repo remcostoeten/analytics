@@ -20,6 +20,7 @@ import {
   verdictLines,
 } from "./logs/lines";
 import type { NewLogLine, Ports } from "./ports";
+import { admitGeneration } from "./llm/admit";
 import { parseEvent } from "./stages/parse";
 import { clientIp } from "./utilities/client-ip";
 import { hashIp } from "./utilities/ip-hash";
@@ -172,7 +173,9 @@ export function createEngine(ports: Ports, registry: Registry, settings: Setting
       request.events.map(async (raw, index) => {
         const parsed = parseEvent(raw, index);
         if (!parsed.ok) return parsed;
-        return runStages(registry.stages, createDraft(batch, parsed.value, index), context);
+        const admitted = admitGeneration(parsed.value, index, access.value);
+        if (!admitted.ok) return admitted;
+        return runStages(registry.stages, createDraft(batch, admitted.value, index), context);
       }),
     );
     const accepted: EventDraft[] = [];

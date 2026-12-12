@@ -110,7 +110,7 @@ The SDK may only use contract types plus the `@spoar/contract/limits` and `@spoa
 - Bot signals live in `src/signals/`, are summed and capped at 100 in `stages/bot-score.ts`, and their names must be members of `BotReason` in `packages/contract/src/enums.ts`. Session-level signals run in jobs.
 - Dimensions (`src/dimensions/`, 35 built-ins plus `prop:`, `trait:`, `group:`) compile to SQL over `events e` with `sessions s` and `visitors v` joins. `packages/client/src/types.ts` repeats the names by hand; keep both in step.
 - Ports in `src/ports/`, adapters in `src/adapters/`: memory adapters cover the pipeline ports; every read, admin and access store is Drizzle only and is tested on PGlite.
-- Migrations are hand-written `src/db/migrations/NNNN_snake_name.sql` (latest `0049`), checksummed in `schema_migrations`, with `src/db/schema.ts` kept in step by a test. Never edit an applied migration.
+- Migrations are hand-written `src/db/migrations/NNNN_snake_name.sql` (latest `0050`), checksummed in `schema_migrations`, with `src/db/schema.ts` kept in step by a test. Never edit an applied migration.
 
 ### Dashboard
 

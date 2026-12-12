@@ -108,7 +108,7 @@ function settings(project: PrivacySettings): PrivacyFact[] {
           group: "collected",
           source: "setting",
           statement:
-            "Session replay is on, so visits can be recorded and played back. Form inputs and all page text are masked by default.",
+            "Session replay is on, so visits can be recorded and played back, only after a visitor gives consent. Form values are always masked and page text is masked by default.",
         }
       : {
           id: "session-replay",

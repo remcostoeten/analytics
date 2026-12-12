@@ -76,7 +76,9 @@ Variables:
 | `MAIL_FROM` | Optional: the sender of alert mail, such as `Analytics <you@gmail.com>`; with Gmail it must be the account's own address |
 | `INTERNAL_PROJECT_SECRET` | Optional: the secret key of a project that should collect the API's own errors |
 | `CRUX_API_KEY` | Optional: a Google Cloud API key with the Chrome UX Report API enabled |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google OAuth client behind **Connect with Google** on the Search Console tab, of type Web application, with the redirect address `<API_URL>/v2/search-console/callback`. Needs migration `0049` |
+| `REPLAY_BUCKET` | Optional: the R2 binding for session replay. Create a private bucket without a public domain, apply migration 0049, then add `REPLAY_BUCKET: bindings.r2({ name: "spoar-replays" })` to `env` in `apps/api/cloudflare.config.ts` and deploy the Worker. Without it session replay is off and the dashboard hides its switch |
+| `REPLAY_DAILY_MB` | Optional: megabytes of recordings per project per UTC day, 200 by default |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google OAuth client behind **Connect with Google** on the Search Console tab, of type Web application, with the redirect address `<API_URL>/v2/search-console/callback`. Needs migration `0050`. Add both to `env` in `apps/api/cloudflare.config.ts` as secrets when you set them |
 | `GOOGLE_SEARCH_CREDENTIALS` | Optional, instead of a connected account: the JSON key of a Google service account that is a user of the Search Console properties, or an `authorized_user` JSON with a refresh token. Add it to `env` in `apps/api/cloudflare.config.ts` as a secret when you set it |
 | `SPOAR_PRIVACY_HOSTING` | Optional: where the API runs, shown on each public privacy page as `Hosting: <value>`, such as `Cloudflare Workers, worldwide`. Unset leaves the fact out |
 | `SPOAR_PRIVACY_DATABASE` | Optional: the database and its region, shown as `Database: <value>`, such as `Neon Postgres, AWS eu-central-1 (Frankfurt)`. Unset leaves the fact out |
@@ -117,7 +119,7 @@ GitHub, Settings, Environments, `production`: add the variable `API_URL` (`https
 | Daily 02:17 | `rollup`, then `cleanup` |
 | Mondays 04:43 | `crux` |
 
-Both jobs delete analytics data only for projects with automatic deletion switched on, past that project's `retentionDays`. `cleanup` also removes day-old rate limit rows, expired widget tokens and the rows of projects an admin deleted. A failed `rollup` skips `cleanup` that night.
+Both jobs delete analytics data only for projects with automatic deletion switched on, past that project's `retentionDays`. `cleanup` also removes day-old rate limit rows, expired widget tokens and the rows and recordings of projects an admin deleted. A failed `rollup` skips `cleanup` that night.
 
 Until both are set, the workflow only prints a notice. A job that is not configured on the API, such as `crux` without `CRUX_API_KEY` or `alerts` without `alerts()` in `apps/api/analytics.config.ts`, is reported as a notice rather than a failure.
 

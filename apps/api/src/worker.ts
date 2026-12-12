@@ -1,3 +1,6 @@
+import { env } from "cloudflare:workers";
+
+import { r2Bucket } from "@spoar/engine/adapters/replay-bucket";
 import { CloudflareAdapter } from "elysia/adapter/cloudflare-worker";
 
 import { buildApi } from "./build";
@@ -10,6 +13,7 @@ const app = buildApi({
   geo: cloudflareGeo(),
   adapter: CloudflareAdapter,
   liveSocket: false,
+  replayBucket: env.REPLAY_BUCKET ? r2Bucket(env.REPLAY_BUCKET) : null,
   commit: process.env.WORKERS_CI_COMMIT_SHA || process.env.COMMIT_SHA || null,
 }).compile();
 

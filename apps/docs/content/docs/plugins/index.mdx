@@ -37,6 +37,7 @@ Every event a plugin sends goes through the same consent, opt-out and `beforeSen
 | [`experiments(assigned)`](/docs/plugins/experiments) | `experiment_exposure` per experiment, and an `experiment:<id>` prop on every event | Nothing; assignments are kept in memory |
 | [`notFound()`](/docs/plugins/not-found) | `not_found` with the referrer on pages marked as not found | The `spoar-not-found` meta tag and `document.referrer` |
 | [`groups<Groups>()`](/docs/plugins/groups) | `group` when `set` joins a group, and the joined groups on every event | Nothing; group membership is kept in memory |
+| [`replay(options?)`](/docs/guides/session-replay) from `@spoar/sdk/replay` | Recordings of visits, outside the events | The whole page, after consent and masked |
 
 ## Bundle sizes
 
