@@ -67,6 +67,7 @@ export type {
   ProjectOnlyReads,
   PropKeysOptions,
 } from "./reads/project";
+export type { ReplayEvent, ReplayReads, ReplaysOptions } from "./reads/replays";
 export type { LlmReads } from "./reads/llm";
 export type { CompareReleasesOptions, ReleaseReads } from "./reads/releases";
 export type { SpeedListOptions, SpeedOptions, SpeedReads } from "./reads/speed";

@@ -1,0 +1,16 @@
+{
+  "expectedPath": "/data/0/session",
+  "value": {
+    "data": [
+      {
+        "session": "../other",
+        "visitor": "01930000-0000-7000-9000-000000000001",
+        "startedAt": "2026-12-12T10:00:00.000Z",
+        "endedAt": "2026-12-12T10:00:40.000Z",
+        "chunks": 2,
+        "bytes": 48213
+      }
+    ],
+    "nextCursor": null
+  }
+}

@@ -173,6 +173,34 @@ describe("read terminals", () => {
     ]);
   });
 
+  test("replay routes read, unpack and delete recordings", async () => {
+    const events = [{ type: 4, timestamp: 1, data: {} }];
+    const chunk = Bun.gzipSync(JSON.stringify(events));
+    const paths: string[] = [];
+    const reads = client(async (url, init) => {
+      paths.push(`${init.method} ${new URL(url).pathname}${new URL(url).search}`);
+      if (url.endsWith("/chunks/0")) return new Response(chunk);
+      if (url.endsWith("/chunks/1")) return new Response("not gzip");
+      return init.method === "DELETE"
+        ? new Response(null, { status: 204 })
+        : Response.json({ data: [], nextCursor: null });
+    }).skriuw.period("7d");
+    await reads.llm();
+    await reads.replays({ visitor: "v1", limit: 5 });
+    await reads.replay("s1");
+    expect(await reads.replayEvents("s1", 0)).toEqual({ ok: true, value: events });
+    expect(await reads.replayEvents("s1", 1)).toMatchObject({ error: { code: "BAD_RESPONSE" } });
+    expect(await reads.deleteReplay("s1")).toEqual({ ok: true, value: null });
+    expect(paths).toEqual([
+      "GET /v2/projects/skriuw/llm?period=7d",
+      "GET /v2/projects/skriuw/replays?visitor=v1&limit=5",
+      "GET /v2/projects/skriuw/replays/s1",
+      "GET /v2/projects/skriuw/replays/s1/chunks/0",
+      "GET /v2/projects/skriuw/replays/s1/chunks/1",
+      "DELETE /v2/projects/skriuw/replays/s1",
+    ]);
+  });
+
   test("issue and visitor-level routes", async () => {
     const api = fakeApi((call) => (call.method === "DELETE" ? { status: 204 } : empty()));
     const reads = client(api.fetcher).dora.period("24h");

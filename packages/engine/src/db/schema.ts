@@ -586,6 +586,22 @@ export const logs = pgTable(
   ],
 );
 
+export const replayChunks = pgTable(
+  "replay_chunks",
+  {
+    projectId: text("project_id").notNull(),
+    sessionId: text("session_id").notNull(),
+    seq: integer("seq").notNull(),
+    visitorId: text("visitor_id").notNull(),
+    bytes: integer("bytes").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.sessionId, table.seq] }),
+    index("replay_chunks_project_created_idx").on(table.projectId, table.createdAt),
+  ],
+);
+
 export const trafficAnomalies = pgTable(
   "traffic_anomalies",
   {

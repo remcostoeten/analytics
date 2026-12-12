@@ -35,6 +35,10 @@
 			"types": "./src/llm/index.ts",
 			"default": "./src/llm/index.ts"
 		},
+		"./replay": {
+			"types": "./src/replay/index.ts",
+			"default": "./src/replay/index.ts"
+		},
 		"./proxy": {
 			"types": "./src/proxy/index.ts",
 			"default": "./src/proxy/index.ts"
@@ -105,6 +109,10 @@
 				"types": "./dist/llm.d.mts",
 				"default": "./dist/llm.mjs"
 			},
+			"./replay": {
+				"types": "./dist/replay.d.mts",
+				"default": "./dist/replay.mjs"
+			},
 			"./proxy": {
 				"types": "./dist/proxy.d.mts",
 				"default": "./dist/proxy.mjs"
@@ -158,6 +166,7 @@
 	},
 	"peerDependencies": {
 		"@effect/platform": ">=0.94",
+		"@rrweb/record": ">=2.4",
 		"@solidjs/router": ">=0.13",
 		"@sveltejs/kit": ">=2",
 		"@types/react": ">=19",
@@ -171,6 +180,9 @@
 	},
 	"peerDependenciesMeta": {
 		"@effect/platform": {
+			"optional": true
+		},
+		"@rrweb/record": {
 			"optional": true
 		},
 		"@solidjs/router": {
@@ -207,6 +219,8 @@
 	"devDependencies": {
 		"@effect/platform": "0.97.2",
 		"@happy-dom/global-registrator": "20.14.5",
+		"@rrweb/record": "2.4.0",
+		"@rrweb/types": "2.4.0",
 		"@sinclair/typebox": "catalog:typebox",
 		"@solidjs/router": "0.15.4",
 		"@spoar/client": "workspace:*",

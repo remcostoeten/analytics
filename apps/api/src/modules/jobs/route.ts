@@ -1,5 +1,11 @@
 import { JobResult } from "@spoar/contract";
-import { engineError, jobLine, markNewReleases, runDailyAnomalies } from "@spoar/engine";
+import {
+  engineError,
+  jobLine,
+  markNewReleases,
+  sweepReplays,
+  runDailyAnomalies,
+} from "@spoar/engine";
 import type {
   AnnotationStore,
   AnomalyOutcome,
@@ -9,6 +15,7 @@ import type {
   LogStore,
   OpsStore,
   ReleaseStore,
+  ReplayStore,
   SavedAnomaly,
   SpeedStore,
 } from "@spoar/engine";
@@ -43,6 +50,7 @@ export type JobsOptions = {
   annotations?: Nullable<AnnotationStore>;
   releases?: Nullable<ReleaseStore>;
   anomalies?: Nullable<AnomaliesDeps>;
+  replay?: Nullable<ReplayStore>;
 };
 
 type Set = { status?: unknown; headers: { [name: string]: unknown } };
@@ -61,6 +69,7 @@ type Checks = Map<ProjectID, AnomalyOutcome>;
 const dayMs = 24 * 60 * 60 * 1000;
 const maxDays = 90;
 const cleanupBatch = 50_000;
+const replayBatch = 5000;
 
 function note(outcome: Outcome): Nullable<string> {
   if (!outcome.releasesMarked) return null;
@@ -365,14 +374,19 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
       ({ set }) =>
         run("cleanup", set, async () => {
           if (!options.ops) return unset("The operations store");
-          return options.ops.cleanup(options.clock(), cleanupBatch);
+          const now = options.clock();
+          const cleaned = await options.ops.cleanup(now, cleanupBatch);
+          if (!cleaned.ok || !options.replay) return cleaned;
+          const swept = await sweepReplays(options.replay, now, replayBatch);
+          if (!swept.ok) return swept;
+          return ok({ ...cleaned.value, rowsDeleted: cleaned.value.rowsDeleted + swept.value });
         }),
       {
         ...route,
         detail: {
           summary: "Delete expired rows",
           description:
-            "For projects with `retentionEnabled` on, deletes events, sessions, raw speed rows, log lines, traffic anomalies and finished alert deliveries older than `retentionDays`, up to 50,000 of each per run. Other projects keep them. Also deletes expired widget tokens, ingest and sign-in rate limit rows older than a day and the rows of deleted projects; `rowsDeleted` is the total. Needs the cron secret.",
+            "For projects with `retentionEnabled` on, deletes events, sessions, raw speed rows, log lines, traffic anomalies and finished alert deliveries older than `retentionDays`, up to 50,000 of each per run. Other projects keep them. Also deletes expired widget tokens, ingest and sign-in rate limit rows older than a day and the rows of deleted projects. With a replay bucket it deletes the recordings of the same projects too, up to 5,000 chunks per run. `rowsDeleted` is the total. Needs the cron secret.",
           tags,
         },
       },

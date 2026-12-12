@@ -14,6 +14,7 @@ export type Authorized = {
   trusted: boolean;
   widgetReports: boolean;
   llmEnabled: boolean;
+  replayEnabled: boolean;
 };
 
 function unauthorized() {
@@ -47,6 +48,7 @@ export async function authorize(
           trusted: true,
           widgetReports: found.value.widgetReports,
           llmEnabled: found.value.llmEnabled,
+          replayEnabled: found.value.replayEnabled,
         })
       : unauthorized();
   }
@@ -54,7 +56,7 @@ export async function authorize(
   const found = await projects.byPublicKey(credentials.publicKey);
   if (!found.ok) return found;
   if (!found.value) return unauthorized();
-  const { allowedOrigins, id, widgetReports, llmEnabled } = found.value;
+  const { allowedOrigins, id, widgetReports, llmEnabled, replayEnabled } = found.value;
   if (allowedOrigins.length > 0 && !(origin && allowedOrigins.includes(origin))) {
     await onRefusedOrigin?.(id, origin);
     return err(
@@ -64,5 +66,12 @@ export async function authorize(
       ),
     );
   }
-  return ok({ projectId: id, key: "public", trusted: false, widgetReports, llmEnabled });
+  return ok({
+    projectId: id,
+    key: "public",
+    trusted: false,
+    widgetReports,
+    llmEnabled,
+    replayEnabled,
+  });
 }

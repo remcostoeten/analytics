@@ -1,4 +1,4 @@
-import { maxBodyBytes } from "@spoar/contract/limits";
+import { maxBodyBytes, maxReplayChunkBytes } from "@spoar/contract/limits";
 
 import { mergeConfig, parseConfig, readEnv } from "../core/config";
 import { adminSessionCookie, eventsUrl, siteOrigin, visitorDetails } from "../server/forwarding";
@@ -28,6 +28,16 @@ function crossSite(request: Request) {
   }
 }
 
+function replayPath(url: string) {
+  const query = new URL(url, "http://localhost").searchParams;
+  const session = query.get("replay");
+  if (!session) return null;
+  const [id, seq, visitor] = [session, query.get("seq") ?? "", query.get("visitor") ?? ""].map(
+    encodeURIComponent,
+  );
+  return `replay/${id}/${seq}?visitor=${visitor}`;
+}
+
 /**
  * @name createProxy
  * @description A fetch-standard `(request) => Response` handler for a same-origin path such as
@@ -36,8 +46,8 @@ function crossSite(request: Request) {
  * 60 KB, the API's own limit, then forwards the body to `POST /v2/events` with the project secret,
  * the visitor's IP and user agent as `X-Visitor-IP` and `X-Visitor-UA`, the page's `Origin` (the
  * site's own origin when the browser sent none) so ingest can flag localhost and preview hosts,
- * and the admin session cookie alone so a signed-in admin's events are internal. It returns the
- * API's answer. Options missing here are read from the JSON in `SPOAR_CONFIG` (or the older `RA_CONFIG`).
+ * and the admin session cookie alone so a signed-in admin's events are internal. A chunk from the
+ * `replay` plugin, up to 1 MB, goes to the API's replay route instead. It returns the API's answer. Options missing here are read from the JSON in `SPOAR_CONFIG` (or the older `RA_CONFIG`).
  *
  * @example
  * export const POST = createProxy({ secret: env.SPOAR_SECRET, endpoint: "https://api.analytics.remcostoeten.nl" });
@@ -59,9 +69,11 @@ export function createProxy(options: ProxyConfig = {}): (request: Request) => Pr
     if (crossSite(request)) {
       return refuse(403, "FORBIDDEN_ORIGIN", "Events must come from this site");
     }
-    const body = await request.text();
-    if (new TextEncoder().encode(body).length > maxBodyBytes) {
-      return refuse(413, "PAYLOAD_TOO_LARGE", `The body is over ${maxBodyBytes / 1024} KB`);
+    const chunk = replayPath(request.url);
+    const limit = chunk ? maxReplayChunkBytes : maxBodyBytes;
+    const body = chunk ? await request.arrayBuffer() : await request.text();
+    if (new Blob([body]).size > limit) {
+      return refuse(413, "PAYLOAD_TOO_LARGE", `The body is over ${limit / 1024} KB`);
     }
     const visitor = visitorDetails(request.headers);
     const headers = new Headers({
@@ -75,7 +87,9 @@ export function createProxy(options: ProxyConfig = {}): (request: Request) => Pr
     const session = adminSessionCookie(request.headers.get("cookie"));
     if (session) headers.set("cookie", session);
     try {
-      const response = await send(eventsUrl(config.endpoint), { method: "POST", headers, body });
+      const events = eventsUrl(config.endpoint);
+      const url = chunk ? events.replace(/events$/, chunk) : events;
+      const response = await send(url, { method: "POST", headers, body });
       return new Response(await response.text(), {
         status: response.status,
         headers: { "content-type": response.headers.get("content-type") ?? "application/json" },

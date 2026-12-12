@@ -263,6 +263,7 @@ describe("engine on PGlite", () => {
         allowedOrigins: project.allowedOrigins,
         widgetReports: false,
         llmEnabled: false,
+        replayEnabled: false,
       },
     });
     expect(await adapters.projects.bySecretHash("missing")).toEqual({ ok: true, value: null });

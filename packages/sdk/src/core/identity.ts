@@ -11,7 +11,7 @@ export type Identity = {
 
 type Session = { id: string; last: number };
 
-const sessionKey = "__ra_session";
+export const sessionKey = "__ra_session";
 const idleMs = 30 * 60 * 1000;
 
 function readSession(store: Store | null): Session | null {

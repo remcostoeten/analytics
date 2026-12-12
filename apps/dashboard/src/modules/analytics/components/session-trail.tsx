@@ -7,6 +7,8 @@ import { describeEvent, visitStory } from "../story";
 import { countSteps, trailSteps } from "../trail";
 import type { TrailStep } from "../trail";
 
+type Seek = (ts: string) => void;
+
 type Props = { events: SessionEvents; domain: string | null };
 
 function EventStep({ step }: { step: TrailStep }) {
@@ -35,7 +37,32 @@ export function VisitStory({ events, domain }: Props) {
   );
 }
 
-export function SessionTrail({ events }: Pick<Props, "events">) {
+function StepTime({ step, onSeek }: { step: TrailStep; onSeek: Seek | null }) {
+  const time = (
+    <>
+      {formatTime(step.ts)}
+      <span className="block text-[10px]">+{formatDuration(step.offsetMs)}</span>
+    </>
+  );
+  if (!onSeek)
+    return (
+      <span className="timeline-time font-mono text-xs text-muted" title={step.ts}>
+        {time}
+      </span>
+    );
+  return (
+    <button
+      type="button"
+      className="timeline-time timeline-seek font-mono text-xs text-muted"
+      title="Show this moment in the recording"
+      onClick={() => onSeek(step.ts)}
+    >
+      {time}
+    </button>
+  );
+}
+
+export function SessionTrail({ events, onSeek }: Pick<Props, "events"> & { onSeek: Seek | null }) {
   const steps = trailSteps(events.data);
   const counts = countSteps(steps);
   return (
@@ -57,10 +84,7 @@ export function SessionTrail({ events }: Pick<Props, "events">) {
         <ol className="timeline">
           {steps.map((step) => (
             <li key={step.id} className={`timeline-step timeline-${step.kind}`}>
-              <span className="timeline-time font-mono text-xs text-muted" title={step.ts}>
-                {formatTime(step.ts)}
-                <span className="block text-[10px]">+{formatDuration(step.offsetMs)}</span>
-              </span>
+              <StepTime step={step} onSeek={onSeek} />
               <span className="timeline-dot" aria-hidden="true" />
               <span className="grid min-w-0 gap-0.5">
                 {step.kind === "event" ? (

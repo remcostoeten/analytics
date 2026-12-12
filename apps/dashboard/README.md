@@ -14,7 +14,7 @@ The v2 dashboard on Next, laid out after Cloudflare's Web Analytics. It is serve
 | `/projects/:id/realtime` | Visitors now, live events, active visitors and sessions, polled every five seconds through TanStack Query with a visible countdown |
 | `/projects/:id/logs[/human\|bots\|internal]` | The raw event log: page views by outcome over time, a field sidebar with the top values per field as filters, and 50 events per page that expand to every field, with links to the session and visitor. Defaults to all traffic; needs sign-in |
 | `/projects/:id/visitors`, `/projects/:id/visitors/:visitor` | The visitor list in the range, and one visitor with their facts and visits |
-| `/projects/:id/sessions/:session` | One session as an ordered timeline of pageviews and events |
+| `/projects/:id/sessions/:session` | One session: a summary of what happened, the recording when there is one, and an ordered timeline of pageviews and events that jumps through the recording |
 | `/projects/:id/seo`, `/projects/:id/seo/search` | For admins: the live site check with what to fix per page, and Search Console clicks, queries, pages, sitemaps and index status |
 | `/admin/projects`, `/admin/tokens` | Projects, their settings and keys, and API tokens, for the owner and admins |
 

@@ -9,6 +9,7 @@ export type ProjectAccess = {
   allowedOrigins: string[];
   widgetReports: boolean;
   llmEnabled: boolean;
+  replayEnabled: boolean;
 };
 
 type Find = (key: string) => Promise<Result<Nullable<ProjectAccess>, EngineError>>;

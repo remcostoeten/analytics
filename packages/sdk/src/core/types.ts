@@ -130,5 +130,6 @@ export type Analytics<Events extends EventMap = EventMap> = {
 
 export type PluginClient = Analytics &
   Hooks & {
+    key?: string;
     record: (path: string, name: string, props: Props) => void;
   };
