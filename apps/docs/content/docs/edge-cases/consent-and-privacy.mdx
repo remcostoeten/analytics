@@ -59,6 +59,15 @@ The `/_ra` proxy adds the visitor's IP to the request as `X-Visitor-IP`, because
 
 The city lookup stores the city's approximate coordinates and postal code, not a street address.
 
+## Data from a connected Google account
+
+The owner of the dashboard can [connect a Google account](/docs/guides/seo) to show Search Console numbers. Spoar asks Google for read-only access to Search Console and nothing else.
+
+- The numbers are read from Google when a project admin opens the Search Console tab. They are shown there and not stored.
+- The only thing stored is the account's refresh token, encrypted. It never reaches the browser.
+- The data is not shared with anyone else and not used for anything other than that tab.
+- **Disconnect** on the tab deletes the token and revokes it at Google.
+
 ## How errors are scrubbed
 
 The [`errors`](/docs/plugins/errors) plugin replaces query strings, email addresses, runs of 20 or more letters, digits, underscores or dashes, and runs of 6 or more digits with `[x]` in each message, stack and breadcrumb before it is sent.
