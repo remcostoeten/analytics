@@ -26,7 +26,8 @@ import { throttledTokens } from "./access/throttled-tokens";
 import { createApp } from "./app";
 import { accessCacheSeconds, betterAuthSessions, createAuth } from "./auth/better-auth";
 import { githubDirectory } from "./modules/members/github";
-import { googleToken, readGoogleCredentials } from "./modules/seo/google-token";
+import { googleConnection } from "./modules/seo/google-connection";
+import { readGoogleCredentials } from "./modules/seo/google-token";
 import { privacyDeployment } from "./modules/privacy/service";
 import type { ElysiaAdapter } from "elysia";
 
@@ -40,18 +41,17 @@ export type Host = {
   replayBucket?: ReplayBucket | null;
 };
 
-function googleSearch(text: string | undefined, clock: () => Date) {
+function googleCredentials(text: string | undefined) {
   if (!text) return null;
   const credentials = readGoogleCredentials(text);
   if (!credentials) {
     console.warn("[api] GOOGLE_SEARCH_CREDENTIALS is not a Google credentials file; ignoring it.");
-    return null;
   }
-  return {
-    token: googleToken({ credentials, send: fetch, clock }),
-    send: fetch,
-    account: credentials.type === "service_account" ? credentials.client_email : null,
-  };
+  return credentials;
+}
+
+function googleClient(id: string | undefined, secret: string | undefined) {
+  return id && secret ? { id, secret } : null;
 }
 
 function logger(requestId: string) {
@@ -108,17 +108,19 @@ export function buildApi(host: Host) {
   const [dashboardOrigin = null, ...dashboardAliases] = dashboardOrigins(
     process.env.DASHBOARD_ORIGIN,
   );
+  const signingSecret = authSecret || "insecure-development-auth-secret-change-me";
+  const trustedOrigins = dashboardOrigin ? [dashboardOrigin, ...dashboardAliases] : [];
   const auth = createAuth({
     db: stores.db,
     members: stores.members,
-    secret: authSecret || "insecure-development-auth-secret-change-me",
+    secret: signingSecret,
     baseURL: apiUrl,
     github: {
       clientId: process.env.GITHUB_CLIENT_ID ?? "",
       clientSecret: process.env.GITHUB_CLIENT_SECRET ?? "",
     },
     cookieDomain: process.env.AUTH_COOKIE_DOMAIN || null,
-    trustedOrigins: dashboardOrigin ? [dashboardOrigin, ...dashboardAliases] : [],
+    trustedOrigins,
     secure: production,
   });
   const members = cachedMembers(stores.members, () => clock.now(), accessCacheSeconds * 1000);
@@ -219,7 +221,16 @@ export function buildApi(host: Host) {
     seo: {
       send: fetch,
       clock: () => clock.now(),
-      google: googleSearch(process.env.GOOGLE_SEARCH_CREDENTIALS, () => clock.now()),
+      google: googleConnection({
+        credentials: googleCredentials(process.env.GOOGLE_SEARCH_CREDENTIALS),
+        client: googleClient(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET),
+        store: stores.google,
+        secret: signingSecret,
+        callbackUrl: `${apiUrl.replace(/\/+$/, "")}/v2/search-console/callback`,
+        origins: trustedOrigins,
+        send: fetch,
+        clock: () => clock.now(),
+      }),
     },
     replay: host.replayBucket
       ? {

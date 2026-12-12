@@ -33,23 +33,31 @@ The requests carry the user agent `SpoarSiteCheck/1.0`. If a firewall blocks the
 
 ## Connect Google Search Console
 
-The connection is made once per API and covers every project whose domain the Google account can read. It asks Google for read-only access.
+The owner connects one Google account, and it covers every project whose domain that account can read in Search Console. Spoar asks for read-only access.
+
+### Set up Google sign-in once
+
+The API needs an OAuth client before the dashboard can offer the button:
 
 1. In the [Google Cloud console](https://console.cloud.google.com), create a project and turn on the Google Search Console API.
-2. Create a service account in that project, and add a JSON key to it. It needs no roles.
-3. Set `GOOGLE_SEARCH_CREDENTIALS` on the API to the content of the JSON file, and restart or deploy the API.
-4. Open **SEO**, then **Search Console** in the dashboard, and copy the account's address.
-5. In [Search Console](https://search.google.com/search-console), open the property, then **Settings**, **Users and permissions**, and add that address as a full user.
+2. Configure the OAuth consent screen for external users, add the scope `https://www.googleapis.com/auth/webmasters.readonly`, and publish the app. While an app is in testing, its connections expire after 7 days.
+3. Create an OAuth client of the type Web application. Add your API's address followed by `/v2/search-console/callback` as an authorized redirect URI, such as `https://api.example.com/v2/search-console/callback`.
+4. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the API, and restart or deploy it.
 
-If Search Console answers that the address is not found, use your own Google account instead. Create an OAuth client of the type Desktop app in the same Cloud project and download its JSON file, then run:
+### Connect your account
 
-```bash
-gcloud auth application-default login \
-  --client-id-file=client.json \
-  --scopes=https://www.googleapis.com/auth/webmasters.readonly,https://www.googleapis.com/auth/cloud-platform
-```
+1. Open **SEO**, then **Search Console** in a project, and choose **Connect with Google**.
+2. Pick the account you use for Search Console and allow access. Google warns about an unverified app when yours was not reviewed; open **Advanced** to continue.
 
-Set `GOOGLE_SEARCH_CREDENTIALS` to the content of the `application_default_credentials.json` file it writes. The refresh token of an OAuth app in testing expires after 7 days, so publish the app first.
+Google sends you back to the same tab. **Disconnect** at the bottom of the tab deletes the stored token and revokes it at Google.
+
+The token is stored encrypted with a key derived from `BETTER_AUTH_SECRET`, and it never reaches the browser. Connect again after you change that secret.
+
+### Use a service account instead
+
+Set `GOOGLE_SEARCH_CREDENTIALS` on the API to the content of a service account's JSON key. The dashboard then shows the account's address for each project it cannot read yet. In [Search Console](https://search.google.com/search-console), open the property, then **Settings**, **Users and permissions**, and add that address as a full user. While this variable is set, no account can be connected in the dashboard.
+
+### Which property is used
 
 Spoar picks the domain property of the project's domain, then an `https://` address property, and then the domain property of a parent domain. With a domain property, the numbers only count addresses on the project's own host.
 

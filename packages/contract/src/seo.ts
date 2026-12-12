@@ -4,6 +4,9 @@ import type { Static } from "@sinclair/typebox";
 import { Count, Day, dataOf, Milliseconds, nullable, oneOf, Ratio, Timestamp } from "./schema";
 import seoAudit from "../fixtures/SeoAudit/valid/two-pages.json";
 import searchConsole from "../fixtures/SearchConsole/valid/connected.json";
+import connectSearchConsole from "../fixtures/ConnectSearchConsole/valid/dashboard.json";
+import searchConnection from "../fixtures/SearchConnection/valid/account.json";
+import searchConsoleSignIn from "../fixtures/SearchConsoleSignIn/valid/google.json";
 import searchIndex from "../fixtures/SearchIndex/valid/two-pages.json";
 
 export const SeoStatus = oneOf(["pass", "warn", "fail"], {
@@ -100,7 +103,7 @@ export type SeoAudit = Static<typeof SeoAudit>;
 
 export const SearchConsoleState = oneOf(["connected", "not-configured", "no-property"], {
   description:
-    "`not-configured` when the API has no Google credentials, `no-property` when the credentials cannot read a Search Console property that covers the project's domain.",
+    "`not-configured` when no Google account is connected and the API has no credentials, `no-property` when the credentials cannot read a Search Console property that covers the project's domain.",
 });
 export type SearchConsoleState = Static<typeof SearchConsoleState>;
 
@@ -203,3 +206,49 @@ export const SearchIndex = Type.Object(
   { examples: [searchIndex] },
 );
 export type SearchIndex = Static<typeof SearchIndex>;
+
+export const SearchConnection = Type.Object(
+  dataOf(
+    Type.Object({
+      source: nullable(
+        oneOf(["account", "credentials"], {
+          description:
+            "`account` for a Google account connected in the dashboard, `credentials` for `GOOGLE_SEARCH_CREDENTIALS` on the API; null when Search Console is not connected.",
+        }),
+      ),
+      connectedAt: nullable(Timestamp),
+      canConnect: Type.Boolean({
+        description:
+          "Whether a Google account can be connected: the API has `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and no `GOOGLE_SEARCH_CREDENTIALS`.",
+      }),
+    }),
+  ).properties,
+  { examples: [searchConnection] },
+);
+export type SearchConnection = Static<typeof SearchConnection>;
+
+export const ConnectSearchConsole = Type.Object(
+  {
+    returnTo: Type.String({
+      format: "uri",
+      maxLength: 2048,
+      description:
+        "The dashboard address to return to. Its origin must be in `DASHBOARD_ORIGIN`. The answer is added as `google=connected`, `google=cancelled` or `google=failed`.",
+    }),
+  },
+  { examples: [connectSearchConsole] },
+);
+export type ConnectSearchConsole = Static<typeof ConnectSearchConsole>;
+
+export const SearchConsoleSignIn = Type.Object(
+  dataOf(
+    Type.Object({
+      url: Type.String({
+        format: "uri",
+        description: "Google's consent page. Open it in the same browser within 10 minutes.",
+      }),
+    }),
+  ).properties,
+  { examples: [searchConsoleSignIn] },
+);
+export type SearchConsoleSignIn = Static<typeof SearchConsoleSignIn>;

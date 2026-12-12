@@ -633,3 +633,8 @@ export const trafficAnomalies = pgTable(
     index("traffic_anomalies_project_day_idx").on(table.projectId, table.day),
   ],
 );
+
+export const googleConnections = pgTable("google_connections", {
+  ...baseEntity(),
+  sealedToken: text("sealed_token").notNull(),
+});

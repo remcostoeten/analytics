@@ -372,6 +372,9 @@ describe("admin namespaces", () => {
     await api2.members.add({ login: "octocat", role: "analyst" });
     await api2.members.update("octocat", { role: "viewer" });
     await api2.members.remove("octocat");
+    await api2.google.status();
+    await api2.google.connect({ returnTo: "https://docs.example.com/dashboard" });
+    await api2.google.disconnect();
     await api2.system.health();
     await api2.system.session();
     await api2.system.metrics();
@@ -403,6 +406,9 @@ describe("admin namespaces", () => {
       "/v2/members",
       "/v2/members/octocat",
       "/v2/members/octocat",
+      "/v2/search-console",
+      "/v2/search-console/connect",
+      "/v2/search-console",
       "/v2/health",
       "/v2/auth/session",
       "/v2/admin/metrics",

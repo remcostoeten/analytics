@@ -16,7 +16,7 @@ This file is the map. Task recipes live in the repo skills listed under [Skills]
 
 ## The plan
 
-The plan lives in [`docs/v2/`](docs/v2/README.md). The decisions table in `docs/v2/plan.md` is binding: if a task conflicts with a row, stop and ask Remco. Rows are not in numeric order (19 sits after 24, 26 before 25). Decisions 35 and 52 are still Proposed.
+The plan lives in [`docs/v2/`](docs/v2/README.md). The decisions table in `docs/v2/plan.md` is binding: if a task conflicts with a row, stop and ask Remco. Rows are not in numeric order (19 sits after 24, 26 before 25). Decision 35 is still Proposed.
 
 | File | Covers |
 | --- | --- |
@@ -110,7 +110,7 @@ The SDK may only use contract types plus the `@spoar/contract/limits` and `@spoa
 - Bot signals live in `src/signals/`, are summed and capped at 100 in `stages/bot-score.ts`, and their names must be members of `BotReason` in `packages/contract/src/enums.ts`. Session-level signals run in jobs.
 - Dimensions (`src/dimensions/`, 35 built-ins plus `prop:`, `trait:`, `group:`) compile to SQL over `events e` with `sessions s` and `visitors v` joins. `packages/client/src/types.ts` repeats the names by hand; keep both in step.
 - Ports in `src/ports/`, adapters in `src/adapters/`: memory adapters cover the pipeline ports; every read, admin and access store is Drizzle only and is tested on PGlite.
-- Migrations are hand-written `src/db/migrations/NNNN_snake_name.sql` (latest `0049`), checksummed in `schema_migrations`, with `src/db/schema.ts` kept in step by a test. Never edit an applied migration.
+- Migrations are hand-written `src/db/migrations/NNNN_snake_name.sql` (latest `0050`), checksummed in `schema_migrations`, with `src/db/schema.ts` kept in step by a test. Never edit an applied migration.
 
 ### Dashboard
 

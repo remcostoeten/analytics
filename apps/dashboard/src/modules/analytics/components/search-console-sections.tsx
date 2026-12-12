@@ -2,26 +2,32 @@
 
 import type { ProjectScope } from "@spoar/client";
 import type {
+  SearchConnection,
   SearchConsole,
   SearchIndexPage,
   SearchRow,
   SearchSitemap,
   SearchTotals,
 } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { ReadFailure, RefreshNote } from "@/modules/session/components/read-failure";
 import { GhostSection } from "@/modules/shell/components/ghost";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
+import { browserClient } from "@/shared/api/browser-client";
 import { siteUrl } from "@/shared/config/site";
-import { useReadOf } from "@/shared/query/read";
+import { readyValue, useReadOf } from "@/shared/query/read";
 import { CopyButton } from "@/shared/ui/copy-button";
 import { EmptyState, IconStack } from "@/shared/ui/empty-state";
 import { SearchIcon } from "@/shared/ui/icons";
 
 import { formatDateTime, formatDimensionValue, formatMetric, formatRelative } from "../format";
 import {
+  disconnectedText,
   formatPosition,
+  googleQuery,
   indexNote,
   onDemand,
   pathOf,
@@ -32,6 +38,7 @@ import {
   verdictLabels,
 } from "../seo";
 import { ChangeBadge } from "./change-badge";
+import { ConnectGoogle, GoogleAccount } from "./google-account";
 import { SeriesChart } from "./series-chart";
 
 type Data = SearchConsole["data"];
@@ -65,23 +72,27 @@ function formatTotal(totals: SearchTotals, metric: keyof SearchTotals) {
   return formatMetric(totals[metric], metric === "ctr" ? "percent" : "count");
 }
 
-function Disconnected({ data }: { data: Data }) {
-  const missing = data.state === "no-property";
+function Disconnected({
+  data,
+  connection,
+}: {
+  data: Data;
+  connection: Nullable<SearchConnection["data"]>;
+}) {
+  const outcome = useSearchParams().get("google");
+  const { title, description } = disconnectedText(data, connection, outcome);
   return (
     <section className="panel-section">
       <EmptyState
-        title={missing ? "No Search Console property" : "Search Console is not connected"}
-        description={
-          !missing
-            ? "The API has no Google credentials yet. Set GOOGLE_SEARCH_CREDENTIALS on the API to read clicks, queries and index status here."
-            : data.account
-              ? "Google does not show the API a property for this domain. Add the account below as a user of the property in Search Console."
-              : "The connected Google account has no verified property for this domain. Add the site in Search Console first."
-        }
+        title={title}
+        description={description}
         illustration={<IconStack icon={<SearchIcon />} />}
         link={{ label: "How to connect it", href: `${siteUrl()}/docs/guides/seo` }}
       >
-        {missing && data.account ? (
+        {data.state === "not-configured" && connection?.canConnect ? (
+          <ConnectGoogle label="Connect with Google" primary />
+        ) : null}
+        {data.state === "no-property" && data.account ? (
           <>
             <code className="max-w-full self-center font-mono text-xs break-all">
               {data.account}
@@ -339,7 +350,10 @@ function SitemapTable({ sitemaps }: { sitemaps: readonly SearchSitemap[] }) {
 
 export function SearchConsoleSections({ scope, pages }: Props) {
   const search = useReadOf(searchConsoleQuery(scope), onDemand);
-  if (search.status === "loading") {
+  const google = useReadOf(googleQuery(browserClient()), onDemand);
+  const connection = readyValue(google)?.data ?? null;
+  const account = connection ? <GoogleAccount connection={connection} /> : null;
+  if (search.status === "loading" || google.status === "loading") {
     return (
       <>
         <GhostSection kind="stats" height={ghostSizes.seoSummary} />
@@ -350,13 +364,23 @@ export function SearchConsoleSections({ scope, pages }: Props) {
   }
   if (search.status === "failed") {
     return (
-      <section className="panel-section">
-        <ReadFailure read={search} what="Search Console" />
-      </section>
+      <>
+        <section className="panel-section">
+          <ReadFailure read={search} what="Search Console" />
+        </section>
+        {account}
+      </>
     );
   }
   const { data } = search.value;
-  if (data.state !== "connected" || !data.totals) return <Disconnected data={data} />;
+  if (data.state !== "connected" || !data.totals) {
+    return (
+      <>
+        <Disconnected data={data} connection={connection} />
+        {account}
+      </>
+    );
+  }
 
   return (
     <>
@@ -386,6 +410,7 @@ export function SearchConsoleSections({ scope, pages }: Props) {
         show={(value) => formatDimensionValue("device", value)}
       />
       <SitemapTable sitemaps={data.sitemaps} />
+      {account}
     </>
   );
 }

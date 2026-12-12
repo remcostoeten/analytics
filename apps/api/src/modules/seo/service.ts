@@ -18,19 +18,23 @@ import {
   searchSitemaps,
   searchTotals,
 } from "./google-search";
-import type { SearchScope, SearchSource } from "./google-search";
+import type { SearchScope } from "./google-search";
+import type { GoogleConnection, GoogleSource } from "./google-connection";
 import { siteHost } from "./host";
 import { siteFetcher } from "./site-fetcher";
 
 export type SeoDeps = {
   send: Fetcher;
   clock: () => Date;
-  google: Nullable<SearchSource & { account: Nullable<string> }>;
+  google: GoogleConnection;
 };
 
 type Reply<Value> = Promise<Result<Value, EngineError>>;
 
-type Connection = Pick<SearchConsole["data"], "state" | "account" | "property">;
+type Connection = {
+  source: Nullable<GoogleSource>;
+  shown: Pick<SearchConsole["data"], "state" | "account" | "property">;
+};
 
 const dayMs = 24 * 60 * 60 * 1000;
 const visitedDays = 30;
@@ -93,14 +97,21 @@ export async function readAudit(
   );
 }
 
-async function connect(google: SeoDeps["google"], host: string): Reply<Connection> {
-  if (!google) return ok({ state: "not-configured", account: null, property: null });
-  const property = await findProperty(google, host);
+async function connect(google: GoogleConnection, host: string): Reply<Connection> {
+  const source = await google.source();
+  if (!source.ok) return source;
+  if (!source.value) {
+    return ok({ source: null, shown: { state: "not-configured", account: null, property: null } });
+  }
+  const property = await findProperty(source.value, host);
   if (!property.ok) return property;
   return ok({
-    state: property.value ? "connected" : "no-property",
-    account: google.account,
-    property: property.value,
+    source: source.value,
+    shown: {
+      state: property.value ? "connected" : "no-property",
+      account: source.value.account,
+      property: property.value,
+    },
   });
 }
 
@@ -126,7 +137,7 @@ function searchRange(params: URLSearchParams, now: Date) {
  * @name readSearchConsole
  * @description A project's Search Console numbers for the requested period, ending three days ago
  * because Google publishes late: totals next to the period before, days, top queries, pages,
- * countries and devices, and the submitted sitemaps. Without credentials or a property it answers
+ * countries and devices, and the submitted sitemaps. Without a connection or a property it answers
  * the `state` and empty lists.
  *
  * @example
@@ -143,11 +154,12 @@ export async function readSearchConsole(
   if (!range.ok) return range;
   const connection = await connect(deps.google, host.value);
   if (!connection.ok) return connection;
-  const { property } = connection.value;
-  if (!deps.google || !property) {
+  const { source: google, shown } = connection.value;
+  const { property } = shown;
+  if (!google || !property) {
     return ok({
       data: {
-        ...connection.value,
+        ...shown,
         range: range.value.current,
         totals: null,
         previous: null,
@@ -160,7 +172,6 @@ export async function readSearchConsole(
       },
     });
   }
-  const google = deps.google;
   const scope: SearchScope = { property, host: host.value, ...range.value.current };
   const before = range.value.previous;
   const [totals, previous, days, queries, pages, countries, devices, sitemaps] = await Promise.all([
@@ -183,7 +194,7 @@ export async function readSearchConsole(
   if (!sitemaps.ok) return sitemaps;
   return ok({
     data: {
-      ...connection.value,
+      ...shown,
       range: range.value.current,
       totals: totals.value,
       previous: previous.value,
@@ -221,9 +232,9 @@ export async function readSearchIndex(
   if (!host.ok) return host;
   const connection = await connect(deps.google, host.value);
   if (!connection.ok) return connection;
-  const { property } = connection.value;
-  if (!deps.google || !property) return ok({ data: { ...connection.value, pages: [] } });
-  const google = deps.google;
+  const { source: google, shown } = connection.value;
+  const { property } = shown;
+  if (!google || !property) return ok({ data: { ...shown, pages: [] } });
   const visited = await visitedPages(store, project, deps.clock(), inspectedLimit);
   if (!visited.ok) return visited;
   const origin = property.filtered
@@ -235,5 +246,5 @@ export async function readSearchIndex(
     .slice(0, inspectedLimit)
     .map((path) => `${origin}${path}`);
   const pages = await Promise.all(urls.map((url) => inspectPage(google, property, url)));
-  return ok({ data: { ...connection.value, pages } });
+  return ok({ data: { ...shown, pages } });
 }

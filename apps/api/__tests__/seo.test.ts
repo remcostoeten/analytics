@@ -1,7 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 import { PGlite } from "@electric-sql/pglite";
-import { SearchConsole, SearchIndex, SeoAudit } from "@spoar/contract";
+import {
+  SearchConnection,
+  SearchConsole,
+  SearchConsoleSignIn,
+  SearchIndex,
+  SeoAudit,
+} from "@spoar/contract";
 import type { SeoCheck } from "@spoar/contract";
 import { createEngine } from "@spoar/engine";
 import { fixedClock, memoryLogger } from "@spoar/engine/adapters/memory";
@@ -15,12 +21,18 @@ import { Value } from "@sinclair/typebox/value";
 import { createApp } from "../src/app";
 import { openGeo } from "../src/geo";
 import { googleToken, readGoogleCredentials } from "../src/modules/seo/google-token";
+import { googleConnection } from "../src/modules/seo/google-connection";
+import type {
+  GoogleClient,
+  GoogleConnection,
+  GoogleSource,
+} from "../src/modules/seo/google-connection";
+import { createSealer } from "../src/modules/seo/seal";
 import { pickProperty } from "../src/modules/seo/google-search";
 import { parentHosts, siteHost } from "../src/modules/seo/host";
 import { parseHtml, parseSitemap } from "../src/modules/seo/parse-html";
 import { parseRobots } from "../src/modules/seo/robots";
 import { siteFetcher } from "../src/modules/seo/site-fetcher";
-import type { SeoDeps } from "../src/modules/seo/service";
 
 type Answer = Response | null;
 
@@ -46,7 +58,35 @@ async function send(url: string, init: RequestInit) {
   return answer;
 }
 
-function app(google: SeoDeps["google"]) {
+const secret = "s".repeat(48);
+const dashboard = "https://dash.test";
+const returnTo = `${dashboard}/dashboard/projects/shop/seo/search`;
+
+function connection(client: GoogleClient | null, at = () => clock.now()) {
+  return googleConnection({
+    credentials: null,
+    client,
+    store: stores.google,
+    secret,
+    callbackUrl: "http://localhost/v2/search-console/callback",
+    origins: [dashboard],
+    send,
+    clock: at,
+  });
+}
+
+function fixedSource(source: GoogleSource): GoogleConnection {
+  return { ...connection(null), source: async () => ({ ok: true, value: source }) };
+}
+
+async function sessions(headers: Headers) {
+  const userId = headers.get("cookie")?.replace("test=", "");
+  return userId
+    ? { userId, name: userId, login: userId, image: null, expiresAt: new Date("2027-01-01") }
+    : null;
+}
+
+function app(google: GoogleConnection) {
   return createApp({
     engine: (logger) =>
       createEngine(
@@ -61,7 +101,7 @@ function app(google: SeoDeps["google"]) {
     geo: { city: geo.city, asn: geo.asn, loadMs: geo.loadMs },
     access: {
       ...stores,
-      sessions: async () => null,
+      sessions,
       hasher,
       clock: () => clock.now(),
       cronSecret: null,
@@ -92,12 +132,14 @@ function app(google: SeoDeps["google"]) {
   });
 }
 
-const bare = app(null);
-const connected = app({
-  token: async () => ({ ok: true, value: "ya29.test" }),
-  send,
-  account: "spoar@test.iam.gserviceaccount.com",
-});
+const bare = app(connection(null));
+const connected = app(
+  fixedSource({
+    token: async () => ({ ok: true, value: "ya29.test" }),
+    send,
+    account: "spoar@test.iam.gserviceaccount.com",
+  }),
+);
 
 async function read<Schema extends TSchema>(
   schema: Schema,
@@ -397,6 +439,172 @@ describe("Search Console", () => {
     );
     expect(response.status).toBe(503);
     expect(await response.text()).toContain("API not enabled");
+  });
+});
+
+describe("connecting a Google account", () => {
+  const client = { id: "client-id", secret: "client-secret" };
+  const api = app(connection(client));
+  const later = connection(client, () => new Date(now.getTime() + 11 * 60_000));
+  const scope = "https://www.googleapis.com/auth/webmasters.readonly";
+  const forms: URLSearchParams[] = [];
+  let granted = scope;
+
+  async function google(url: URL, init: RequestInit): Promise<Answer> {
+    if (url.hostname === "oauth2.googleapis.com") {
+      const form = new URLSearchParams(await bodyOf(init));
+      forms.push(form);
+      if (url.pathname === "/revoke") return new Response(null);
+      return form.get("grant_type") === "authorization_code"
+        ? Response.json({ refresh_token: "1//refresh", scope: granted })
+        : Response.json({ access_token: "ya29.account", expires_in: 3599 });
+    }
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer ya29.account");
+    return Response.json({});
+  }
+
+  function call(method: string, path: string, user: string | null, body?: { returnTo: string }) {
+    const headers = new Headers({ "content-type": "application/json" });
+    if (user) headers.set("cookie", `test=${user}`);
+    return api.handle(
+      new Request(`http://localhost/v2/search-console${path}`, {
+        method,
+        headers,
+        body: body && JSON.stringify(body),
+      }),
+    );
+  }
+
+  async function status() {
+    return Value.Parse(SearchConnection, await (await call("GET", "", "own")).json()).data;
+  }
+
+  async function consent() {
+    const response = await call("POST", "/connect", "own", { returnTo });
+    return new URL(Value.Parse(SearchConsoleSignIn, await response.json()).data.url);
+  }
+
+  function callback(consented: URL, user: string | null, answer = "code=4/abc") {
+    const state = encodeURIComponent(consented.searchParams.get("state") ?? "");
+    return call("GET", `/callback?${answer}&state=${state}`, user);
+  }
+
+  beforeAll(async () => {
+    await database.exec(`
+      INSERT INTO auth_user (id, name, email, github_login) VALUES
+        ('own', 'own', 'own@example.test', 'own'), ('adm', 'adm', 'adm@example.test', 'adm');
+      INSERT INTO auth_organization (id, name, slug) VALUES ('org_main', 'main', 'main');
+      INSERT INTO auth_member (id, organization_id, user_id, role) VALUES
+        ('mem_own', 'org_main', 'own', 'owner'), ('mem_adm', 'org_main', 'adm', 'admin');
+    `);
+  });
+
+  beforeEach(async () => {
+    await database.exec("DELETE FROM google_connections");
+    forms.length = 0;
+    granted = scope;
+    handler = google;
+  });
+
+  test("is for the signed-in owner", async () => {
+    for (const [method, path] of [
+      ["GET", ""],
+      ["POST", "/connect"],
+      ["DELETE", ""],
+    ] as const) {
+      const body = method === "POST" ? { returnTo } : undefined;
+      expect((await call(method, path, null, body)).status).toBe(401);
+      expect((await call(method, path, "adm", body)).status).toBe(403);
+    }
+    const token = new Request("http://localhost/v2/search-console", { headers: admin });
+    expect((await api.handle(token)).status).toBe(403);
+  });
+
+  test("connects, reads with the account and disconnects", async () => {
+    expect(await status()).toEqual({ source: null, connectedAt: null, canConnect: true });
+    const url = await consent();
+    expect(url.origin).toBe("https://accounts.google.com");
+    expect(url.searchParams.get("scope")).toBe(scope);
+    expect(url.searchParams.get("access_type")).toBe("offline");
+    expect(url.href).not.toContain("client-secret");
+
+    const done = await callback(url, "own");
+    expect(done.status).toBe(302);
+    expect(done.headers.get("location")).toBe(`${returnTo}?google=connected`);
+    const digest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(forms[0]?.get("code_verifier") ?? ""),
+    );
+    expect(Buffer.from(digest).toString("base64url")).toBe(
+      url.searchParams.get("code_challenge") ?? "",
+    );
+    expect(await status()).toEqual({
+      source: "account",
+      connectedAt: now.toISOString(),
+      canConnect: true,
+    });
+    const stored = await database.query("SELECT * FROM google_connections");
+    expect(JSON.stringify(stored.rows)).not.toContain("1//refresh");
+
+    const { data } = await read(SearchConsole, "shop/search-console", api);
+    expect(data).toMatchObject({ state: "no-property", account: null });
+
+    expect((await call("DELETE", "", "own")).status).toBe(204);
+    expect(forms.at(-1)?.get("token")).toBe("1//refresh");
+    expect((await status()).source).toBeNull();
+    expect((await read(SearchConsole, "shop/search-console", api)).data.state).toBe(
+      "not-configured",
+    );
+  });
+
+  test("stores nothing when the sign-in is cancelled, incomplete, expired or someone else's", async () => {
+    const url = await consent();
+    const cancelled = await callback(url, "own", "error=access_denied");
+    expect(cancelled.headers.get("location")).toBe(`${returnTo}?google=cancelled`);
+    for (const user of ["adm", null]) {
+      const refused = await callback(url, user);
+      expect(refused.headers.get("location")).toBe(`${returnTo}?google=failed`);
+    }
+    expect(forms).toEqual([]);
+    granted = "openid";
+    expect((await callback(url, "own")).headers.get("location")).toContain("google=failed");
+
+    granted = scope;
+    const late = await later.finish(
+      "own",
+      new URLSearchParams([...url.searchParams, ["code", "x"]]),
+    );
+    expect(late).toEqual({ ok: true, value: `${returnTo}?google=failed` });
+    expect((await status()).source).toBeNull();
+  });
+
+  test("refuses a made-up state and a return address outside the dashboard", async () => {
+    expect((await call("GET", "/callback?code=x&state=made-up", "own")).status).toBe(400);
+    const sealed = await createSealer(secret).seal(JSON.stringify({ returnTo }), "token");
+    expect((await call("GET", `/callback?code=x&state=${sealed}`, "own")).status).toBe(400);
+    const elsewhere = { returnTo: "https://evil.test/dashboard" };
+    expect((await call("POST", "/connect", "own", elsewhere)).status).toBe(400);
+  });
+
+  test("a changed secret means connecting again", async () => {
+    await callback(await consent(), "own");
+    const [row] = (
+      await database.query<{ sealed_token: string }>("SELECT * FROM google_connections")
+    ).rows;
+    expect(await createSealer(secret).open(row?.sealed_token ?? "", "token")).toBe("1//refresh");
+    expect(await createSealer("other").open(row?.sealed_token ?? "", "token")).toBeNull();
+  });
+
+  test("says what the API misses without an OAuth client", async () => {
+    const response = await bare.handle(
+      new Request("http://localhost/v2/search-console/connect", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: "test=own" },
+        body: JSON.stringify({ returnTo }),
+      }),
+    );
+    expect(response.status).toBe(503);
+    expect(await response.text()).toContain("GOOGLE_CLIENT_ID");
   });
 });
 

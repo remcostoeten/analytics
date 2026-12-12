@@ -11,6 +11,7 @@ import { webCryptoHasher } from "@spoar/engine/adapters/system";
 
 import { createApp } from "../src/app";
 import { openGeo } from "../src/geo";
+import { googleConnection } from "../src/modules/seo/google-connection";
 
 const target = join(import.meta.dir, "..", "openapi.json");
 
@@ -96,7 +97,20 @@ async function openapiDocument(): Promise<string> {
       deployment: { hosting: null, database: null, contact: null },
       clock: () => clock.now(),
     },
-    seo: { send: fetch, clock: () => clock.now(), google: null },
+    seo: {
+      send: fetch,
+      clock: () => clock.now(),
+      google: googleConnection({
+        credentials: null,
+        client: null,
+        store: stores.google,
+        secret: "x".repeat(48),
+        callbackUrl: "https://api.analytics.remcostoeten.nl/v2/search-console/callback",
+        origins: [],
+        send: fetch,
+        clock: () => clock.now(),
+      }),
+    },
     alerts: {
       plugin: alerts({
         channels: [mail({ transport: smtp(undefined), from: "a@b.co" }), webhook(), discord()],
