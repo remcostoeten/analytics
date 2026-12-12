@@ -1,0 +1,85 @@
+---
+title: Track AI costs
+description: Record what each language model call in your app costs, how long it takes and whether it fails, without sending prompts or provider keys.
+icon: Coins
+---
+
+If your app calls language models through the [AI SDK](https://ai-sdk.dev), Spoar can record each call: the model, the tokens, the cost, the duration and whether it failed. The calls run from your server straight to the provider. Spoar is not in between and never sees your provider key.
+
+You need `ai` version 7 or later and the project's [secret key](/docs/sdk/server).
+
+## Record the calls
+
+1. Open the project's settings in the dashboard and turn on **AI costs**. While it is off, the API rejects the calls.
+2. Wrap your model with `observeLlm`:
+
+```ts
+import { anthropic } from "@ai-sdk/anthropic";
+import { observeLlm } from "@spoar/sdk/llm";
+import { createServerAnalytics } from "@spoar/sdk/server";
+import { generateText, wrapLanguageModel } from "ai";
+
+const analytics = createServerAnalytics({
+  project: "example.com",
+  secret: process.env.SPOAR_SECRET,
+  endpoint: "https://api.analytics.remcostoeten.nl",
+});
+
+const model = wrapLanguageModel({
+  model: anthropic("claude-haiku-5-5"),
+  middleware: observeLlm(analytics, { feature: "summarize" }),
+});
+
+const { text } = await generateText({ model, prompt: "Summarize this article." });
+```
+
+3. Open **AI costs** in the project's sidebar. A call shows up within the hour.
+
+`streamText` and tool calls work the same way. The middleware passes results, streams and errors on unchanged.
+
+## Options
+
+| Option | Type | What it does |
+| --- | --- | --- |
+| `feature` | `string` | Your label for what the calls are for. The dashboard groups the cost by it |
+| `trace` | `string` | An id that ties the calls of one task together |
+| `context` | `RequestContext` | The same request details as [`track`](/docs/sdk/server), such as `request`, `visitor` and `waitUntil` |
+
+Create the middleware per request when you pass `context`:
+
+```ts
+middleware: observeLlm(analytics, { feature: "chat", context: { request, visitor } });
+```
+
+## What a call records
+
+Each call is one `llm_generation` event with these props:
+
+| Prop | Holds |
+| --- | --- |
+| `provider`, `model` | The provider and the model id it answered with |
+| `status`, `finishReason`, `errorType` | `ok` or `error`, why the model stopped, and the name of the error |
+| `inputTokens`, `outputTokens` | Token counts from the provider |
+| `cachedTokens`, `cacheWriteTokens`, `reasoningTokens` | The same counts for cache and reasoning, when the provider gives them |
+| `durationMs`, `firstTokenMs` | How long the call took, and the time to the first token of a stream |
+| `tools` | The names of the tools the model called |
+| `feature`, `trace` | Your labels |
+| `costUsd` | The cost, added by the API |
+
+Prompts, answers, tool arguments, error messages and the provider key are not sent.
+
+## How the cost is worked out
+
+The API multiplies the token counts by the model's list price and stores the result with the call. A later price change does not alter past costs. Discounts and credits on your account are not included, so your invoice can be lower.
+
+A model the price list does not know, such as a fine-tuned one, keeps its tokens and has no cost. The page says how many calls the total leaves out. Failed calls and streams that stop early have no token counts, so they have no cost either, although a provider can charge for a stream you abort.
+
+## Read the numbers yourself
+
+`GET /v2/projects/:project/llm` returns the totals, one entry per day, and the 50 most expensive models and features. With the [read client](/docs/sdk/read-client):
+
+```ts
+const usage = await client.project("example.com").period("30d").llm();
+```
+
+The numbers are never public. A public project also needs a signed-in member or a token with access to it.

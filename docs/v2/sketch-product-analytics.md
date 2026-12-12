@@ -26,22 +26,22 @@ Several pieces of "rich product analytics" are already built, so the gap is smal
 
 ## Packaging
 
-One extra package per heavy dependency, not one `sdk-plus` bundle. Replay is browser-only and pulls in rrweb; LLM observability is server-only and wraps provider clients. They share nothing, so bundling them makes every install carry both.
+No extra packages (amended 12 December 2026). Replay and LLM observability are entries of `@spoar/sdk`, like the framework adapters of decision 51, with `rrweb` and `ai` as optional peer dependencies. An app that does not import an entry does not bundle it or install its dependency.
 
 | Feature | Ships as | Why |
 | --- | --- | --- |
 | Autocapture | `autocapture()` in `@spoar/sdk/plugins` | Small, no dependencies, its own 1.25 KB budget |
 | Actions | Server side only | Definitions over stored events; no client code |
 | Insights | API and dashboard only | Saved reads over the existing routes |
-| Session replay | `@spoar/replay` | rrweb is large; the recorder lazy-loads like `speedInsights` loads `web-vitals` |
-| LLM observability | `@spoar/llm` | Server-only wrappers around provider clients and the AI SDK |
+| Session replay | `@spoar/sdk/replay` | rrweb is large; the recorder lazy-loads like `speedInsights` loads `web-vitals` |
+| LLM observability | `@spoar/sdk/llm` | Server-only middleware for the AI SDK |
 
-`@spoar/replay` is a browser plugin on the existing client, so it reads consent, opt-out and `ignoreSelf` from it, and uploads over its own route. `@spoar/llm` is a server wrapper around `createServerAnalytics` and is not a browser plugin.
+`@spoar/sdk/replay` is a browser plugin on the existing client, so it reads consent, opt-out and `ignoreSelf` from it, and uploads over its own route. `@spoar/llm` is a server wrapper around `createServerAnalytics` and is not a browser plugin.
 
 ```ts
 import { createAnalytics } from "@spoar/sdk";
 import { autocapture } from "@spoar/sdk/plugins";
-import { replay } from "@spoar/replay";
+import { replay } from "@spoar/sdk/replay";
 
 createAnalytics({ ...config, plugins: [autocapture(), replay({ sampleRate: 1 })] });
 ```
@@ -103,7 +103,7 @@ The largest build: a new ingest path, object storage and a player.
 
 ### Client
 
-`@spoar/replay` lazy-loads the rrweb recorder only when the package is installed, the project switch is on and consent allows it. Installing the package alone never records.
+`@spoar/sdk/replay` lazy-loads the rrweb recorder only when the package is installed, the project switch is on and consent allows it. Installing the package alone never records.
 
 ```ts
 replay({
@@ -155,46 +155,7 @@ Replay is the one feature that weakens the "no cookies, no raw IPs" story, becau
 
 ## LLM observability
 
-For apps that call language models: what each call cost, how long it took and whether it failed.
-
-### BYOK
-
-The provider key never leaves your app. `@spoar/llm` wraps your own client or AI SDK model in place and sends only telemetry through the existing server SDK. There is no proxy and no gateway, so nothing of ours sits in the request path and we never hold a provider key.
-
-```ts
-import { createServerAnalytics } from "@spoar/sdk/server";
-import { observeModel } from "@spoar/llm";
-
-const analytics = createServerAnalytics({ project, secret, endpoint });
-const model = observeModel(analytics, openai("gpt-5"), { feature: "summarize" });
-```
-
-Wrappers for the AI SDK (as middleware), the OpenAI client and the Anthropic client cover most apps. Accepting OpenTelemetry spans from the AI SDK's telemetry option is an alternative that needs no wrapper at all; worth a spike before choosing.
-
-### What a call records
-
-One `llm_generation` event per model call:
-
-- provider, model, `feature` (your label), status and finish reason
-- input, output and cached tokens
-- latency and time to first token
-- tool names called, not their arguments
-- `trace` and `parent` ids so agent loops with several calls group under one request
-- the visitor and session when the call is forwarded from a request, as the server SDK already does
-
-Cost is computed on the server from a price table we keep in the repo and stored on each call, so a later price change does not rewrite past spend.
-
-### Prompts and responses
-
-`capture: "none"` by default, which records metadata only. `"full"` stores prompts and responses, truncated and run through the same scrubber the `errors` plugin uses. Full captures go to object storage next to replays, not into `events.props`.
-
-### Read-only
-
-The dashboard view is read-only for every role except admin: cost per day per model, cost per feature, p50 and p95 latency, error rate, the most expensive traces and cost per visitor. Read tokens see aggregates; prompt bodies need admin.
-
-### Storage
-
-An `llm_calls` table with typed columns for tokens, latency and cost, so sums and percentiles do not parse JSON. The event still lands in `events` for the timeline and the session trail.
+Built as described in decision 44 and the [AI costs guide](../../apps/docs/content/docs/guides/ai-costs.mdx). Left out of the first version: storing prompts and responses, wrappers for the OpenAI and Anthropic clients, a trace view and cost per visitor.
 
 ## Order
 

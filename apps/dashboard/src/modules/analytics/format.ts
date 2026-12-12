@@ -1,6 +1,12 @@
 import type { MetricFormat } from "./metrics";
 
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+const dollars = new Intl.NumberFormat("en", { style: "currency", currency: "USD" });
+const smallDollars = new Intl.NumberFormat("en", {
+  style: "currency",
+  currency: "USD",
+  maximumSignificantDigits: 2,
+});
 const whole = new Intl.NumberFormat("en");
 const regions = new Intl.DisplayNames(["en"], { type: "region" });
 
@@ -8,7 +14,8 @@ const regions = new Intl.DisplayNames(["en"], { type: "region" });
  * @name formatMetric
  * @description Formats a metric value for display: counts with separators (compact from 10,000
  * up when `short`), rates as percentages, durations as minutes and seconds, web vital timings
- * (`millis`) in milliseconds or seconds and layout shifts (`shift`) to two decimals.
+ * (`millis`) in milliseconds or seconds, layout shifts (`shift`) to two decimals and `dollars` to the cent, or to
+ * two significant digits under ten cents.
  *
  * @example
  * formatMetric(0.462, "percent"); // "46.2%"
@@ -18,6 +25,8 @@ export function formatMetric(value: number, format: MetricFormat, short = false)
   if (format === "percent") return `${(value * 100).toFixed(1)}%`;
   if (format === "duration") return formatDuration(value);
   if (format === "millis") return formatMillis(value);
+  if (format === "dollars")
+    return (value > 0 && value < 0.1 ? smallDollars : dollars).format(value);
   if (format === "shift") return value.toFixed(2);
   return short && value >= 10_000 ? compact.format(value) : whole.format(Math.round(value));
 }

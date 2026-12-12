@@ -54,6 +54,7 @@ async function openapiDocument(): Promise<string> {
       feed: stores.feed,
       speed: stores.speed,
       releases: stores.releases,
+      llm: stores.llm,
       issues: stores.issues,
       live: { waitMs: 0, streamMs: 0 },
       limiter: adapters.limiter,

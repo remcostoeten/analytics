@@ -11,6 +11,7 @@ import { prefetchSpeed } from "./components/speed-sections";
 import { summaryReads } from "./components/summary-section";
 import { visitorMapReads } from "./components/visitor-map";
 import { visitorSummaryReads } from "./components/visitor-summary";
+import { llmQuery } from "./llm";
 import { logTraffic } from "./logs";
 import { metricView, metricViews } from "./metrics";
 import { compareReleasesQuery, readReleasePair, releasesQuery } from "./releases";
@@ -73,6 +74,10 @@ export function prefetchHref(client: QueryClient, api: Client<string>, href: str
       releasesQuery(releaseScope, target.cursor),
       compareReleasesQuery(releaseScope, pair),
     ]);
+    return;
+  }
+  if (rest === "/llm") {
+    prefetchReads(client, [llmQuery(releaseViewScope(api, project, state))]);
     return;
   }
   if (rest === "/issues") {

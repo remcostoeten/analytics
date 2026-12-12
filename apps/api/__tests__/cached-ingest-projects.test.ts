@@ -6,7 +6,12 @@ import { err, ok } from "@spoar/shared/result";
 
 import { cachedIngestProjects } from "../src/access/cached-ingest-projects";
 
-const project: ProjectAccess = { id: "docs", allowedOrigins: [], widgetReports: false };
+const project: ProjectAccess = {
+  id: "docs",
+  allowedOrigins: [],
+  widgetReports: false,
+  llmEnabled: false,
+};
 
 function counted(state: { fail: boolean }) {
   const calls = { byPublicKey: 0, bySecretHash: 0, markUsed: 0 };

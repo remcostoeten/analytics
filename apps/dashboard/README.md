@@ -8,6 +8,7 @@ The v2 dashboard on Next, laid out after Cloudflare's Web Analytics. It is serve
 | `/` | Every project you can read, with pageviews and visitors over the last 24 hours |
 | `/projects/:id`, `/projects/:id/:metric` | Web analytics for one project: a Core Web Vitals card and the metric rail (refreshed every five minutes), filters, time range, summary chart with annotations and per-series totals, a country map with the top countries, and sources. Visitors sit at the project root; the other metrics are `pageviews`, `visits` (sessions), `bounce-rate` and `duration` |
 | `/projects/:id/speed/:vital` | Core Web Vitals per metric and percentile: the vitals rail, thresholds on the chart, routes and slow elements that filter on click |
+| `/projects/:id/llm` | What the app's AI calls cost, per day, feature and model, with their duration and failures; in the sidebar for admins while the project records them |
 | `/projects/:id/issues`, `/projects/:id/issues/:issue` | Grouped errors by status, and one issue with its events, stacks and breadcrumbs; admins resolve, ignore and reopen |
 | `/projects/:id/overview` | Traffic overview in Cloudflare's layout: KPI tiles with sparklines and change, page views over time, a device donut, top countries, the human, bot and internal split, and top paths, hosts, referrers, browsers, operating systems and channels |
 | `/projects/:id/realtime` | Visitors now, live events, active visitors and sessions, polled every five seconds through TanStack Query with a visible countdown |

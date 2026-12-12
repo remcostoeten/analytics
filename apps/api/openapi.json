@@ -48,6 +48,10 @@
       "description": "Core Web Vitals and the Real Experience Score"
     },
     {
+      "name": "LLM",
+      "description": "Cost, latency and failures of your app's language model calls"
+    },
+    {
       "name": "SEO",
       "description": "The live site check and Google Search Console"
     },
@@ -30568,6 +30572,553 @@
           }
         },
         "operationId": "getV2ProjectsByProjectReleasesCompare"
+      }
+    },
+    "/v2/projects/{project}/llm": {
+      "get": {
+        "summary": "LLM costs",
+        "description": "Cost, tokens, latency and failures of the `llm_generation` events in the range (`period` is `30d` by default): the totals, one entry per UTC day, and the 50 most expensive models and features. `costUsd` uses the price each call was recorded with; `unpricedCalls` counts the calls of models without a known price. Never public: it needs a member or token that lists the project.",
+        "tags": [
+          "LLM"
+        ],
+        "security": [
+          {},
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "description": "Start of the range; send with `to`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "description": "End of the range, exclusive.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d",
+                "90d",
+                "12mo",
+                "all"
+              ],
+              "description": "A range ending at the start of the current UTC hour, so today is included. Ignored when `from` and `to` are sent; `30d` by default."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "totals": {
+                          "calls": 12,
+                          "errors": 1,
+                          "costUsd": 0.0425,
+                          "unpricedCalls": 0,
+                          "inputTokens": 14000,
+                          "outputTokens": 2900,
+                          "cachedTokens": 0,
+                          "durationP50": 820,
+                          "durationP95": 2400,
+                          "firstTokenP50": 310
+                        },
+                        "days": [
+                          {
+                            "bucket": "2026-12-11",
+                            "calls": 4,
+                            "costUsd": 0.01
+                          },
+                          {
+                            "bucket": "2026-12-12",
+                            "calls": 8,
+                            "costUsd": 0.0325
+                          }
+                        ],
+                        "models": [
+                          {
+                            "name": "claude-sonnet-5-5",
+                            "calls": 8,
+                            "errors": 0,
+                            "costUsd": 0.04,
+                            "unpricedCalls": 0,
+                            "inputTokens": 10000,
+                            "outputTokens": 2000,
+                            "cachedTokens": 0,
+                            "durationP50": 820,
+                            "durationP95": 2400,
+                            "firstTokenP50": 310
+                          },
+                          {
+                            "name": "claude-haiku-5-5",
+                            "calls": 4,
+                            "errors": 1,
+                            "costUsd": 0.0025,
+                            "unpricedCalls": 0,
+                            "inputTokens": 4000,
+                            "outputTokens": 900,
+                            "cachedTokens": 0,
+                            "durationP50": 820,
+                            "durationP95": 2400,
+                            "firstTokenP50": 310
+                          }
+                        ],
+                        "features": [
+                          {
+                            "name": "summarize",
+                            "calls": 11,
+                            "errors": 0,
+                            "costUsd": 0.0424,
+                            "unpricedCalls": 0,
+                            "inputTokens": 13900,
+                            "outputTokens": 2890,
+                            "cachedTokens": 0,
+                            "durationP50": 820,
+                            "durationP95": 2400,
+                            "firstTokenP50": 310
+                          },
+                          {
+                            "name": null,
+                            "calls": 1,
+                            "errors": 1,
+                            "costUsd": 0.0001,
+                            "unpricedCalls": 0,
+                            "inputTokens": 100,
+                            "outputTokens": 10,
+                            "cachedTokens": 0,
+                            "durationP50": 820,
+                            "durationP95": 2400,
+                            "firstTokenP50": 310
+                          }
+                        ]
+                      },
+                      "range": {
+                        "from": "2026-12-11T00:00:00.000Z",
+                        "to": "2026-12-13T00:00:00.000Z"
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "range"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "totals",
+                        "days",
+                        "models",
+                        "features"
+                      ],
+                      "properties": {
+                        "totals": {
+                          "type": "object",
+                          "required": [
+                            "calls",
+                            "errors",
+                            "costUsd",
+                            "unpricedCalls",
+                            "inputTokens",
+                            "outputTokens",
+                            "cachedTokens",
+                            "durationP50",
+                            "durationP95",
+                            "firstTokenP50"
+                          ],
+                          "properties": {
+                            "calls": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "errors": {
+                              "minimum": 0,
+                              "description": "Calls that failed.",
+                              "type": "integer"
+                            },
+                            "costUsd": {
+                              "minimum": 0,
+                              "description": "US dollars, from the price of the model when each call was recorded.",
+                              "type": "number"
+                            },
+                            "unpricedCalls": {
+                              "minimum": 0,
+                              "description": "Successful calls without a known price, which `costUsd` leaves out.",
+                              "type": "integer"
+                            },
+                            "inputTokens": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "outputTokens": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "cachedTokens": {
+                              "minimum": 0,
+                              "description": "Input tokens read from the cache.",
+                              "type": "integer"
+                            },
+                            "durationP50": {
+                              "description": "Median call duration in milliseconds.",
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "durationP95": {
+                              "description": "95th percentile duration in milliseconds.",
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "firstTokenP50": {
+                              "description": "Median time to the first token of streamed calls.",
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "days": {
+                          "description": "One entry per UTC day in the range, including days without calls.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "bucket",
+                              "calls",
+                              "costUsd"
+                            ],
+                            "properties": {
+                              "bucket": {
+                                "type": "string"
+                              },
+                              "calls": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "costUsd": {
+                                "minimum": 0,
+                                "description": "US dollars, from the price of the model when each call was recorded.",
+                                "type": "number"
+                              }
+                            }
+                          }
+                        },
+                        "models": {
+                          "description": "The 50 most expensive models.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "calls",
+                              "errors",
+                              "costUsd",
+                              "unpricedCalls",
+                              "inputTokens",
+                              "outputTokens",
+                              "cachedTokens",
+                              "durationP50",
+                              "durationP95",
+                              "firstTokenP50",
+                              "name"
+                            ],
+                            "properties": {
+                              "calls": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "errors": {
+                                "minimum": 0,
+                                "description": "Calls that failed.",
+                                "type": "integer"
+                              },
+                              "costUsd": {
+                                "minimum": 0,
+                                "description": "US dollars, from the price of the model when each call was recorded.",
+                                "type": "number"
+                              },
+                              "unpricedCalls": {
+                                "minimum": 0,
+                                "description": "Successful calls without a known price, which `costUsd` leaves out.",
+                                "type": "integer"
+                              },
+                              "inputTokens": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "outputTokens": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "cachedTokens": {
+                                "minimum": 0,
+                                "description": "Input tokens read from the cache.",
+                                "type": "integer"
+                              },
+                              "durationP50": {
+                                "description": "Median call duration in milliseconds.",
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "durationP95": {
+                                "description": "95th percentile duration in milliseconds.",
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "firstTokenP50": {
+                                "description": "Median time to the first token of streamed calls.",
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "name": {
+                                "description": "Null for calls without this label.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "features": {
+                          "description": "The 50 most expensive features.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "calls",
+                              "errors",
+                              "costUsd",
+                              "unpricedCalls",
+                              "inputTokens",
+                              "outputTokens",
+                              "cachedTokens",
+                              "durationP50",
+                              "durationP95",
+                              "firstTokenP50",
+                              "name"
+                            ],
+                            "properties": {
+                              "calls": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "errors": {
+                                "minimum": 0,
+                                "description": "Calls that failed.",
+                                "type": "integer"
+                              },
+                              "costUsd": {
+                                "minimum": 0,
+                                "description": "US dollars, from the price of the model when each call was recorded.",
+                                "type": "number"
+                              },
+                              "unpricedCalls": {
+                                "minimum": 0,
+                                "description": "Successful calls without a known price, which `costUsd` leaves out.",
+                                "type": "integer"
+                              },
+                              "inputTokens": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "outputTokens": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "cachedTokens": {
+                                "minimum": 0,
+                                "description": "Input tokens read from the cache.",
+                                "type": "integer"
+                              },
+                              "durationP50": {
+                                "description": "Median call duration in milliseconds.",
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "durationP95": {
+                                "description": "95th percentile duration in milliseconds.",
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "firstTokenP50": {
+                                "description": "Median time to the first token of streamed calls.",
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "name": {
+                                "description": "Null for calls without this label.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "range": {
+                      "description": "The time range the numbers cover, in UTC.",
+                      "type": "object",
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "properties": {
+                        "from": {
+                          "format": "date-time",
+                          "description": "Start of the range, inclusive.",
+                          "type": "string"
+                        },
+                        "to": {
+                          "format": "date-time",
+                          "description": "End of the range, exclusive.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectLlm"
       }
     },
     "/v2/projects/{project}/anomalies": {

@@ -185,10 +185,11 @@ export function memoryLogger(): Logger & { entries: LogEntry[] } {
   };
 }
 
-export type MemoryProject = Omit<ProjectAccess, "widgetReports"> & {
+export type MemoryProject = Omit<ProjectAccess, "widgetReports" | "llmEnabled"> & {
   publicKey: string;
   secretHash: string;
   widgetReports?: boolean;
+  llmEnabled?: boolean;
 };
 
 /**
@@ -205,6 +206,7 @@ export function memoryProjects(list: MemoryProject[]): ProjectStore {
           id: project.id,
           allowedOrigins: project.allowedOrigins,
           widgetReports: project.widgetReports ?? false,
+          llmEnabled: project.llmEnabled ?? false,
         }
       : null;
   }

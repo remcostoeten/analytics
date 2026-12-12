@@ -91,6 +91,7 @@ export type {
   StickinessPeriods,
   Traffic,
 } from "./reads";
+export type { LlmScope, LlmStore } from "./llm";
 export type {
   ReleaseFacts,
   ReleasePair,

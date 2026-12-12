@@ -31,6 +31,10 @@
 			"types": "./src/server/index.ts",
 			"default": "./src/server/index.ts"
 		},
+		"./llm": {
+			"types": "./src/llm/index.ts",
+			"default": "./src/llm/index.ts"
+		},
 		"./proxy": {
 			"types": "./src/proxy/index.ts",
 			"default": "./src/proxy/index.ts"
@@ -97,6 +101,10 @@
 				"types": "./dist/server.d.mts",
 				"default": "./dist/server.mjs"
 			},
+			"./llm": {
+				"types": "./dist/llm.d.mts",
+				"default": "./dist/llm.mjs"
+			},
 			"./proxy": {
 				"types": "./dist/proxy.d.mts",
 				"default": "./dist/proxy.mjs"
@@ -153,6 +161,7 @@
 		"@solidjs/router": ">=0.13",
 		"@sveltejs/kit": ">=2",
 		"@types/react": ">=19",
+		"ai": ">=7",
 		"effect": "^3.10.0",
 		"next": ">=15",
 		"react": ">=19",
@@ -171,6 +180,9 @@
 			"optional": true
 		},
 		"@types/react": {
+			"optional": true
+		},
+		"ai": {
 			"optional": true
 		},
 		"effect": {
@@ -202,6 +214,7 @@
 		"@spoar/shared": "workspace:*",
 		"@types/react": "19.2.14",
 		"@types/react-dom": "19.2.3",
+		"ai": "7.1.5",
 		"effect": "3.22.6",
 		"next": "16.4.0-canary.59",
 		"react": "19.3.1",

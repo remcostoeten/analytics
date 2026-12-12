@@ -197,6 +197,7 @@ const api = createApp({
     feed: pgliteAccess(database).feed,
     speed: pgliteAccess(database).speed,
     releases: pgliteAccess(database).releases,
+    llm: pgliteAccess(database).llm,
     issues: pgliteAccess(database).issues,
     live: { waitMs: 25_000, streamMs: 55_000 },
     limiter: pgliteAdapters(database, clock).limiter,

@@ -96,6 +96,7 @@ export {
 } from "./speed/score";
 export type { VitalName, VitalRating } from "./speed/score";
 export { rawVitalsFrom } from "./speed/retention";
+export { generationCost, modelPrice } from "./llm/cost";
 export { markNewReleases, markRelease } from "./releases/marks";
 export type { ReleaseMark } from "./releases/marks";
 export { maxReleaseTitleName, releaseTitle } from "./releases/title";

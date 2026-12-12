@@ -128,6 +128,7 @@ export const builtInEvents = [
   "experiment_exposure",
   "autocapture",
   "page_request",
+  "llm_generation",
 ] as const;
 export const BuiltInEvent = oneOf(builtInEvents);
 export type BuiltInEvent = Static<typeof BuiltInEvent>;

@@ -163,18 +163,10 @@ export function ProjectSettingsForm({ project }: Props) {
         <h3 className="text-sm font-medium">Features</h3>
         <div className="settings-group">
           <SwitchRow
-            id="replayEnabled"
-            label="Session replay"
-            tip="Records what visitors saw on your site so you can play a visit back next to its events. Needs the @spoar/replay package on the site, and a visitor's consent. Form inputs are hidden in recordings."
-            hint="Off by default. While off, replay recordings are refused."
-            checked={draft.replayEnabled}
-            onChange={(replayEnabled) => setDraft({ ...draft, replayEnabled })}
-          />
-          <SwitchRow
             id="llmEnabled"
-            label="LLM observability"
-            tip="Stores the cost, duration and errors of the language model calls your app makes through @spoar/llm. Your provider key never leaves your app."
-            hint="Off by default. While off, LLM call telemetry is refused."
+            label="AI costs"
+            tip="Stores the cost, duration and errors of the AI calls your app makes, and adds an AI costs page to the sidebar. Needs observeLlm from @spoar/sdk/llm on your server. Prompts, answers and your provider key are never sent."
+            hint="Records what the AI calls in your app cost. Needs a few lines of code in your app first."
             checked={draft.llmEnabled}
             onChange={(llmEnabled) => setDraft({ ...draft, llmEnabled })}
           />
