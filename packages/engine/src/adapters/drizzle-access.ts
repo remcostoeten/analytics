@@ -16,6 +16,7 @@ import type {
   AnnotationStore,
   AnomalySource,
   AnomalyStore,
+  GoogleConnectionStore,
   Membership,
   MemberRecord,
   MemberStore,
@@ -50,6 +51,7 @@ import { drizzleAnomalies } from "./drizzle-anomalies";
 import { drizzleAnomalyStore } from "./drizzle-anomaly-store";
 import { drizzleDetails } from "./drizzle-details";
 import { drizzleFeed } from "./drizzle-feed";
+import { drizzleGoogle } from "./drizzle-google";
 import { drizzleIssues } from "./drizzle-issues";
 import { drizzleLogs } from "./drizzle-logs";
 import { drizzleOps } from "./drizzle-ops";
@@ -492,6 +494,7 @@ export type Access = {
   logs: LogStore;
   widget: WidgetStore;
   privacy: PrivacyStore;
+  google: GoogleConnectionStore;
 };
 
 /**
@@ -529,5 +532,6 @@ export function accessOn(db: Database, transact: Transact, now?: () => Date): Ac
     logs: drizzleLogs(db, { pollMs: 5000 }),
     widget: drizzleWidget(db),
     privacy: drizzlePrivacy(db),
+    google: drizzleGoogle(db),
   };
 }

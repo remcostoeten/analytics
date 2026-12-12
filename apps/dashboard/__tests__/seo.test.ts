@@ -4,6 +4,7 @@ import type { SearchIndexPage, SeoAudit, SeoCheck } from "@spoar/contract";
 
 import {
   bySeverity,
+  disconnectedText,
   indexNote,
   openFindings,
   pathOf,
@@ -120,5 +121,26 @@ describe("seo helpers", () => {
     expect(verificationText({ engine: "bing", found: [] })).toBe(
       "Bing: no verification code found",
     );
+  });
+});
+
+describe("disconnectedText", () => {
+  const none = { state: "not-configured", account: null } as const;
+  const ready = { source: null, connectedAt: null, canConnect: true };
+
+  test("names who or what is missing", () => {
+    expect(disconnectedText(none, null, null).description).toContain("owner");
+    expect(disconnectedText(none, { ...ready, canConnect: false }, null).description).toContain(
+      "GOOGLE_CLIENT_ID",
+    );
+    expect(disconnectedText(none, ready, null).description).toContain("read access");
+    expect(disconnectedText({ ...none, state: "no-property" }, ready, null).title).toBe(
+      "No Search Console property",
+    );
+  });
+
+  test("says how the sign-in ended", () => {
+    expect(disconnectedText(none, ready, "cancelled").description).toContain("cancelled");
+    expect(disconnectedText(none, ready, "failed").title).toBe("Google was not connected");
   });
 });

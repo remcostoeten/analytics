@@ -33,8 +33,8 @@ export type GoogleOptions = { credentials: GoogleCredentials; send: Send; clock:
 
 export type GoogleToken = () => Promise<Result<string, EngineError>>;
 
-const tokenUrl = "https://oauth2.googleapis.com/token";
-const scope = "https://www.googleapis.com/auth/webmasters.readonly";
+export const tokenUrl = "https://oauth2.googleapis.com/token";
+export const searchScope = "https://www.googleapis.com/auth/webmasters.readonly";
 const lifetimeSeconds = 3_600;
 const earlyMs = 60_000;
 
@@ -68,7 +68,7 @@ async function signedAssertion(account: ServiceAccount, now: Date) {
   const issued = Math.floor(now.getTime() / 1000);
   const claims = {
     iss: account.client_email,
-    scope,
+    scope: searchScope,
     aud: tokenUrl,
     iat: issued,
     exp: issued + lifetimeSeconds,

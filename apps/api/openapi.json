@@ -32456,7 +32456,7 @@
                             "not-configured",
                             "no-property"
                           ],
-                          "description": "`not-configured` when the API has no Google credentials, `no-property` when the credentials cannot read a Search Console property that covers the project's domain."
+                          "description": "`not-configured` when no Google account is connected and the API has no credentials, `no-property` when the credentials cannot read a Search Console property that covers the project's domain."
                         },
                         "account": {
                           "description": "The service account to add as a user in Search Console; null without one.",
@@ -33003,7 +33003,7 @@
                             "not-configured",
                             "no-property"
                           ],
-                          "description": "`not-configured` when the API has no Google credentials, `no-property` when the credentials cannot read a Search Console property that covers the project's domain."
+                          "description": "`not-configured` when no Google account is connected and the API has no credentials, `no-property` when the credentials cannot read a Search Console property that covers the project's domain."
                         },
                         "account": {
                           "description": "The service account to add as a user in Search Console; null without one.",
@@ -33228,6 +33228,437 @@
           }
         },
         "operationId": "getV2ProjectsByProjectSearch-consoleIndex"
+      }
+    },
+    "/v2/search-console": {
+      "get": {
+        "summary": "Search Console connection",
+        "description": "Owner only. Whether the API reads Search Console with a connected Google account or with credentials from its environment, and whether an account can be connected. One connection serves every project.",
+        "tags": [
+          "SEO"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "source": "account",
+                        "connectedAt": "2026-12-12T09:00:00.000Z",
+                        "canConnect": true
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "source",
+                        "connectedAt",
+                        "canConnect"
+                      ],
+                      "properties": {
+                        "source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "account",
+                            "credentials"
+                          ],
+                          "description": "`account` for a Google account connected in the dashboard, `credentials` for `GOOGLE_SEARCH_CREDENTIALS` on the API; null when Search Console is not connected."
+                        },
+                        "connectedAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "canConnect": {
+                          "description": "Whether a Google account can be connected: the API has `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and no `GOOGLE_SEARCH_CREDENTIALS`.",
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2Search-console"
+      },
+      "delete": {
+        "summary": "Disconnect the Google account",
+        "description": "Owner only. Deletes the stored token and revokes it at Google. Credentials from the API's environment stay in use.",
+        "tags": [
+          "SEO"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response for status 204"
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "deleteV2Search-console"
+      }
+    },
+    "/v2/search-console/connect": {
+      "post": {
+        "summary": "Connect a Google account",
+        "description": "Owner only, signed in. Answers the address of Google's consent page for read-only access to Search Console. Google sends the browser back to the API, which stores the encrypted refresh token and redirects to `returnTo`. A new account replaces the one before.",
+        "tags": [
+          "SEO"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "examples": [
+                  {
+                    "returnTo": "https://docs.example.com/dashboard/projects/example.com/seo/search"
+                  }
+                ],
+                "type": "object",
+                "required": [
+                  "returnTo"
+                ],
+                "properties": {
+                  "returnTo": {
+                    "format": "uri",
+                    "maxLength": 2048,
+                    "description": "The dashboard address to return to. Its origin must be in `DASHBOARD_ORIGIN`. The answer is added as `google=connected`, `google=cancelled` or `google=failed`.",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "examples": [
+                  {
+                    "returnTo": "https://docs.example.com/dashboard/projects/example.com/seo/search"
+                  }
+                ],
+                "type": "object",
+                "required": [
+                  "returnTo"
+                ],
+                "properties": {
+                  "returnTo": {
+                    "format": "uri",
+                    "maxLength": 2048,
+                    "description": "The dashboard address to return to. Its origin must be in `DASHBOARD_ORIGIN`. The answer is added as `google=connected`, `google=cancelled` or `google=failed`.",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "examples": [
+                  {
+                    "returnTo": "https://docs.example.com/dashboard/projects/example.com/seo/search"
+                  }
+                ],
+                "type": "object",
+                "required": [
+                  "returnTo"
+                ],
+                "properties": {
+                  "returnTo": {
+                    "format": "uri",
+                    "maxLength": 2048,
+                    "description": "The dashboard address to return to. Its origin must be in `DASHBOARD_ORIGIN`. The answer is added as `google=connected`, `google=cancelled` or `google=failed`.",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "url": "https://accounts.google.com/o/oauth2/v2/auth?client_id=example"
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "url"
+                      ],
+                      "properties": {
+                        "url": {
+                          "format": "uri",
+                          "description": "Google's consent page. Open it in the same browser within 10 minutes.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postV2Search-consoleConnect"
       }
     },
     "/v2/projects/{project}/query": {

@@ -60,6 +60,9 @@ A private project answers 404, not 403, to callers without access, so its name d
 | GET | `/v2/projects/:project/seo` | admin | Live site check of the project's domain and up to 20 pages; takes a few seconds and stores nothing (decision 52) |
 | GET | `/v2/projects/:project/search-console` | admin | Google Search Console totals, days, queries, pages, countries, devices and sitemaps; `period` or `from` and `to`, ending three days ago (decision 52) |
 | GET | `/v2/projects/:project/search-console/index` | admin | Google's index status of the home page and the most visited pages, up to 10 (decision 52) |
+| GET | `/v2/search-console` | owner | Whether a Google account or environment credentials serve Search Console, and whether an account can be connected (decision 52) |
+| POST | `/v2/search-console/connect` | owner | `{ returnTo }`; answers the address of Google's consent page, which comes back through `/v2/search-console/callback` |
+| DELETE | `/v2/search-console` | owner | Deletes the stored token and revokes it at Google |
 | GET, POST | `/v2/tokens` | admin | List and create API tokens; widget tokens are never listed |
 | DELETE | `/v2/tokens/:token` | admin | Revoke a token |
 | GET, POST | `/v2/members` | owner | List the GitHub logins that may sign in; allow one after GitHub confirms it exists |

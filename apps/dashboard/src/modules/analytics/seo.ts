@@ -1,5 +1,6 @@
-import type { ProjectScope } from "@spoar/client";
+import type { Client, ProjectScope } from "@spoar/client";
 import type {
+  SearchConnection,
   SearchConsole,
   SearchDay,
   SearchIndexPage,
@@ -10,6 +11,7 @@ import type {
   SeoPage,
   SeoVerification,
 } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 
 import type { ReadOptions } from "@/shared/query/read";
 
@@ -102,6 +104,60 @@ export function searchConsoleQuery(scope: ProjectScope) {
 
 export function searchIndexQuery(scope: ProjectScope) {
   return { queryKey: scope.key("searchIndex"), queryFn: () => scope.searchIndex() };
+}
+
+export function googleQuery(client: Client<string>) {
+  return { queryKey: ["spoar", null, "google"], queryFn: () => client.google.status() };
+}
+
+/**
+ * @name disconnectedText
+ * @description What the Search Console tab says when it has no numbers: how the last Google
+ * sign-in ended, or what is missing and who can add it. `connection` is null while it loads or
+ * for anyone but the owner.
+ *
+ * @example
+ * disconnectedText(data, null, null).title; // "Search Console is not connected"
+ */
+export function disconnectedText(
+  data: Pick<SearchConsole["data"], "state" | "account">,
+  connection: Nullable<SearchConnection["data"]>,
+  outcome: Nullable<string>,
+) {
+  if (data.state === "no-property") {
+    return {
+      title: "No Search Console property",
+      description: data.account
+        ? "Google does not show the API a property for this domain. Add the account below as a user of the property in Search Console."
+        : "The connected Google account has no verified property for this domain. Add the site in Search Console, or connect another account.",
+    };
+  }
+  const title = "Search Console is not connected";
+  if (!connection) {
+    return { title, description: "The owner of this dashboard can connect a Google account here." };
+  }
+  if (!connection.canConnect) {
+    return {
+      title,
+      description:
+        "The API has no Google sign-in yet. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on the API once, then connect your account here.",
+    };
+  }
+  if (outcome === "cancelled") {
+    return { title, description: "You cancelled the Google sign-in. Nothing was connected." };
+  }
+  if (outcome === "failed") {
+    return {
+      title: "Google was not connected",
+      description:
+        "The sign-in did not finish. Try again and allow read access to Search Console on Google's page.",
+    };
+  }
+  return {
+    title,
+    description:
+      "Connect the Google account you use for Search Console to see clicks, queries and index status. Spoar only gets read access, and one account serves every project.",
+  };
 }
 
 /**

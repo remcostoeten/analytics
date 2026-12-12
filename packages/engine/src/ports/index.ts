@@ -155,6 +155,7 @@ export type {
   OpsStore,
   SpeedCheck,
 } from "./ops";
+export type { GoogleConnectionRecord, GoogleConnectionStore } from "./google";
 export type { GeoLookup, GeoRecord, Location } from "./geo-lookup";
 export type { Hasher } from "./hasher";
 export type { LogEntry, LogFields, Logger, LogLevel } from "./logger";

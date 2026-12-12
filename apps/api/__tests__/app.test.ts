@@ -436,6 +436,8 @@ describe("GET /v2/openapi/json", () => {
       "/v2/realtime",
       "/v2/realtime/events",
       "/v2/retention",
+      "/v2/search-console",
+      "/v2/search-console/connect",
       "/v2/sessions",
       "/v2/speed",
       "/v2/speed/elements",
