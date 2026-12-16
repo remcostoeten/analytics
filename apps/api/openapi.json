@@ -4590,10 +4590,11 @@
                             "type": "string",
                             "enum": [
                               "read",
+                              "write",
                               "sql",
                               "admin"
                             ],
-                            "description": "Every token reads the projects it lists. `sql` also runs SQL on them where the project allows it; `admin` also changes them and, with no project list, creates projects and tokens."
+                            "description": "Every token reads the projects it lists. `write` also marks releases and sends external alerts on them, for deploy tools; `sql` also runs SQL on them where the project allows it; `admin` also changes them and, with no project list, creates projects and tokens."
                           },
                           "projectIds": {
                             "minItems": 1,
@@ -4764,10 +4765,11 @@
                     "type": "string",
                     "enum": [
                       "read",
+                      "write",
                       "sql",
                       "admin"
                     ],
-                    "description": "Every token reads the projects it lists. `sql` also runs SQL on them where the project allows it; `admin` also changes them and, with no project list, creates projects and tokens."
+                    "description": "Every token reads the projects it lists. `write` also marks releases and sends external alerts on them, for deploy tools; `sql` also runs SQL on them where the project allows it; `admin` also changes them and, with no project list, creates projects and tokens."
                   },
                   "projectIds": {
                     "minItems": 1,
@@ -4822,10 +4824,11 @@
                     "type": "string",
                     "enum": [
                       "read",
+                      "write",
                       "sql",
                       "admin"
                     ],
-                    "description": "Every token reads the projects it lists. `sql` also runs SQL on them where the project allows it; `admin` also changes them and, with no project list, creates projects and tokens."
+                    "description": "Every token reads the projects it lists. `write` also marks releases and sends external alerts on them, for deploy tools; `sql` also runs SQL on them where the project allows it; `admin` also changes them and, with no project list, creates projects and tokens."
                   },
                   "projectIds": {
                     "minItems": 1,
@@ -4880,10 +4883,11 @@
                     "type": "string",
                     "enum": [
                       "read",
+                      "write",
                       "sql",
                       "admin"
                     ],
-                    "description": "Every token reads the projects it lists. `sql` also runs SQL on them where the project allows it; `admin` also changes them and, with no project list, creates projects and tokens."
+                    "description": "Every token reads the projects it lists. `write` also marks releases and sends external alerts on them, for deploy tools; `sql` also runs SQL on them where the project allows it; `admin` also changes them and, with no project list, creates projects and tokens."
                   },
                   "projectIds": {
                     "minItems": 1,
@@ -4965,10 +4969,11 @@
                           "type": "string",
                           "enum": [
                             "read",
+                            "write",
                             "sql",
                             "admin"
                           ],
-                          "description": "Every token reads the projects it lists. `sql` also runs SQL on them where the project allows it; `admin` also changes them and, with no project list, creates projects and tokens."
+                          "description": "Every token reads the projects it lists. `write` also marks releases and sends external alerts on them, for deploy tools; `sql` also runs SQL on them where the project allows it; `admin` also changes them and, with no project list, creates projects and tokens."
                         },
                         "projectIds": {
                           "minItems": 1,
@@ -39073,9 +39078,10 @@
                                     "issue.regression",
                                     "speed.drop",
                                     "release.regression",
-                                    "traffic.anomaly"
+                                    "traffic.anomaly",
+                                    "external"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                                 }
                               },
                               "enabled": {
@@ -39169,9 +39175,10 @@
                                     "issue.regression",
                                     "speed.drop",
                                     "release.regression",
-                                    "traffic.anomaly"
+                                    "traffic.anomaly",
+                                    "external"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                                 }
                               },
                               "enabled": {
@@ -39260,9 +39267,10 @@
                                     "issue.regression",
                                     "speed.drop",
                                     "release.regression",
-                                    "traffic.anomaly"
+                                    "traffic.anomaly",
+                                    "external"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                                 }
                               },
                               "enabled": {
@@ -39463,9 +39471,10 @@
                                   "issue.regression",
                                   "speed.drop",
                                   "release.regression",
-                                  "traffic.anomaly"
+                                  "traffic.anomaly",
+                                  "external"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                               }
                             },
                             "enabled": {
@@ -39516,9 +39525,10 @@
                                   "issue.regression",
                                   "speed.drop",
                                   "release.regression",
-                                  "traffic.anomaly"
+                                  "traffic.anomaly",
+                                  "external"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                               }
                             },
                             "enabled": {
@@ -39564,9 +39574,10 @@
                                   "issue.regression",
                                   "speed.drop",
                                   "release.regression",
-                                  "traffic.anomaly"
+                                  "traffic.anomaly",
+                                  "external"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                               }
                             },
                             "enabled": {
@@ -39631,9 +39642,10 @@
                                   "issue.regression",
                                   "speed.drop",
                                   "release.regression",
-                                  "traffic.anomaly"
+                                  "traffic.anomaly",
+                                  "external"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                               }
                             },
                             "enabled": {
@@ -39684,9 +39696,10 @@
                                   "issue.regression",
                                   "speed.drop",
                                   "release.regression",
-                                  "traffic.anomaly"
+                                  "traffic.anomaly",
+                                  "external"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                               }
                             },
                             "enabled": {
@@ -39732,9 +39745,10 @@
                                   "issue.regression",
                                   "speed.drop",
                                   "release.regression",
-                                  "traffic.anomaly"
+                                  "traffic.anomaly",
+                                  "external"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                               }
                             },
                             "enabled": {
@@ -39799,9 +39813,10 @@
                                   "issue.regression",
                                   "speed.drop",
                                   "release.regression",
-                                  "traffic.anomaly"
+                                  "traffic.anomaly",
+                                  "external"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                               }
                             },
                             "enabled": {
@@ -39852,9 +39867,10 @@
                                   "issue.regression",
                                   "speed.drop",
                                   "release.regression",
-                                  "traffic.anomaly"
+                                  "traffic.anomaly",
+                                  "external"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                               }
                             },
                             "enabled": {
@@ -39900,9 +39916,10 @@
                                   "issue.regression",
                                   "speed.drop",
                                   "release.regression",
-                                  "traffic.anomaly"
+                                  "traffic.anomaly",
+                                  "external"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                               }
                             },
                             "enabled": {
@@ -40142,9 +40159,10 @@
                             "issue.regression",
                             "speed.drop",
                             "release.regression",
-                            "traffic.anomaly"
+                            "traffic.anomaly",
+                            "external"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                         }
                       },
                       "enabled": {
@@ -40195,9 +40213,10 @@
                             "issue.regression",
                             "speed.drop",
                             "release.regression",
-                            "traffic.anomaly"
+                            "traffic.anomaly",
+                            "external"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                         }
                       },
                       "enabled": {
@@ -40243,9 +40262,10 @@
                             "issue.regression",
                             "speed.drop",
                             "release.regression",
-                            "traffic.anomaly"
+                            "traffic.anomaly",
+                            "external"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                         }
                       },
                       "enabled": {
@@ -40297,9 +40317,10 @@
                             "issue.regression",
                             "speed.drop",
                             "release.regression",
-                            "traffic.anomaly"
+                            "traffic.anomaly",
+                            "external"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                         }
                       },
                       "enabled": {
@@ -40350,9 +40371,10 @@
                             "issue.regression",
                             "speed.drop",
                             "release.regression",
-                            "traffic.anomaly"
+                            "traffic.anomaly",
+                            "external"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                         }
                       },
                       "enabled": {
@@ -40398,9 +40420,10 @@
                             "issue.regression",
                             "speed.drop",
                             "release.regression",
-                            "traffic.anomaly"
+                            "traffic.anomaly",
+                            "external"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                         }
                       },
                       "enabled": {
@@ -40452,9 +40475,10 @@
                             "issue.regression",
                             "speed.drop",
                             "release.regression",
-                            "traffic.anomaly"
+                            "traffic.anomaly",
+                            "external"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                         }
                       },
                       "enabled": {
@@ -40505,9 +40529,10 @@
                             "issue.regression",
                             "speed.drop",
                             "release.regression",
-                            "traffic.anomaly"
+                            "traffic.anomaly",
+                            "external"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                         }
                       },
                       "enabled": {
@@ -40553,9 +40578,10 @@
                             "issue.regression",
                             "speed.drop",
                             "release.regression",
-                            "traffic.anomaly"
+                            "traffic.anomaly",
+                            "external"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                         }
                       },
                       "enabled": {
@@ -40996,6 +41022,370 @@
         "operationId": "postV2ProjectsByProjectAlertsTargetsByNameTest"
       }
     },
+    "/v2/projects/{project}/alerts/external": {
+      "post": {
+        "summary": "Send an external alert",
+        "description": "For tools outside Spoar, such as a deploy monitor: queues the report for every enabled target of the project that subscribes to `external`, then sends the due deliveries at once. A target receives one alert per `source` and `key`, ever, so a repeated call answers `queued: 0`; put an incident or time window in `key` to alert again later. A failed send is retried by the hourly alerts job. Needs a project admin or a `write` token.",
+        "tags": [
+          "Alerts"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "An event from outside Spoar, sent to the project's targets that subscribe to `external`. `occurredAt` defaults to now.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "An event from outside Spoar, sent to the project's targets that subscribe to `external`. `occurredAt` defaults to now.",
+                "type": "object",
+                "required": [
+                  "source",
+                  "kind",
+                  "severity",
+                  "title",
+                  "key"
+                ],
+                "properties": {
+                  "source": {
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                    "type": "string",
+                    "description": "The tool that reports it, such as `shiplog`."
+                  },
+                  "kind": {
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                    "type": "string",
+                    "description": "What happened, such as `host.down`."
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "info",
+                      "warning",
+                      "critical"
+                    ],
+                    "description": "How serious the reporting tool says the event is."
+                  },
+                  "title": {
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "detail": {
+                    "maxLength": 1000,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "url": {
+                    "format": "uri",
+                    "pattern": "^https?://",
+                    "maxLength": 2048,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "key": {
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "Identifies the occurrence. A target is sent one alert per `source` and `key`, ever, so put an incident or time window in it to alert again later.",
+                    "type": "string"
+                  },
+                  "occurredAt": {
+                    "format": "date-time",
+                    "description": "ISO 8601 timestamp in UTC.",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "description": "An event from outside Spoar, sent to the project's targets that subscribe to `external`. `occurredAt` defaults to now.",
+                "type": "object",
+                "required": [
+                  "source",
+                  "kind",
+                  "severity",
+                  "title",
+                  "key"
+                ],
+                "properties": {
+                  "source": {
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                    "type": "string",
+                    "description": "The tool that reports it, such as `shiplog`."
+                  },
+                  "kind": {
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                    "type": "string",
+                    "description": "What happened, such as `host.down`."
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "info",
+                      "warning",
+                      "critical"
+                    ],
+                    "description": "How serious the reporting tool says the event is."
+                  },
+                  "title": {
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "detail": {
+                    "maxLength": 1000,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "url": {
+                    "format": "uri",
+                    "pattern": "^https?://",
+                    "maxLength": 2048,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "key": {
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "Identifies the occurrence. A target is sent one alert per `source` and `key`, ever, so put an incident or time window in it to alert again later.",
+                    "type": "string"
+                  },
+                  "occurredAt": {
+                    "format": "date-time",
+                    "description": "ISO 8601 timestamp in UTC.",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "description": "An event from outside Spoar, sent to the project's targets that subscribe to `external`. `occurredAt` defaults to now.",
+                "type": "object",
+                "required": [
+                  "source",
+                  "kind",
+                  "severity",
+                  "title",
+                  "key"
+                ],
+                "properties": {
+                  "source": {
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                    "type": "string",
+                    "description": "The tool that reports it, such as `shiplog`."
+                  },
+                  "kind": {
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                    "type": "string",
+                    "description": "What happened, such as `host.down`."
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "info",
+                      "warning",
+                      "critical"
+                    ],
+                    "description": "How serious the reporting tool says the event is."
+                  },
+                  "title": {
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "detail": {
+                    "maxLength": 1000,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "url": {
+                    "format": "uri",
+                    "pattern": "^https?://",
+                    "maxLength": 2048,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "key": {
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "Identifies the occurrence. A target is sent one alert per `source` and `key`, ever, so put an incident or time window in it to alert again later.",
+                    "type": "string"
+                  },
+                  "occurredAt": {
+                    "format": "date-time",
+                    "description": "ISO 8601 timestamp in UTC.",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "description": "`queued` counts the deliveries this call created, one per subscribed target, and is 0 for a repeated `source` and `key`. `sent`, `retrying` and `failed` count every due delivery the immediate dispatch handled.",
+                      "type": "object",
+                      "required": [
+                        "queued",
+                        "sent",
+                        "retrying",
+                        "failed"
+                      ],
+                      "properties": {
+                        "queued": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "sent": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "retrying": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "failed": {
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postV2ProjectsByProjectAlertsExternal"
+      }
+    },
     "/v2/projects/{project}/alerts/targets/{name}/rotate": {
       "post": {
         "summary": "Rotate a webhook secret",
@@ -41230,9 +41620,10 @@
                               "issue.regression",
                               "speed.drop",
                               "release.regression",
-                              "traffic.anomaly"
+                              "traffic.anomaly",
+                              "external"
                             ],
-                            "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual."
+                            "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
                           },
                           "subject": {
                             "description": "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, `<project>@<day>` for a speed drop, or `<project>@<release>` for a release regression, or the anomaly id for a traffic anomaly.",
@@ -41676,6 +42067,92 @@
                                       "url": {
                                         "format": "uri",
                                         "description": "The project's anomalies on that day.",
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "project",
+                                  "alert"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "const": "external",
+                                    "type": "string"
+                                  },
+                                  "project": {
+                                    "type": "string"
+                                  },
+                                  "alert": {
+                                    "type": "object",
+                                    "required": [
+                                      "source",
+                                      "kind",
+                                      "severity",
+                                      "title",
+                                      "detail",
+                                      "url",
+                                      "key",
+                                      "occurredAt"
+                                    ],
+                                    "properties": {
+                                      "source": {
+                                        "minLength": 1,
+                                        "maxLength": 40,
+                                        "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                                        "type": "string"
+                                      },
+                                      "kind": {
+                                        "minLength": 1,
+                                        "maxLength": 40,
+                                        "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                                        "type": "string"
+                                      },
+                                      "severity": {
+                                        "type": "string",
+                                        "enum": [
+                                          "info",
+                                          "warning",
+                                          "critical"
+                                        ],
+                                        "description": "How serious the reporting tool says the event is."
+                                      },
+                                      "title": {
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "pattern": "\\S",
+                                        "type": "string"
+                                      },
+                                      "detail": {
+                                        "maxLength": 1000,
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "url": {
+                                        "format": "uri",
+                                        "pattern": "^https?://",
+                                        "maxLength": 2048,
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "key": {
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "description": "Identifies the occurrence. A target is sent one alert per `source` and `key`, ever, so put an incident or time window in it to alert again later.",
+                                        "type": "string"
+                                      },
+                                      "occurredAt": {
+                                        "format": "date-time",
+                                        "description": "ISO 8601 timestamp in UTC.",
                                         "type": "string"
                                       }
                                     }

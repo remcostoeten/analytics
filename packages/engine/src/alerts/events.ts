@@ -2,6 +2,7 @@ import type {
   AlertEvent,
   AlertEventName,
   AnomalyAlert,
+  ExternalAlert,
   IssueAlert,
   ReleaseAlert,
   SpeedAlert,
@@ -14,6 +15,7 @@ export type AlertEvents = {
   "speed.drop": SpeedAlert;
   "release.regression": ReleaseAlert;
   "traffic.anomaly": AnomalyAlert;
+  external: ExternalAlert;
 };
 
 export type AlertOf<Name extends AlertEventName> = AlertEvents[Name] & { name: Name };
@@ -24,6 +26,7 @@ export const alertEventNames = [
   "speed.drop",
   "release.regression",
   "traffic.anomaly",
+  "external",
 ] as const satisfies readonly AlertEventName[];
 
 /**
@@ -46,6 +49,7 @@ export const alertLabels: { [Name in AlertEventName]: { one: string; many: strin
     "speed.drop": { one: "speed drop", many: "speed drops", tag: "SLOWER" },
     "release.regression": { one: "release regression", many: "release regressions", tag: "WORSE" },
     "traffic.anomaly": { one: "traffic change", many: "traffic changes", tag: "TRAFFIC" },
+    external: { one: "external alert", many: "external alerts", tag: "EXTERNAL" },
   };
 
 const metricNames = { lcp: "LCP", inp: "INP", cls: "CLS", fcp: "FCP", ttfb: "TTFB" };
@@ -150,13 +154,14 @@ function anomalyDetail(anomaly: AnomalyAlert["anomaly"]) {
 /**
  * @name alertTag
  * @description The short tag in front of an alert event: `UP` or `DOWN` for a traffic anomaly,
- * otherwise the event's tag from `alertLabels`.
+ * the severity for an external alert, otherwise the event's tag from `alertLabels`.
  *
  * @example
  * alertTag(event); // "UP"
  */
 export function alertTag(event: AlertEvent): string {
   if (event.name === "traffic.anomaly") return event.anomaly.direction.toUpperCase();
+  if (event.name === "external") return event.alert.severity.toUpperCase();
   return alertLabels[event.name].tag;
 }
 
@@ -171,6 +176,7 @@ export function alertTag(event: AlertEvent): string {
  */
 export function alertTime(event: AlertEvent): string {
   if (event.name === "traffic.anomaly") return nextDay(event.anomaly.day);
+  if (event.name === "external") return event.alert.occurredAt;
   if (event.name === "release.regression") return event.release.firstSeen;
   return event.name === "speed.drop" ? event.speed.to : event.issue.lastSeen;
 }
@@ -186,6 +192,7 @@ export function alertTime(event: AlertEvent): string {
  */
 export function alertTitle(event: AlertEvent): string {
   if (event.name === "traffic.anomaly") return anomalyTitle(event.anomaly);
+  if (event.name === "external") return event.alert.title;
   if (event.name === "release.regression") {
     return `Release ${event.release.name} is worse than ${event.release.previous}`;
   }
@@ -197,14 +204,16 @@ export function alertTitle(event: AlertEvent): string {
 
 /**
  * @name alertUrl
- * @description Where an alert event links to: the issue, the project's speed read, or the
- * comparison of a regressed release with the one before it, or the project's anomalies on the day.
+ * @description Where an alert event links to: the issue, the project's speed read, the
+ * comparison of a regressed release with the one before it, the project's anomalies on the day,
+ * or the link an external alert carries, which is null when it has none.
  *
  * @example
  * alertUrl(event); // "https://api.analytics.remcostoeten.nl/v2/projects/remcostoeten.nl/speed"
  */
-export function alertUrl(event: AlertEvent): string {
+export function alertUrl(event: AlertEvent): Nullable<string> {
   if (event.name === "traffic.anomaly") return event.anomaly.url;
+  if (event.name === "external") return event.alert.url;
   if (event.name === "release.regression") return event.release.url;
   return event.name === "speed.drop" ? event.speed.url : event.issue.url;
 }
@@ -222,6 +231,12 @@ export function alertUrl(event: AlertEvent): string {
  */
 export function alertDetail(event: AlertEvent): string {
   if (event.name === "traffic.anomaly") return anomalyDetail(event.anomaly);
+  if (event.name === "external") {
+    const { source, kind, detail } = event.alert;
+    return [detail, `${source} · ${kind}`]
+      .filter((part) => part !== null && part !== "")
+      .join(" · ");
+  }
   if (event.name === "release.regression") {
     return event.release.reasons
       .map(

@@ -5,7 +5,7 @@ import type { EngineError } from "../errors";
 
 export type Visibility = "public" | "private";
 export type Role = "owner" | "admin" | "analyst" | "viewer";
-export type TokenScope = "read" | "sql" | "admin";
+export type TokenScope = "read" | "write" | "sql" | "admin";
 export type KeyKind = "public" | "secret";
 export type TokenKind = "api" | "widget";
 

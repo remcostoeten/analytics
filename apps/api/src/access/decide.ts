@@ -5,7 +5,7 @@ import type { Result } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import { bearerToken, resolveCaller, sameSecret } from "./caller";
-import { canAdmin, canAnnotate, canRead, canReadDetail, canReadLogs } from "./rules";
+import { canAdmin, canAnnotate, canRead, canReadDetail, canReadLogs, canWrite } from "./rules";
 import type { AccessDeps, Caller, Level } from "./types";
 
 export type Decision = {
@@ -70,9 +70,17 @@ function judge(
       : refused(caller, "The log stream needs a project admin");
   }
   if (level === "deploy") {
-    return canAdmin(caller, project.id)
+    return canWrite(caller, project.id)
       ? decision
-      : refused(caller, "Marking a release needs a project admin or the project's secret key");
+      : refused(
+          caller,
+          "Marking a release needs a project admin, a write token or the project's secret key",
+        );
+  }
+  if (level === "alert") {
+    return canWrite(caller, project.id)
+      ? decision
+      : refused(caller, "Sending an external alert needs a project admin or a write token");
   }
   if (level === "annotate") {
     return canAnnotate(caller, project.id)
@@ -88,8 +96,9 @@ function judge(
  * `/projects/:project`, the project. A private project the caller cannot read is `NOT_FOUND`, so
  * its name does not leak; a readable project the caller may not change or see in detail is
  * `UNAUTHORIZED` when signed out and `FORBIDDEN` otherwise. `cron` only accepts the cron secret.
- * `deploy` passes project admins and the project's own secret key (`Bearer sk_...`); a wrong
- * secret key is `UNAUTHORIZED`.
+ * `deploy` passes project admins, `write` tokens and the project's own secret key
+ * (`Bearer sk_...`); a wrong secret key is `UNAUTHORIZED`. `alert` passes project admins and
+ * `write` tokens.
  *
  * @example
  * const decision = await decide("admin", request.headers, "docs", deps);

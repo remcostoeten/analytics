@@ -6,7 +6,7 @@ import { alertSubject } from "./render-mail";
 
 export type DiscordEmbed = {
   title: string;
-  url: string;
+  url?: string;
   description: string;
   timestamp: string;
 };
@@ -26,12 +26,14 @@ function clip(text: string, length: number) {
 }
 
 function embed(event: AlertEvent): DiscordEmbed {
-  return {
+  const result: DiscordEmbed = {
     title: clip(`${alertTag(event)}  ${alertTitle(event)}`, maxTitle),
-    url: alertUrl(event),
     description: clip(alertDetail(event), maxDescription),
     timestamp: alertTime(event),
   };
+  const url = alertUrl(event);
+  if (url !== null) result.url = url;
+  return result;
 }
 
 /**

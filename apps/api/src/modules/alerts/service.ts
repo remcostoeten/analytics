@@ -5,6 +5,7 @@ import type {
   ChannelName,
   DeliveryStatus,
   IssueAlert,
+  SendExternalAlert,
   TargetInput,
   TargetState,
 } from "@spoar/contract";
@@ -16,8 +17,8 @@ import type {
   TargetRecord,
   TargetSpec,
 } from "@spoar/engine";
-import { defaultAlertEvents } from "@spoar/engine/alerts";
-import type { AlertLinks, AlertsPlugin } from "@spoar/engine/alerts";
+import { defaultAlertEvents, sendExternalAlert } from "@spoar/engine/alerts";
+import type { AlertLinks, AlertsPlugin, ExternalAlertRun } from "@spoar/engine/alerts";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
@@ -357,4 +358,22 @@ export async function alertsStatus(deps: AlertsDeps): Reply<AlertsStatus["data"]
       reason: target.reason,
     })),
   });
+}
+
+/**
+ * @name sendExternal
+ * @description `POST /v2/projects/:project/alerts/external`: queues an outside tool's report for
+ * the project's targets that subscribe to `external` and dispatches due deliveries at once. A
+ * repeated `source` and `key` queues nothing and answers `queued: 0`.
+ *
+ * @example
+ * await sendExternal(deps, "skriuw.com", body, now);
+ */
+export async function sendExternal(
+  deps: AlertsDeps,
+  project: ProjectID,
+  body: SendExternalAlert,
+  now: Date,
+): Reply<ExternalAlertRun> {
+  return sendExternalAlert(deps.plugin, deps.store, project, body, now);
 }

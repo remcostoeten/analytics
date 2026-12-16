@@ -1,0 +1,7 @@
+{
+  "source": "shiplog",
+  "kind": "certificate.expiring",
+  "severity": "warning",
+  "title": "Certificate for skriuw.com expires in 6 days",
+  "key": "certificate.expiring:skriuw.com:2026-12-16"
+}

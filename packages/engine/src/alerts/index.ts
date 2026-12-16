@@ -13,6 +13,8 @@ export type { AlertLinks } from "./links";
 export { alerts, runAlerts, runAnomalyAlerts, runReleaseAlerts, runSpeedAlerts } from "./plugin";
 export type { AlertsJob, AlertsOptions, AlertsPlugin, AlertsRun } from "./plugin";
 export { queueAnomalyAlerts } from "./queue-anomalies";
+export { externalAlert, sendExternalAlert } from "./queue-external";
+export type { ExternalAlertRun } from "./queue-external";
 export { queueIssueAlerts } from "./queue-issues";
 export { defaultReleaseRegression, queueReleaseAlerts } from "./queue-releases";
 export type { ReleaseRegression } from "./queue-releases";

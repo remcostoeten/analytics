@@ -2,6 +2,6 @@
   "expectedPath": "/scope",
   "value": {
     "name": "x",
-    "scope": "write"
+    "scope": "owner"
   }
 }

@@ -23,6 +23,11 @@ const empty: Draft = { name: "", scope: "read", projectIds: [], expiresOn: "" };
 
 const scopes: { value: TokenScope; label: string; hint: string }[] = [
   { value: "read", label: "Read", hint: "Aggregates and visitor data of the listed projects." },
+  {
+    value: "write",
+    label: "Write",
+    hint: "Read, plus marking releases and sending external alerts, for deploy tools.",
+  },
   { value: "sql", label: "SQL", hint: "Read, plus the SQL console where the project allows it." },
   {
     value: "admin",

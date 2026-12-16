@@ -20,7 +20,7 @@ Every type, file and route uses these words and no synonyms.
 | Word | Means | Type |
 | --- | --- | --- |
 | plugin | An opt-in part of the API, listed in the config: `alerts()` now, later email reports | `ServerPlugin` |
-| alert event | Something worth telling, with a typed payload: `issue.new`, `issue.regression`, `speed.drop`, `release.regression`, `traffic.anomaly` | `AlertEvent` |
+| alert event | Something worth telling, with a typed payload: `issue.new`, `issue.regression`, `speed.drop`, `release.regression`, `traffic.anomaly`, `external` | `AlertEvent` |
 | channel | A way to send alerts, enabled in the config: `mail()`, `webhook()`, `discord()` | `ChannelDriver` |
 | target | Where one project's alerts go on one channel: recipients, a URL, and the events it wants | `AlertTarget` |
 | transport | How mail leaves the deployment: `smtp(url)` or `resend(key)` | `MailTransport` |
@@ -236,7 +236,7 @@ The contract is the single source of every shape: the API validates with it, Ope
 
 Both steps run in `POST /v2/admin/jobs/alerts`, which `jobs.yml` calls every hour (every 10 minutes until 11 November 2026, which woke the database 144 times a day, then every 30 minutes until 20 November 2026). The `speed.drop`, `release.regression` and `traffic.anomaly` producers are the exception: their answers change once a day, so the daily `rollup` job queues them and the next alerts run sends them.
 
-1. **Queue.** Producers turn what happened into alert events. For each event, one delivery per enabled target of that project subscribed to it, inserted with `ON CONFLICT DO NOTHING` on `(target_id, event_name, subject_id)`, so a retried run never queues twice. `subject_id` is the issue id for `issue.new`, the issue id with its `regressed_at` for `issue.regression`, so every regression alerts once, the project with the UTC day for `speed.drop`, so a drop alerts once a day, the project with the release name for `release.regression`, so a release alerts once, and the anomaly id for `traffic.anomaly`.
+1. **Queue.** Producers turn what happened into alert events. For each event, one delivery per enabled target of that project subscribed to it, inserted with `ON CONFLICT DO NOTHING` on `(target_id, event_name, subject_id)`, so a retried run never queues twice. `subject_id` is the issue id for `issue.new`, the issue id with its `regressed_at` for `issue.regression`, so every regression alerts once, the project with the UTC day for `speed.drop`, so a drop alerts once a day, the project with the release name for `release.regression`, so a release alerts once, the anomaly id for `traffic.anomaly`, and `<source>:<key>` for `external`.
 2. **Dispatch.** Due deliveries are grouped per target into a batch, and the target's channel sends the batch as one mail or one request. Success marks them `sent`; failure keeps them `pending` with the error and the next attempt from the retry policy, until the policy runs out and they turn `failed`. One failing target never holds back another.
 
 ### Speed drops
@@ -315,6 +315,33 @@ The payload carries the day, the metric, the direction, the count against the ex
     "botShareBefore": 0.08,
     "botShareAfter": 0.11,
     "url": "https://api.analytics.remcostoeten.nl/v2/projects/skriuw/anomalies?from=2026-12-05T00%3A00%3A00.000Z&to=2026-12-06T00%3A00%3A00.000Z&status=all"
+  }
+}
+```
+
+### External alerts
+
+`external` lets a tool outside Spoar, such as the Shiplog deploy monitor, tell a project's people that something happened, through the same targets and delivery history. Decision 54 approved it; decision 53 added the `write` token scope that may send it.
+
+- `POST /v2/projects/:project/alerts/external` takes `source` and `kind` (short slugs), `severity` (`info`, `warning` or `critical`), `title`, `key`, and optionally `detail`, `url` and `occurredAt` (default now). `admin.alerts.send(project, alert)` in `@spoar/client` wraps it.
+- Only targets that list `external` in `on` receive it; it is not in `defaultAlertEvents`.
+- The subject is `<source>:<key>`, so one report alerts a target once, ever. A tool that wants to alert again later puts an incident or a time window in `key`, such as `host.down:skriuw.com:2026-12-16`.
+- The route dispatches due deliveries straight away instead of waiting for the hourly job, which retries a failed send under the retry policy. The answer counts the deliveries this call queued and what the dispatch sent, kept for a retry, or gave up on.
+- Mail shows the severity as the tag and `detail` with `source · kind` as the second line; an alert without `url` renders without a link.
+
+```json
+{
+  "name": "external",
+  "project": "skriuw.com",
+  "alert": {
+    "source": "shiplog",
+    "kind": "host.down",
+    "severity": "critical",
+    "title": "skriuw.com is not answering",
+    "detail": "HTTP 503 on two checks in a row",
+    "url": null,
+    "key": "host.down:skriuw.com:2026-12-16",
+    "occurredAt": "2026-12-16T10:04:00.000Z"
   }
 }
 ```
@@ -494,6 +521,7 @@ Present only when `alerts()` is in the config.
 | DELETE | `/v2/projects/:project/alerts/targets/:name` | admin | Remove one |
 | POST | `/v2/projects/:project/alerts/targets/:name/test` | admin | Send a sample alert now |
 | POST | `/v2/projects/:project/alerts/targets/:name/rotate` | admin | New webhook secret, shown once |
+| POST | `/v2/projects/:project/alerts/external` | admin or `write` token | Queue an outside tool's report and send it at once |
 | GET | `/v2/projects/:project/alerts/deliveries` | admin | Delivery history, `status` filter, paged |
 | GET | `/v2/admin/alerts/status` | admin | Enabled channels, the mail transport without secrets, pending count, failing targets |
 | POST | `/v2/admin/jobs/alerts` | cron secret | Queue and dispatch |

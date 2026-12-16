@@ -120,8 +120,16 @@ describe("admin types", () => {
     expectTypeOf<AlertEventOf<"traffic.anomaly">["anomaly"]["direction"]>().toEqualTypeOf<
       "up" | "down"
     >();
+    expectTypeOf<AlertEventOf<"external">["alert"]["severity"]>().toEqualTypeOf<
+      "info" | "warning" | "critical"
+    >();
     expectTypeOf<AlertEventName>().toEqualTypeOf<
-      "issue.new" | "issue.regression" | "speed.drop" | "release.regression" | "traffic.anomaly"
+      | "issue.new"
+      | "issue.regression"
+      | "speed.drop"
+      | "release.regression"
+      | "traffic.anomaly"
+      | "external"
     >();
   });
 });
