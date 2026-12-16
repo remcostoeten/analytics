@@ -1,5 +1,11 @@
 # @spoar/sdk
 
+## 2.6.0
+
+### Minor Changes
+
+- 99ca492: `verifyAlert` and `alertRoute` accept the new `external` alert event, which tools outside Spoar send through `POST /v2/projects/:project/alerts/external`.
+
 ## 2.5.0
 
 ### Minor Changes

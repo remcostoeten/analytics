@@ -1,5 +1,12 @@
 # @spoar/client
 
+## 2.4.0
+
+### Minor Changes
+
+- 99ca492: Add `alerts.send(project, alert)` for external alerts from deploy tools, and the `write` token scope, which marks releases and sends external alerts on the projects it lists.
+- 0447c4c: Add `google` for the owner: `status()` says whether a Google account is connected for Search Console, `connect({ returnTo })` answers the address of Google's consent page, and `disconnect()` removes the account.
+
 ## 2.3.0
 
 ### Minor Changes
