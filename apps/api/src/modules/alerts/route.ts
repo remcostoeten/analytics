@@ -2,8 +2,10 @@ import {
   AlertDeliveryList,
   AlertsStatus,
   AlertTargetList,
+  ExternalAlertSent,
   ProjectParams,
   RotatedSecret,
+  SendExternalAlert,
   SyncTargets,
   TargetChangesResponse,
   TargetInput,
@@ -24,6 +26,7 @@ import {
   listTargets,
   removeTarget,
   rotateTarget,
+  sendExternal,
   setTarget,
   syncTargets,
   testTarget,
@@ -144,6 +147,23 @@ export function alertsModule(
           summary: "Test an alert target",
           description:
             "Sends a sample alert to the target now, outside the queue, and answers whether the provider accepted it and what it said.",
+          tags,
+        },
+      },
+    )
+    .post(
+      "/projects/:project/alerts/external",
+      async ({ project, body, set }) =>
+        data(await sendExternal(alerts, project?.id ?? "", body, clock()), set),
+      {
+        access: "alert",
+        params: ProjectParams,
+        body: SendExternalAlert,
+        response: { 200: ExternalAlertSent, ...errorResponses },
+        detail: {
+          summary: "Send an external alert",
+          description:
+            "For tools outside Spoar, such as a deploy monitor: queues the report for every enabled target of the project that subscribes to `external`, then sends the due deliveries at once. A target receives one alert per `source` and `key`, ever, so a repeated call answers `queued: 0`; put an incident or time window in `key` to alert again later. A failed send is retried by the hourly alerts job. Needs a project admin or a `write` token.",
           tags,
         },
       },

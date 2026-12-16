@@ -4,6 +4,8 @@ import type {
   AlertTarget,
   AlertTargetList,
   DeliveriesQuery,
+  ExternalAlertSent,
+  ExternalSeverity,
   RotatedSecret,
   TargetChanges,
   TargetChangesResponse,
@@ -12,6 +14,17 @@ import type {
 import type { Json } from "@spoar/shared/http";
 
 import type { ClientResult, Send } from "../types";
+
+export type ExternalAlertInput = {
+  source: string;
+  kind: string;
+  severity: ExternalSeverity;
+  title: string;
+  key: string;
+  detail?: string | null;
+  url?: `http://${string}` | `https://${string}` | null;
+  occurredAt?: Date | string;
+};
 
 import type {
   DiscordTarget,
@@ -35,6 +48,7 @@ export type AlertsAdmin<Projects extends string> = {
   rotate: (project: Projects, name: string) => ClientResult<RotatedSecret["data"]>;
   deliveries: (project: Projects, query?: DeliveriesQuery) => ClientResult<AlertDeliveryList>;
   status: () => ClientResult<AlertsStatus["data"]>;
+  send: (project: Projects, alert: ExternalAlertInput) => ClientResult<ExternalAlertSent["data"]>;
 };
 
 /**
@@ -105,6 +119,23 @@ function targetBody(target: Target) {
  * const alerts = alertsAdmin<"skriuw">(send);
  * await alerts.sync("skriuw", [mail({ to: ["remco@gmail.com"] })]);
  */
+function externalBody(alert: ExternalAlertInput) {
+  const body: { [key: string]: Json } = {
+    source: alert.source,
+    kind: alert.kind,
+    severity: alert.severity,
+    title: alert.title,
+    key: alert.key,
+  };
+  if (alert.detail !== undefined) body.detail = alert.detail;
+  if (alert.url !== undefined) body.url = alert.url;
+  if (alert.occurredAt !== undefined) {
+    body.occurredAt =
+      alert.occurredAt instanceof Date ? alert.occurredAt.toISOString() : alert.occurredAt;
+  }
+  return body;
+}
+
 export function alertsAdmin<Projects extends string>(send: Send): AlertsAdmin<Projects> {
   function targetsPath(project: Projects) {
     return `/v2/projects/${encodeURIComponent(project)}/alerts/targets`;
@@ -155,5 +186,13 @@ export function alertsAdmin<Projects extends string>(send: Send): AlertsAdmin<Pr
         query,
       }),
     status: () => data(send.json<AlertsStatus>({ method: "GET", path: "/v2/admin/alerts/status" })),
+    send: (project, alert) =>
+      data(
+        send.json<ExternalAlertSent>({
+          method: "POST",
+          path: `/v2/projects/${encodeURIComponent(project)}/alerts/external`,
+          body: externalBody(alert),
+        }),
+      ),
   };
 }

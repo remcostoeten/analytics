@@ -218,7 +218,7 @@ export const apiTokens = pgTable("api_tokens", {
   ...baseEntity(),
   name: text("name").notNull(),
   tokenHash: text("token_hash").notNull().unique(),
-  scope: text("scope", { enum: ["read", "sql", "admin"] }).notNull(),
+  scope: text("scope", { enum: ["read", "write", "sql", "admin"] }).notNull(),
   projectIds: text("project_ids").array(),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   expiresAt: timestamp("expires_at", { withTimezone: true }),

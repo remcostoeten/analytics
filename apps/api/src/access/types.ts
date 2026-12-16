@@ -39,6 +39,7 @@ export type Level =
   | "logs"
   | "annotate"
   | "deploy"
+  | "alert"
   | "admin"
   | "cron";
 

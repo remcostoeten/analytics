@@ -69,6 +69,25 @@ export function canAdmin(caller: Caller, project: Nullable<ProjectID>): boolean 
 }
 
 /**
+ * @name canWrite
+ * @description The `deploy` and `alert` levels: everyone who passes `admin` for the project, plus
+ * API tokens with the `write` scope that list it, so a deploy tool can mark releases and send
+ * external alerts without the rights to change settings, keys or tokens.
+ *
+ * @example
+ * canWrite(writeToken, "docs"); // true when the token lists docs
+ */
+export function canWrite(caller: Caller, project: ProjectID): boolean {
+  if (canAdmin(caller, project)) return true;
+  return (
+    caller.kind === "token" &&
+    caller.tokenKind === "api" &&
+    caller.scope === "write" &&
+    lists(caller.projectIds, project)
+  );
+}
+
+/**
  * @name canReadLogs
  * @description The `logs` level: everyone who passes `admin` for the project, plus the debug
  * console's widget token on its one project, so the console can tail logs and read key usage without admin rights.

@@ -23,6 +23,8 @@ const geo = openGeo([], []);
 const stores = pgliteAccess(database);
 const admin = { authorization: "Bearer at_test_admin" };
 const reader = { authorization: "Bearer at_test_reader" };
+const writer = { authorization: "Bearer at_test_writer" };
+const betaWriter = { authorization: "Bearer at_test_beta_writer" };
 const secret = { authorization: "Bearer sk_live_alpha_secret" };
 const otherSecret = { authorization: "Bearer sk_live_beta_secret" };
 const publicKey = { authorization: "Bearer pk_test_alpha" };
@@ -159,8 +161,15 @@ beforeAll(async () => {
   await database.query(
     `INSERT INTO api_tokens (id, name, token_hash, scope, project_ids) VALUES
       ('tok_admin', 'admin', $1, 'admin', NULL),
-      ('tok_reader', 'reader', $2, 'read', NULL)`,
-    [await hasher.sha256("at_test_admin"), await hasher.sha256("at_test_reader")],
+      ('tok_reader', 'reader', $2, 'read', NULL),
+      ('tok_writer', 'writer', $3, 'write', NULL),
+      ('tok_beta_writer', 'beta writer', $4, 'write', ARRAY['beta'])`,
+    [
+      await hasher.sha256("at_test_admin"),
+      await hasher.sha256("at_test_reader"),
+      await hasher.sha256("at_test_writer"),
+      await hasher.sha256("at_test_beta_writer"),
+    ],
   );
 });
 
@@ -260,6 +269,32 @@ describe("POST /v2/projects/:project/releases", () => {
       AnnotationResponse,
     );
     expect(created.data).toMatchObject({ date: "2026-09-27T12:00:00.000Z", source: "auto" });
+  });
+
+  test("a write token marks a release on every project it lists, and changes nothing else", async () => {
+    const created = await parsed(
+      await send("POST", "/projects/alpha/releases", writer, { release: "a1b2c3d4e5f6" }),
+      201,
+      AnnotationResponse,
+    );
+    expect(created.data).toMatchObject({ title: "Release a1b2c3d4e5f6", source: "auto" });
+    const repeated = await parsed(
+      await send("POST", "/projects/alpha/releases", writer, { release: "a1b2c3d4e5f6" }),
+      200,
+      AnnotationResponse,
+    );
+    expect(repeated.data.id).toBe(created.data.id);
+    const edit = await send("PATCH", `/projects/alpha/annotations/${created.data.id}`, writer, {
+      note: "Not allowed",
+    });
+    expect(edit.status).toBe(403);
+  });
+
+  test("a write token that lists other projects cannot mark this one", async () => {
+    const answer = await send("POST", "/projects/alpha/releases", betaWriter, {
+      release: "v8.0.0",
+    });
+    expect(answer.status).toBe(403);
   });
 
   test("answers a manual release annotation instead of adding one", async () => {

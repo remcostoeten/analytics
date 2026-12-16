@@ -1,0 +1,10 @@
+{
+  "expectedPath": "/source",
+  "value": {
+    "source": "Ship Log",
+    "kind": "host.down",
+    "severity": "critical",
+    "title": "skriuw.com is not answering",
+    "key": "host.down:skriuw.com"
+  }
+}

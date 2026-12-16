@@ -1,0 +1,14 @@
+{
+  "name": "external",
+  "project": "skriuw.com",
+  "alert": {
+    "source": "shiplog",
+    "kind": "host.down",
+    "severity": "critical",
+    "title": "skriuw.com is not answering",
+    "detail": "HTTP 503 on two checks in a row",
+    "url": "https://shiplog.remcostoeten.nl/hosts/skriuw.com",
+    "key": "host.down:skriuw.com:2026-12-16",
+    "occurredAt": "2026-12-16T10:04:00.000Z"
+  }
+}

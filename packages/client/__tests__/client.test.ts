@@ -432,6 +432,34 @@ describe("admin namespaces", () => {
   });
 });
 
+describe("external alerts", () => {
+  test("send posts the alert with only the fields given", async () => {
+    const api = fakeApi(() => ({
+      status: 200,
+      body: { data: { queued: 1, sent: 1, retrying: 0, failed: 0 } },
+    }));
+    const sent = await client(api.fetcher).alerts.send("skriuw", {
+      source: "shiplog",
+      kind: "host.down",
+      severity: "critical",
+      title: "skriuw.com is not answering",
+      key: "host.down:skriuw.com:2026-12-16",
+      occurredAt: new Date("2026-12-16T10:04:00Z"),
+    });
+    expect(sent.ok && sent.value).toEqual({ queued: 1, sent: 1, retrying: 0, failed: 0 });
+    expect(api.paths()).toEqual(["/v2/projects/skriuw/alerts/external"]);
+    expect(api.calls[0]?.method).toBe("POST");
+    expect(JSON.parse(api.calls[0]?.body ?? "")).toEqual({
+      source: "shiplog",
+      kind: "host.down",
+      severity: "critical",
+      title: "skriuw.com is not answering",
+      key: "host.down:skriuw.com:2026-12-16",
+      occurredAt: "2026-12-16T10:04:00.000Z",
+    });
+  });
+});
+
 describe("errors and auth", () => {
   test("an API envelope becomes its code, message and details", async () => {
     const envelope = {

@@ -9,7 +9,7 @@ type ProjectRow = { id: string; domain: string; public_key: string; allowed_orig
 type TokenRow = { id: string; name: string; scope: string; project_ids: string[] | null };
 
 const port = Number(process.env.ADMIN_PORT ?? 3400);
-const scopes = ["read", "sql", "admin"];
+const scopes = ["read", "write", "sql", "admin"];
 
 function escape(value: string) {
   return value

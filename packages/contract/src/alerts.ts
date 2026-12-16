@@ -9,10 +9,17 @@ export const IssueAlertName = oneOf(["issue.new", "issue.regression"]);
 export type IssueAlertName = Static<typeof IssueAlertName>;
 
 export const AlertEventName = oneOf(
-  ["issue.new", "issue.regression", "speed.drop", "release.regression", "traffic.anomaly"],
+  [
+    "issue.new",
+    "issue.regression",
+    "speed.drop",
+    "release.regression",
+    "traffic.anomaly",
+    "external",
+  ],
   {
     description:
-      "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual.",
+      "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`.",
   },
 );
 export type AlertEventName = Static<typeof AlertEventName>;
@@ -279,7 +286,82 @@ export const AnomalyAlert = Type.Object({
 });
 export type AnomalyAlert = Static<typeof AnomalyAlert>;
 
-export const AlertEvent = Type.Union([IssueAlert, SpeedAlert, ReleaseAlert, AnomalyAlert]);
+export const ExternalSeverity = oneOf(["info", "warning", "critical"], {
+  description: "How serious the reporting tool says the event is.",
+});
+export type ExternalSeverity = Static<typeof ExternalSeverity>;
+
+const ExternalSlug = Type.String({ minLength: 1, maxLength: 40, pattern: "^[a-z0-9][a-z0-9.-]*$" });
+const ExternalTitle = Type.String({ minLength: 1, maxLength: 200, pattern: "\\S" });
+const ExternalDetail = Type.String({ maxLength: 1000 });
+const ExternalUrl = Type.String({ format: "uri", pattern: "^https?://", maxLength: 2048 });
+const ExternalKey = Type.String({
+  minLength: 1,
+  maxLength: 200,
+  description:
+    "Identifies the occurrence. A target is sent one alert per `source` and `key`, ever, so put an incident or time window in it to alert again later.",
+});
+
+export const ExternalAlert = Type.Object({
+  name: Type.Literal("external"),
+  project: Type.String(),
+  alert: Type.Object({
+    source: ExternalSlug,
+    kind: ExternalSlug,
+    severity: ExternalSeverity,
+    title: ExternalTitle,
+    detail: nullable(ExternalDetail),
+    url: nullable(ExternalUrl),
+    key: ExternalKey,
+    occurredAt: Timestamp,
+  }),
+});
+export type ExternalAlert = Static<typeof ExternalAlert>;
+
+export const SendExternalAlert = Type.Object(
+  {
+    source: Type.String({
+      ...ExternalSlug,
+      description: "The tool that reports it, such as `shiplog`.",
+    }),
+    kind: Type.String({ ...ExternalSlug, description: "What happened, such as `host.down`." }),
+    severity: ExternalSeverity,
+    title: ExternalTitle,
+    detail: Type.Optional(nullable(ExternalDetail)),
+    url: Type.Optional(nullable(ExternalUrl)),
+    key: ExternalKey,
+    occurredAt: Type.Optional(Timestamp),
+  },
+  {
+    description:
+      "An event from outside Spoar, sent to the project's targets that subscribe to `external`. `occurredAt` defaults to now.",
+  },
+);
+export type SendExternalAlert = Static<typeof SendExternalAlert>;
+
+export const ExternalAlertSent = dataOf(
+  Type.Object(
+    {
+      queued: Count,
+      sent: Count,
+      retrying: Count,
+      failed: Count,
+    },
+    {
+      description:
+        "`queued` counts the deliveries this call created, one per subscribed target, and is 0 for a repeated `source` and `key`. `sent`, `retrying` and `failed` count every due delivery the immediate dispatch handled.",
+    },
+  ),
+);
+export type ExternalAlertSent = Static<typeof ExternalAlertSent>;
+
+export const AlertEvent = Type.Union([
+  IssueAlert,
+  SpeedAlert,
+  ReleaseAlert,
+  AnomalyAlert,
+  ExternalAlert,
+]);
 export type AlertEvent = Static<typeof AlertEvent>;
 
 export const WebhookBody = Type.Object(
@@ -313,7 +395,7 @@ export const AlertDelivery = Type.Object({
   lastError: nullable(Type.String({ description: "The error of the last failed try." })),
   sentAt: nullable(Timestamp),
   createdAt: Timestamp,
-  payload: Type.Union([IssueAlert, SpeedAlert, ReleaseAlert, AnomalyAlert], {
+  payload: Type.Union([IssueAlert, SpeedAlert, ReleaseAlert, AnomalyAlert, ExternalAlert], {
     description: "The alert event as sent.",
   }),
 });

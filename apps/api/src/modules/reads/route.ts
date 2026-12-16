@@ -56,7 +56,10 @@ const tags = ["Reads"];
 
 function readsSamples(caller: Caller, project: ProjectRecord | null) {
   if (!project || caller.kind !== "token") return false;
-  return (caller.scope === "read" || caller.scope === "admin") && isListed(caller, project.id);
+  return (
+    (caller.scope === "read" || caller.scope === "write" || caller.scope === "admin") &&
+    isListed(caller, project.id)
+  );
 }
 
 type Route = { request: Request; caller: Caller; project: ProjectRecord | null; set: Set };

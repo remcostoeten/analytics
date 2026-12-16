@@ -74,9 +74,9 @@ export const IssueLevel = oneOf(["error", "warning"], {
 });
 export type IssueLevel = Static<typeof IssueLevel>;
 
-export const TokenScope = oneOf(["read", "sql", "admin"], {
+export const TokenScope = oneOf(["read", "write", "sql", "admin"], {
   description:
-    "Every token reads the projects it lists. `sql` also runs SQL on them where the project allows it; `admin` also changes them and, with no project list, creates projects and tokens.",
+    "Every token reads the projects it lists. `write` also marks releases and sends external alerts on them, for deploy tools; `sql` also runs SQL on them where the project allows it; `admin` also changes them and, with no project list, creates projects and tokens.",
 });
 export type TokenScope = Static<typeof TokenScope>;
 

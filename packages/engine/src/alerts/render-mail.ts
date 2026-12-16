@@ -43,15 +43,26 @@ function projectsOf(events: AlertEvent[]) {
 
 function textBlock(event: AlertEvent) {
   const indent = " ".repeat(tagWidth);
-  return [
+  const url = alertUrl(event);
+  const lines = [
     `${alertTag(event).padEnd(tagWidth)}${alertTitle(event)}`,
     `${indent}${alertDetail(event)}`,
-    `${indent}${alertUrl(event)}`,
-  ].join("\n");
+  ];
+  if (url !== null) lines.push(`${indent}${url}`);
+  return lines.join("\n");
+}
+
+function htmlTitle(event: AlertEvent) {
+  const url = alertUrl(event);
+  const style = "color:#fafafa;text-decoration:none;font-weight:600";
+  const title = escapeHtml(alertTitle(event));
+  return url === null
+    ? `<span style="${style}">${title}</span>`
+    : `<a href="${escapeHtml(url)}" style="${style}">${title}</a>`;
 }
 
 function htmlRow(event: AlertEvent) {
-  return `<tr><td style="padding:12px 16px 12px 0;vertical-align:top;color:#a3a3a3;font-size:11px;letter-spacing:0.08em;white-space:nowrap">${alertTag(event)}</td><td style="padding:12px 0;border-top:1px solid #262626"><a href="${escapeHtml(alertUrl(event))}" style="color:#fafafa;text-decoration:none;font-weight:600">${escapeHtml(alertTitle(event))}</a><div style="color:#a3a3a3;font-size:13px;margin-top:4px">${escapeHtml(alertDetail(event))}</div></td></tr>`;
+  return `<tr><td style="padding:12px 16px 12px 0;vertical-align:top;color:#a3a3a3;font-size:11px;letter-spacing:0.08em;white-space:nowrap">${alertTag(event)}</td><td style="padding:12px 0;border-top:1px solid #262626">${htmlTitle(event)}<div style="color:#a3a3a3;font-size:13px;margin-top:4px">${escapeHtml(alertDetail(event))}</div></td></tr>`;
 }
 
 /**
