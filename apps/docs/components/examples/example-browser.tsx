@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { CodeFrame } from "@/components/landing/code-frame";
 
-export type ExampleFile = {
+type ExampleFile = {
   path: string;
   lang: string;
   code: string;

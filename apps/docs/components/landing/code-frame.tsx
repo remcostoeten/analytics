@@ -5,7 +5,7 @@ import { FileIcon } from "./icons";
 
 type GutterStyle = CSSProperties & { "--gutter": string };
 
-export type CodeFrameFile = {
+type CodeFrameFile = {
   id: string;
   title: string;
 };
