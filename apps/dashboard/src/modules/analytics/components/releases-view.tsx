@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { ReadFailure } from "@/modules/session/components/read-failure";
+import { ReadSection } from "@/modules/session/components/read-section";
 import { GhostSection } from "@/modules/shell/components/ghost";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { ProjectHeading } from "@/modules/shell/components/project-heading";
@@ -37,44 +37,46 @@ export function ReleasesView() {
             <PeriodSelect path={path} state={state} query={(next) => releaseQuery(next, pair)} />
           </div>
         </ProjectHeading>
-        {releases.status === "loading" ? (
-          <GhostSection kind="list" height={ghostSizes.releaseList} rows={6} />
-        ) : releases.status === "failed" ? (
-          <section className="panel-section">
-            <ReadFailure read={releases} what="releases" />
-          </section>
-        ) : releases.value.data.length === 0 && cursor === undefined ? (
-          <section className="panel-section">
-            <ReleasesEmpty />
-          </section>
-        ) : (
-          <>
-            <section className="panel-section grid gap-4">
-              <ReleaseTable
-                releases={releases.value.data}
-                base={base}
-                state={state}
-                current={pair.head}
-              />
-              {releases.value.nextCursor ? (
-                <div className="flex justify-end">
-                  <NextPage
-                    path={path}
-                    query={releaseQuery(state, pair)}
-                    cursor={releases.value.nextCursor}
+        <ReadSection
+          read={releases}
+          ghost={<GhostSection kind="list" height={ghostSizes.releaseList} rows={6} />}
+          what="releases"
+        >
+          {(page) =>
+            page.data.length === 0 && cursor === undefined ? (
+              <section className="panel-section">
+                <ReleasesEmpty />
+              </section>
+            ) : (
+              <>
+                <section className="panel-section grid gap-4">
+                  <ReleaseTable
+                    releases={page.data}
+                    base={base}
+                    state={state}
+                    current={pair.head}
                   />
-                </div>
-              ) : null}
-            </section>
-            <ReleaseComparison
-              scope={scope}
-              state={state}
-              base={base}
-              pair={pair}
-              releases={releases.value.data}
-            />
-          </>
-        )}
+                  {page.nextCursor ? (
+                    <div className="flex justify-end">
+                      <NextPage
+                        path={path}
+                        query={releaseQuery(state, pair)}
+                        cursor={page.nextCursor}
+                      />
+                    </div>
+                  ) : null}
+                </section>
+                <ReleaseComparison
+                  scope={scope}
+                  state={state}
+                  base={base}
+                  pair={pair}
+                  releases={page.data}
+                />
+              </>
+            )
+          }
+        </ReadSection>
       </div>
     </div>
   );
