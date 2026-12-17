@@ -105,6 +105,8 @@ export function defineEnricher(enricher: Enricher): Enricher {
  * @example
  * const page = defineDimension({ name: "page", label: "Page", join: null, expression: () => sql`e.path` });
  */
-export function defineDimension(dimension: Dimension): Dimension {
+export function defineDimension<const Name extends string>(
+  dimension: Dimension & { name: Name },
+): Dimension & { name: Name } {
   return dimension;
 }
