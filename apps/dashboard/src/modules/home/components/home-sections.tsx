@@ -10,12 +10,11 @@ import {
   formatAnomalyDay,
   recentAnomaly,
 } from "@/modules/analytics/anomalies";
-import { AnimatedNumber } from "@/modules/analytics/components/animated-number";
 import { ChangeBadge } from "@/modules/analytics/components/change-badge";
 import { HeatMap } from "@/modules/analytics/components/heat-map";
+import { MetricCard } from "@/modules/analytics/components/metric-card";
 import { RatingBadge } from "@/modules/analytics/components/rating-badge";
 import { SeriesChart } from "@/modules/analytics/components/series-chart";
-import { Sparkline } from "@/modules/analytics/components/sparkline";
 import type { ChartPoint, ChartSeries } from "@/modules/analytics/components/series-chart";
 import { ShareBar } from "@/modules/analytics/components/share-bar";
 import { formatMetric } from "@/modules/analytics/format";
@@ -206,30 +205,17 @@ export function TrafficCard({ scope, state, projects }: TrafficProps) {
   return (
     <section className="card card-section">
       <nav aria-label="Metric" className="home-metrics">
-        {metricViews.map((view, index) => {
-          const stat = data?.[view.stat];
-          const sparkline = readyValue(sparklines[index]);
-          return (
-            <Link
-              key={view.slug}
-              href={homeHref({ ...state, metric: view })}
-              scroll={false}
-              aria-current={view.slug === metric.slug ? "page" : undefined}
-              className="metric-card"
-            >
-              <span className="metric-head">
-                <span className="metric-label text-sm">{view.label}</span>
-                <ChangeBadge change={stat?.change ?? null} lowerIsBetter={view.lowerIsBetter} />
-              </span>
-              {stat ? (
-                <AnimatedNumber value={stat.value} format={view.format} className="metric-value" />
-              ) : (
-                <span className="metric-value">–</span>
-              )}
-              <Sparkline points={sparkline?.data ?? []} />
-            </Link>
-          );
-        })}
+        {metricViews.map((view, index) => (
+          <MetricCard
+            key={view.slug}
+            view={view}
+            stats={data}
+            points={readyValue(sparklines[index])?.data ?? []}
+            href={homeHref({ ...state, metric: view })}
+            selected={view.slug === metric.slug}
+            scroll={false}
+          />
+        ))}
       </nav>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-muted">
