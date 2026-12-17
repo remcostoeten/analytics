@@ -3,12 +3,13 @@
 import { notify } from "@remcostoeten/notifier";
 import type { AnnotationKind } from "@spoar/contract";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 
 import { browserClient } from "@/shared/api/browser-client";
 import { invalidateRoute } from "@/shared/query/read";
 import { PlusCircleIcon } from "@/shared/ui/icons";
 import { Select } from "@/shared/ui/select";
+import { useDismiss } from "@/shared/ui/use-dismiss";
 
 import { annotationKinds, calendarDay, isCalendarDate, kindLabels } from "../annotations";
 import { failureMessage } from "@/shared/api/failure";
@@ -22,31 +23,14 @@ function isKind(value: string): value is AnnotationKind {
 export function AddAnnotation({ project }: Props) {
   const queryClient = useQueryClient();
   const id = useId();
-  const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const root = useDismiss(open, () => setOpen(false));
   const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(() => calendarDay(new Date().toISOString()));
   const [endDate, setEndDate] = useState("");
   const [kind, setKind] = useState<AnnotationKind>("release");
   const [note, setNote] = useState("");
-
-  useEffect(() => {
-    if (!open) return;
-    function closeOutside(event: PointerEvent) {
-      if (event.target instanceof Node && root.current?.contains(event.target)) return;
-      setOpen(false);
-    }
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [open]);
 
   return (
     <div ref={root} className="relative">
