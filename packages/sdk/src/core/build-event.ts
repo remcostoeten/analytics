@@ -1,4 +1,13 @@
 import type { WireContext, WireEvent } from "@spoar/contract";
+import {
+  longPropKeys,
+  maxEventNameLength,
+  maxLongPropValueLength,
+  maxPropKeyLength,
+  maxPropValueLength,
+  maxProps,
+  maxTextLength,
+} from "@spoar/contract/limits";
 
 import type { Props } from "./types";
 
@@ -25,10 +34,7 @@ export type EventInput = {
   context: WireContext;
 };
 
-const maxProps = 25;
-const maxLength = 255;
-const longKeys = new Set(["stack", "breadcrumbs"]);
-const longLength = 2048;
+const longKeys = new Set<string>(longPropKeys);
 
 function isPrimitive(value: unknown): value is Props[string] {
   return value === null || ["string", "number", "boolean"].includes(typeof value);
@@ -49,11 +55,15 @@ export function limitProps(props: { [key: string]: unknown }, error = false): Li
   const problems: string[] = [];
   for (const [key, value] of Object.entries(props)) {
     if (value === undefined) continue;
-    if (Object.keys(kept).length === maxProps || key.length > maxLength || !isPrimitive(value)) {
+    if (
+      Object.keys(kept).length === maxProps ||
+      key.length > maxPropKeyLength ||
+      !isPrimitive(value)
+    ) {
       problems.push(key.slice(0, 32));
       continue;
     }
-    const limit = error && longKeys.has(key) ? longLength : maxLength;
+    const limit = error && longKeys.has(key) ? maxLongPropValueLength : maxPropValueLength;
     if (typeof value === "string" && value.length > limit) problems.push(key);
     kept[key] = typeof value === "string" ? value.slice(0, limit) : value;
   }
@@ -71,11 +81,11 @@ export function limitProps(props: { [key: string]: unknown }, error = false): Li
 export function buildEvent(input: EventInput): WireEvent {
   const page: WireEvent["page"] = { path: input.page.path };
   if (input.page.route) page.route = input.page.route;
-  if (input.page.title) page.title = input.page.title.slice(0, 2048);
+  if (input.page.title) page.title = input.page.title.slice(0, maxTextLength);
   if (input.page.referrer !== null) page.referrer = input.page.referrer;
   const event: WireEvent = {
     id: input.id,
-    name: input.name.slice(0, 64),
+    name: input.name.slice(0, maxEventNameLength),
     ts: input.ts,
     visitor: input.visitor,
     session: input.session,

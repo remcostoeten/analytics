@@ -1,4 +1,5 @@
 import type { IngestResult, WireEvent } from "@spoar/contract";
+import { maxBodyBytes } from "@spoar/contract/limits";
 
 import type { Envelope, FlushResult, SendResult, Transport } from "./types";
 
@@ -18,8 +19,6 @@ export type Queue = {
   size: () => number;
   clear: () => void;
 };
-
-export const maxBodyBytes = 60 * 1024;
 
 const batchSize = 20;
 const batchDelayMs = 5000;

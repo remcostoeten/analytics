@@ -1,5 +1,5 @@
 import type { IngestResult, WireContext, WireEvent } from "@spoar/contract";
-import { maxEventsPerBatch } from "@spoar/contract/limits";
+import { maxEventsPerBatch, maxTextLength } from "@spoar/contract/limits";
 import { hasKeys } from "@spoar/shared/records";
 
 import { buildEvent, limitProps } from "../core/build-event";
@@ -37,7 +37,7 @@ const nothing: ServerResult = { ok: true, error: null, accepted: 0, duplicates: 
 function pathOf(request: Request | undefined) {
   if (!request) return "/";
   try {
-    return new URL(request.url).pathname.slice(0, 2048) || "/";
+    return new URL(request.url).pathname.slice(0, maxTextLength) || "/";
   } catch {
     return "/";
   }
@@ -186,7 +186,7 @@ export function createServerAnalytics<
     const wire: WireContext = {};
     if (release) wire.release = release;
     if (visitor?.ip) wire.ip = visitor.ip;
-    if (visitor?.userAgent) wire.ua = visitor.userAgent.slice(0, 2048);
+    if (visitor?.userAgent) wire.ua = visitor.userAgent.slice(0, maxTextLength);
     const now = Date.now();
     const event = buildEvent({
       id: uuidv7(now),
