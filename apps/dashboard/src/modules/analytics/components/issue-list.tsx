@@ -1,6 +1,5 @@
 "use client";
 
-import type { ProjectScope } from "@spoar/client";
 import { Link } from "@/shared/ui/link";
 import { Tabs } from "@/shared/ui/tabs";
 
@@ -15,11 +14,11 @@ import { formatDateTime, formatMetric, formatRelative } from "../format";
 import { splitTitle } from "../issues";
 import { issuesQuery } from "../queries";
 import { clearFiltersHref, issueStatuses, viewQuery } from "../view-state";
-import type { ViewState } from "../view-state";
+import type { ProjectView } from "../use-view";
 import { StatusBadge } from "./status-badge";
 import { NextPage } from "./next-page";
 
-type Props = { scope: ProjectScope; state: ViewState; path: string; cursor: string | undefined };
+type Props = Pick<ProjectView, "scope" | "state" | "cursor"> & { path: string };
 
 export function IssueStatusTabs({ path, state }: Pick<Props, "path" | "state">) {
   return (

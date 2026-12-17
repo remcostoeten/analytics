@@ -1,6 +1,5 @@
 "use client";
 
-import type { ProjectScope } from "@spoar/client";
 import type { DeviceType, VisitorRow } from "@spoar/contract";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "@/shared/ui/link";
@@ -21,11 +20,11 @@ import {
 } from "../format";
 import { visitorsQuery } from "../queries";
 import { clearFiltersHref, hasFilters, viewQuery } from "../view-state";
-import type { ViewState } from "../view-state";
+import type { ProjectView } from "../use-view";
 import { countryFlag, groupVisitors, visitorHue } from "../visitor-presentation";
 import { NextPage } from "./next-page";
 
-type Props = { scope: ProjectScope; state: ViewState; path: string; cursor: string | undefined };
+type Props = Pick<ProjectView, "scope" | "state" | "cursor"> & { path: string };
 
 type CountProps = { value: number; max: number };
 
