@@ -72,7 +72,7 @@ export function oneOf<const Values extends readonly [string, ...string[]]>(
   ) as TUnion<Literals<Values>>;
 }
 
-type Choices<Value extends string> = TUnion<TLiteral<Value>[]>;
+export type Choices<Value extends string> = TUnion<TLiteral<Value>[]>;
 
 /**
  * @name valuesOf

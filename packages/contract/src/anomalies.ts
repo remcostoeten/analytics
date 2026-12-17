@@ -118,6 +118,11 @@ export const AnomalyResponse = Type.Object(dataOf(TrafficAnomaly).properties, {
 });
 export type AnomalyResponse = Static<typeof AnomalyResponse>;
 
+export const AnomalyStatusFilter = oneOf([...anomalyStatuses, "all"], {
+  description: "Which anomalies; `open` by default.",
+});
+export type AnomalyStatusFilter = Static<typeof AnomalyStatusFilter>;
+
 export const AnomaliesQuery = Type.Object({
   ...RangeQuery.properties,
   period: Type.Optional(
@@ -126,9 +131,7 @@ export const AnomaliesQuery = Type.Object({
         "A range ending at the start of the current UTC hour. Ignored when `from` and `to` are sent; `90d` by default.",
     }),
   ),
-  status: Type.Optional(
-    oneOf([...anomalyStatuses, "all"], { description: "Which anomalies; `open` by default." }),
-  ),
+  status: Type.Optional(AnomalyStatusFilter),
   ...PageQuery.properties,
 });
 export type AnomaliesQuery = Static<typeof AnomaliesQuery>;
