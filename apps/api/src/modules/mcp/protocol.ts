@@ -11,7 +11,7 @@ export type JsonObject = { [key: string]: Json };
 
 export const protocolVersion = "2025-06-18";
 
-export type RequestId = string | number;
+type RequestId = string | number;
 
 export type RpcRequest = {
   jsonrpc: "2.0";
@@ -20,7 +20,7 @@ export type RpcRequest = {
   params?: JsonObject;
 };
 
-export type RpcError = { code: number; message: string };
+type RpcError = { code: number; message: string };
 
 export type RpcResponse = {
   jsonrpc: "2.0";

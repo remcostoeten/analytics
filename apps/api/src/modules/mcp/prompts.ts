@@ -1,4 +1,4 @@
-export type PromptArgument = { name: string; description: string; required: boolean };
+type PromptArgument = { name: string; description: string; required: boolean };
 
 export type Prompt = {
   name: string;
