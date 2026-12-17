@@ -308,19 +308,9 @@ export function LogsSkeleton() {
   );
 }
 
-export function HomeSkeleton() {
+export function HomeBodySkeleton() {
   return (
-    <div className="mx-auto grid max-w-[1200px] gap-4" aria-busy="true" data-testid="home-skeleton">
-      <header className="flex flex-wrap items-start justify-between gap-4 pb-2" aria-hidden="true">
-        <div className="grid gap-1">
-          <Bar className="h-9 w-40" />
-          <Bar className="h-5 w-72 max-w-full" />
-        </div>
-        <div className="flex gap-2">
-          <Bar className="h-[34px] w-40" />
-          <Bar className="h-[34px] w-28 rounded-full" />
-        </div>
-      </header>
+    <>
       <div className="home-top">
         <GhostCard kind="metrics" height={ghostSizes.homeTop} />
         <GhostCard kind="list" height={ghostSizes.homeTop} rows={4} />
@@ -336,6 +326,24 @@ export function HomeSkeleton() {
         ))}
       </div>
       <GhostCard kind="list" height={ghostSizes.homeVitals} rows={8} />
+    </>
+  );
+}
+
+export function HomeSkeleton() {
+  return (
+    <div className="mx-auto grid max-w-[1200px] gap-4" aria-busy="true" data-testid="home-skeleton">
+      <header className="flex flex-wrap items-start justify-between gap-4 pb-2" aria-hidden="true">
+        <div className="grid gap-1">
+          <Bar className="h-9 w-40" />
+          <Bar className="h-5 w-72 max-w-full" />
+        </div>
+        <div className="flex gap-2">
+          <Bar className="h-[34px] w-40" />
+          <Bar className="h-[34px] w-28 rounded-full" />
+        </div>
+      </header>
+      <HomeBodySkeleton />
     </div>
   );
 }

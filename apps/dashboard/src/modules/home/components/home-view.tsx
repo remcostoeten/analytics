@@ -10,8 +10,7 @@ import { hasFilters } from "@/modules/analytics/view-state";
 import { ReadFailure } from "@/modules/session/components/read-failure";
 import { SignInLink } from "@/modules/session/components/sign-in-link";
 import { useSession } from "@/modules/session/use-session";
-import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
-import { GhostCard } from "@/modules/shell/components/ghost";
+import { HomeBodySkeleton } from "@/modules/shell/components/skeletons";
 import { browserClient } from "@/shared/api/browser-client";
 import { siteUrl } from "@/shared/config/site";
 import { EmptyState, ProjectIllustration } from "@/shared/ui/empty-state";
@@ -39,28 +38,6 @@ const sources = [
 const listRows = 6;
 
 const allProjects = "all";
-
-function BodySkeleton() {
-  return (
-    <>
-      <div className="home-top">
-        <GhostCard kind="metrics" height={ghostSizes.homeTop} />
-        <GhostCard kind="list" height={ghostSizes.homeTop} rows={4} />
-      </div>
-      <div className="home-pair">
-        <GhostCard kind="list" height={ghostSizes.homePair} rows={6} />
-        <GhostCard kind="list" height={ghostSizes.homePair} rows={8} />
-      </div>
-      <GhostCard kind="worldmap" />
-      <div className="home-quad">
-        {sources.map((source) => (
-          <GhostCard key={source.dimension} kind="list" height={ghostSizes.homeQuad} rows={5} />
-        ))}
-      </div>
-      <GhostCard kind="list" height={ghostSizes.homeVitals} rows={8} />
-    </>
-  );
-}
 
 export function HomeView() {
   const state = useHomeState();
@@ -137,7 +114,7 @@ export function HomeView() {
       ) : null}
 
       {projects.status === "loading" ? (
-        <BodySkeleton />
+        <HomeBodySkeleton />
       ) : projects.status === "failed" ? (
         <section className="card">
           <ReadFailure read={projects} what="your projects" />
