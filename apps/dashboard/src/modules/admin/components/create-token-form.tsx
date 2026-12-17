@@ -104,8 +104,8 @@ export function CreateTokenForm({ projects }: Props) {
         value={draft.scope}
         choices={scopes}
         onChange={(scope) => setDraft({ ...draft, scope })}
+        error={errors.scope}
       />
-      {errors.scope ? <p className="text-err text-xs">{errors.scope}</p> : null}
       <Field
         label="Projects"
         htmlFor="token-projects"

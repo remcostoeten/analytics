@@ -13,19 +13,12 @@ import { Code } from "@/shared/ui/code";
 import { CopyButton } from "@/shared/ui/copy-button";
 import { ChoiceCards } from "@/shared/ui/choice-cards";
 import { Field } from "@/shared/ui/field";
-import { TagInput } from "@/shared/ui/tag-input";
 import { createProject } from "../actions";
 import { envBlock } from "../env-block";
-import {
-  defaultOrigins,
-  fieldErrors,
-  isOrigin,
-  originOf,
-  suggestId,
-  visibilityChoices,
-} from "../form";
+import { defaultOrigins, fieldErrors, suggestId, visibilityChoices } from "../form";
 import type { FieldErrors } from "../form";
 import { KeyReveal } from "./key-reveal";
+import { OriginsInput } from "./origins-input";
 import { failureMessage } from "@/shared/api/failure";
 
 type Draft = {
@@ -174,20 +167,18 @@ export function CreateProjectForm() {
         value={draft.visibility}
         choices={visibilityChoices}
         onChange={(visibility) => setDraft({ ...draft, visibility })}
+        error={errors.visibility}
       />
-      {errors.visibility ? <p className="text-err text-xs">{errors.visibility}</p> : null}
       <Field
         label="Allowed origins"
         htmlFor="allowedOrigins"
         error={errors.allowedOrigins}
         hint="Filled in from the domain. Press Enter after each origin; none accepts every origin."
       >
-        <TagInput
+        <OriginsInput
           id="allowedOrigins"
           values={draft.allowedOrigins}
           placeholder="https://example.com"
-          normalize={originOf}
-          isValid={isOrigin}
           invalid={Boolean(errors.allowedOrigins)}
           onChange={(allowedOrigins) =>
             setDraft({ ...draft, allowedOrigins, originsTouched: true })
