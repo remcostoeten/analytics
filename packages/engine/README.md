@@ -21,7 +21,7 @@ Each adapter has its own export path, so a host only bundles what it uses.
 | `@spoar/engine/adapters/system` | `systemClock`, `webCryptoHasher` and `jsonLogger` (one JSON line per entry) |
 | `@spoar/engine/adapters/maxmind` | `maxmindGeo(city, asn)` over MMDB file contents |
 | `@spoar/engine/adapters/pglite` | `EventStore` and `RateLimiter` on PGlite |
-| `@spoar/engine/adapters/postgres` | `EventStore` and `RateLimiter` on Neon over HTTP |
+| `@spoar/engine/adapters/postgres` | `EventStore`, `RateLimiter` and the access stores on a connection: Neon over HTTP, or a Postgres wire client such as Hyperdrive |
 
 The PGlite and Postgres adapters share one Drizzle implementation:
 

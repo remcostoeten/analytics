@@ -117,7 +117,7 @@ const securitySchemes = {
   cronSecret: {
     type: "http",
     scheme: "bearer",
-    description: "The `CRON_SECRET` the scheduled jobs workflow sends.",
+    description: "The `CRON_SECRET` the Worker's Cron Triggers and the manual jobs workflow send.",
   },
 } as const;
 

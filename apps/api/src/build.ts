@@ -5,13 +5,14 @@ import {
   defaultStages,
   ipSecretProblem,
 } from "@spoar/engine";
-import type { ReplayBucket } from "@spoar/engine";
+import type { RateLimiter, ReplayBucket } from "@spoar/engine";
 import {
-  neonTransact,
+  neonConnection,
   postgresAccess,
   postgresAdapters,
   routeLocalNeon,
 } from "@spoar/engine/adapters/postgres";
+import type { Connection } from "@spoar/engine/adapters/postgres";
 import { memoryLimiter } from "@spoar/engine/adapters/memory";
 import { jsonLogger, systemClock, webCryptoHasher } from "@spoar/engine/adapters/system";
 
@@ -32,6 +33,8 @@ import { privacyDeployment } from "./modules/privacy/service";
 import type { ElysiaAdapter } from "elysia";
 
 import type { GeoSource } from "./geo";
+import { rateLimits } from "./rate-limits";
+import type { LimitName } from "./rate-limits";
 
 export type Host = {
   geo: GeoSource;
@@ -39,6 +42,8 @@ export type Host = {
   liveSocket: boolean;
   commit: string | null;
   replayBucket?: ReplayBucket | null;
+  connect?: (url: string) => Connection;
+  limiter?: (name: LimitName, fallback: RateLimiter) => RateLimiter;
 };
 
 function googleCredentials(text: string | undefined) {
@@ -77,7 +82,8 @@ export function dashboardOrigins(value: string | undefined) {
  * @name buildApi
  * @description Wires the API from environment variables for one host. The host supplies what
  * differs between runtimes: the geo source, the Elysia adapter, whether the `live` WebSocket is
- * served and the deployed commit.
+ * served, the deployed commit, and optionally how the database is reached and which limiters
+ * replace the in-memory ones.
  *
  * @example
  * export default buildApi({ geo, liveSocket: true, commit: process.env.VERCEL_GIT_COMMIT_SHA ?? null });
@@ -98,8 +104,13 @@ export function buildApi(host: Host) {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error("Refusing to start: DATABASE_URL is not set.");
   routeLocalNeon(process.env.NEON_LOCAL_PROXY);
-  const adapters = postgresAdapters(databaseUrl, clock);
-  const stores = postgresAccess(databaseUrl);
+  const connection = host.connect ? host.connect(databaseUrl) : neonConnection(databaseUrl);
+  const adapters = postgresAdapters(connection, clock);
+  const stores = postgresAccess(connection);
+  function limiter(name: LimitName) {
+    const memory = memoryLimiter(clock);
+    return host.limiter ? host.limiter(name, memory) : memory;
+  }
   const hasher = webCryptoHasher();
   const authSecret = process.env.BETTER_AUTH_SECRET ?? "";
   // Sessions signed with a guessable secret could be forged, so production refuses to start.
@@ -125,11 +136,14 @@ export function buildApi(host: Host) {
   });
   const members = cachedMembers(stores.members, () => clock.now(), accessCacheSeconds * 1000);
   const ingestProjects = cachedIngestProjects(adapters.projects, () => clock.now(), 60_000);
-  const ingestLimiter = memoryLimiter(clock);
+  const ingestLimiter = limiter("ingest");
   const projects = cachedProjects(stores.projects, () => clock.now(), accessCacheSeconds * 1000);
   const settings = {
     ipSecret: problem ? "insecure-development-secret-change-me" : ipSecret,
-    rateLimit: { limit: Number(process.env.INGEST_RATE_LIMIT ?? 100), windowSeconds: 60 },
+    rateLimit: {
+      limit: Number(process.env.INGEST_RATE_LIMIT ?? rateLimits.ingest.limit),
+      windowSeconds: rateLimits.ingest.period,
+    },
   };
 
   return createApp({
@@ -183,10 +197,10 @@ export function buildApi(host: Host) {
       llm: stores.llm,
       issues: stores.issues,
       live: { waitMs: 25_000, streamMs: 55_000 },
-      limiter: memoryLimiter(clock),
+      limiter: limiter("reads"),
       hasher,
       ipSecret: settings.ipSecret,
-      publicLimit: Number(process.env.PUBLIC_READ_LIMIT ?? 120),
+      publicLimit: Number(process.env.PUBLIC_READ_LIMIT ?? rateLimits.reads.limit),
       clock: () => clock.now(),
       memo: { aggregateMs: 60_000, liveMs: 15_000 },
     },
@@ -238,10 +252,10 @@ export function buildApi(host: Host) {
           index: stores.replays,
           projects: ingestProjects,
           hasher,
-          limiter: memoryLimiter(clock),
+          limiter: limiter("replay"),
           clock,
           limits: {
-            perMinute: Number(process.env.REPLAY_RATE_LIMIT ?? 60),
+            perMinute: Number(process.env.REPLAY_RATE_LIMIT ?? rateLimits.replay.limit),
             dailyBytes: Number(process.env.REPLAY_DAILY_MB ?? 200) * 1024 * 1024,
           },
         }
@@ -252,7 +266,7 @@ export function buildApi(host: Host) {
       send: fetch,
       token: process.env.GITHUB_TOKEN || null,
     },
-    ping: () => neonTransact(databaseUrl)([{ text: "SELECT 1", params: [] }]),
+    ping: () => connection.transact([{ text: "SELECT 1", params: [] }]),
     commit: host.commit,
     adapter: host.adapter,
     liveSocket: host.liveSocket,

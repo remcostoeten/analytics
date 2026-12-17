@@ -1,10 +1,6 @@
 name: jobs
 
 on:
-  schedule:
-    - cron: "7 * * * *"
-    - cron: "17 2 * * *"
-    - cron: "43 4 * * 1"
   workflow_dispatch:
     inputs:
       job:
@@ -22,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: jobs-${{ github.event.schedule || inputs.job }}
+  group: jobs-${{ inputs.job }}
   cancel-in-progress: false
 
 jobs:
@@ -33,26 +29,14 @@ jobs:
     env:
       API_URL: ${{ vars.API_URL }}
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
-      SCHEDULE: ${{ github.event.schedule }}
-      CHOSEN: ${{ inputs.job }}
     steps:
-      - name: Pick the jobs
-        id: pick
-        run: |
-          case "$SCHEDULE" in
-            "7 * * * *") jobs="alerts" ;;
-            "17 2 * * *") jobs="rollup cleanup" ;;
-            "43 4 * * 1") jobs="crux" ;;
-            *) jobs="$CHOSEN" ;;
-          esac
-          echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
       - name: Skip until the API is configured
         if: env.API_URL == '' || env.CRON_SECRET == ''
         run: echo "::notice::Set the API_URL variable and the CRON_SECRET secret on the production environment to run the jobs."
       - name: Run
         if: env.API_URL != '' && env.CRON_SECRET != ''
         env:
-          JOBS: ${{ steps.pick.outputs.jobs }}
+          JOBS: ${{ inputs.job }}
         run: |
           status=0
           for job in $JOBS; do

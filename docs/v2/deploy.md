@@ -57,7 +57,19 @@ bun run --cwd apps/api deploy:worker
 
 Every secret named in the config must exist on the Worker, and a deploy keeps their values. To set or change one, put the values in a file outside the repository and run `cf deploy --secrets-file <path>` from `apps/api`. A variable from the table below that is not in the config yet is added to its `env` first.
 
-Keep Bot Fight Mode off on the `remcostoeten.nl` zone. It cannot be exempted per path and answers 403 with a "Just a moment" page to calls from datacenter addresses, which include the dashboard's server and the GitHub runners of the `jobs` workflow.
+Keep Bot Fight Mode off on the `remcostoeten.nl` zone. It cannot be exempted per path and answers 403 with a "Just a moment" page to calls from datacenter addresses, which include the dashboard's server and the GitHub runners of a manual `jobs` workflow run.
+
+The config also declares three rate limiting bindings, `INGEST_LIMIT`, `READ_LIMIT` and `REPLAY_LIMIT`, with the limits in `apps/api/src/rate-limits.ts` (namespaces 7301 to 7303). Every isolate in a Cloudflare location shares their counts, where the in-memory limiter the Bun server uses counts per isolate. They need no setup in the dashboard and cost nothing beyond the requests themselves. A binding counts against the limit it was declared with, so on the Worker `INGEST_RATE_LIMIT`, `PUBLIC_READ_LIMIT` and `REPLAY_RATE_LIMIT` only apply when they match it: change a limit in `rate-limits.ts` and deploy instead.
+
+### Hyperdrive
+
+Without a Hyperdrive binding the Worker reaches Neon over HTTP. With one, it opens a Postgres connection per request through Hyperdrive, which keeps a pool to Neon. Create the configuration once with Neon's direct connection string, the host without `-pooler`, since Hyperdrive does the pooling:
+
+```sh
+bunx wrangler hyperdrive create spoar-neon --connection-string="postgres://<user>:<password>@<endpoint>.<region>.aws.neon.tech/<database>?sslmode=require"
+```
+
+Then deploy with its id, `SPOAR_HYPERDRIVE_ID=<id> bun run --cwd apps/api deploy:worker`; `cloudflare.config.ts` adds the `HYPERDRIVE` binding only when the variable is set, so a deploy without it goes back to HTTP. `DATABASE_URL` stays set either way: it is the fallback and what the Bun server and the scripts use. On the Workers Free plan Hyperdrive allows 100,000 queries a day, and past that every query fails until 00:00 UTC. An ingest request makes several queries, so that quota runs out before the 100,000 Worker requests a day; Neon over HTTP has no such quota. Check the daily query count under Hyperdrive in the Cloudflare dashboard before relying on it.
 
 The Vercel project `v2.ingestion` builds the same app on `v2ingestion.vercel.app` and takes no production traffic. Its root directory is `apps/api`, and `apps/api/vercel.json` sets Bun, the build and the MaxMind files through a `builds` entry on `@vercel/backends`, so the Build and Development Settings in the dashboard do not apply to it.
 
@@ -111,7 +123,7 @@ Until the project exists the landing page renders with empty numbers and the sit
 
 ## 7. Scheduled jobs
 
-GitHub, Settings, Environments, `production`: add the variable `API_URL` (`https://api.analytics.remcostoeten.nl`) and the secret `CRON_SECRET` from step 2. The `jobs` workflow then runs:
+The Worker runs the jobs on Cron Triggers from `schedules` in `apps/api/src/schedules.ts`, through its own `POST /v2/admin/jobs/<job>` routes with `CRON_SECRET`, so the Worker needs `CRON_SECRET` and `API_URL` set:
 
 | When (UTC) | Job |
 | --- | --- |
@@ -121,7 +133,9 @@ GitHub, Settings, Environments, `production`: add the variable `API_URL` (`https
 
 Both jobs delete analytics data only for projects with automatic deletion switched on, past that project's `retentionDays`. `cleanup` also removes day-old rate limit rows, expired widget tokens and the rows and recordings of projects an admin deleted. A failed `rollup` skips `cleanup` that night.
 
-Until both are set, the workflow only prints a notice. A job that is not configured on the API, such as `crux` without `CRUX_API_KEY` or `alerts` without `alerts()` in `apps/api/analytics.config.ts`, is reported as a notice rather than a failure.
+A job that is not configured on the API, such as `crux` without `CRUX_API_KEY` or `alerts` without `alerts()` in `apps/api/analytics.config.ts`, counts as done. Any other failure fails the invocation, which shows as an error under the Worker's Cron Events in the Cloudflare dashboard, and each job's answer is in the Worker logs as a `[jobs]` line. The free plan allows five Cron Triggers per account; these use three.
+
+To run a job by hand, use Actions, `jobs`, Run workflow. It needs the variable `API_URL` (`https://api.analytics.remcostoeten.nl`) and the secret `CRON_SECRET` on the GitHub `production` environment, and only prints a notice without them. A self-hosted API outside Workers has no Cron Triggers: call the same routes from any scheduler, such as cron with `curl -X POST -H "authorization: Bearer $CRON_SECRET" "$API_URL/v2/admin/jobs/alerts"`.
 
 Alerts are on in `apps/api/analytics.config.ts` with the mail, webhook and Discord channels. Each project sets its own targets with `PUT /v2/projects/:project/alerts/targets` or `admin.alerts.sync` from `@spoar/sdk/admin`; `POST .../targets/:name/test` checks one at once, and `GET /v2/admin/alerts/status` shows whether mail is ready. To send mail through Resend instead of SMTP, change the transport in the config to `resend(process.env.RESEND_API_KEY)` and set `RESEND_API_KEY`. Run any job by hand from Actions, `jobs`, Run workflow.
 
