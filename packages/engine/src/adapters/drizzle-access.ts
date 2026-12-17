@@ -1,4 +1,3 @@
-import { ok } from "@spoar/shared/result";
 import { and, asc, eq, inArray, isNull, max, sql } from "drizzle-orm";
 
 import {
@@ -46,7 +45,7 @@ import type { Database } from "./drizzle";
 import { webCryptoHasher } from "./system";
 
 export type { Database } from "./drizzle";
-import { unavailable } from "./drizzle";
+import { attempt } from "./drizzle-rows";
 import { drizzleAlerts } from "./drizzle-alerts";
 import { drizzleAnnotations } from "./drizzle-annotations";
 import { drizzleAnomalies } from "./drizzle-anomalies";
@@ -110,14 +109,6 @@ const memberColumns = {
   role: authMember.role,
   projectIds: authMember.projectIds,
 };
-
-async function attempt<Value>(message: string, run: () => Promise<Value>) {
-  try {
-    return ok(await run());
-  } catch (error) {
-    return unavailable(message, error);
-  }
-}
 
 /**
  * @name drizzleProjectAdmin

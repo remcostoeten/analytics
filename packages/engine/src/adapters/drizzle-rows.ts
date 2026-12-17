@@ -1,6 +1,8 @@
 import { ok } from "@spoar/shared/result";
+import type { Nullable } from "@spoar/shared/semantic";
 import type { SQL } from "drizzle-orm";
 
+import type { Wait } from "../ports/paging";
 import type { Database } from "./drizzle";
 import { unavailable } from "./drizzle";
 
@@ -75,4 +77,50 @@ export async function attempt<Value>(message: string, run: () => Promise<Value>)
   } catch (error) {
     return unavailable(message, error);
   }
+}
+
+/**
+ * @name pause
+ * @description Waits `ms` milliseconds, or less when the signal aborts first.
+ *
+ * @example
+ * await pause(2000, request.signal);
+ */
+export function pause(ms: number, signal: Nullable<AbortSignal>) {
+  return new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      { once: true },
+    );
+  });
+}
+
+/**
+ * @name longPoll
+ * @description Reads a page and, until `settled` accepts one, reads again every `pollMs` while the
+ * wait lasts and is not aborted. Answers the last page read.
+ *
+ * @example
+ * await longPoll(() => read(query), (page) => page.lines.length > 0, wait, 2000);
+ */
+export async function longPoll<Page>(
+  read: () => Promise<Page>,
+  settled: (page: Page) => boolean,
+  wait: Wait,
+  pollMs: number,
+): Promise<Page> {
+  const deadline = Date.now() + wait.ms;
+  async function poll(): Promise<Page> {
+    const page = await read();
+    const left = deadline - Date.now();
+    if (settled(page) || left <= 0 || wait.signal?.aborted) return page;
+    await pause(Math.min(pollMs, left), wait.signal);
+    return poll();
+  }
+  return poll();
 }

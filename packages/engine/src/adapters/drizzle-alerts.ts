@@ -1,10 +1,8 @@
-import { AlertEvent } from "@spoar/contract";
-import type { AlertEventName, ChannelName, DeliveryStatus } from "@spoar/contract";
+import { AlertEvent, AlertEventName, ChannelName, DeliveryStatus, isOneOf } from "@spoar/contract";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 import { Value } from "@sinclair/typebox/value";
 import { sql } from "drizzle-orm";
 
-import { alertEventNames } from "../alerts/events";
 import { webhookSecret } from "../alerts/sign-body";
 import type {
   AlertStore,
@@ -18,26 +16,14 @@ import type { Database } from "./drizzle";
 import { attempt, numeric, selectRows, textual } from "./drizzle-rows";
 import type { Row } from "./drizzle-rows";
 
-const channelNames = new Set<string>(["mail", "webhook", "discord"]);
-const eventNames = new Set<string>(alertEventNames);
-const statuses = new Set<string>(["pending", "sent", "failed"]);
+const isChannel = isOneOf(ChannelName);
+const isEvent = isOneOf(AlertEventName);
+const isStatus = isOneOf(DeliveryStatus);
 
 const latestAttempt = sql`LEFT JOIN LATERAL (
     SELECT d.status, d.last_error FROM alert_deliveries d
     WHERE d.target_id = t.id AND d.attempts > 0 ORDER BY d.id DESC LIMIT 1
   ) f ON true`;
-
-function isChannel(value: string): value is ChannelName {
-  return channelNames.has(value);
-}
-
-function isEvent(value: string): value is AlertEventName {
-  return eventNames.has(value);
-}
-
-function isStatus(value: string): value is DeliveryStatus {
-  return statuses.has(value);
-}
 
 function optionalText(value: unknown) {
   return value === null || value === undefined ? null : textual(value);
