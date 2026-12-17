@@ -1,5 +1,11 @@
 # @spoar/debugtools
 
+## 0.3.1
+
+### Patch Changes
+
+- 53458a0: `ConsoleHost`, `HostListeners`, `HostListener`, `HostStatus` and `ConsoleTab` are now exported from `@spoar/debugtools`, `/react`, `/next` and `/console`, and `ClientAccess` from `/console`, so the types in `DebugtoolsOptions` and `clientSource` can be named.
+
 ## 0.3.0
 
 ### Minor Changes
