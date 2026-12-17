@@ -1,3 +1,4 @@
+import type { IssueLevel } from "@spoar/contract";
 import { ok } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 
@@ -10,7 +11,7 @@ export type IssueDraft = {
   fingerprint: string;
   title: string;
   culprit: Nullable<string>;
-  level: "error" | "warning";
+  level: IssueLevel;
   release: Nullable<string>;
 };
 

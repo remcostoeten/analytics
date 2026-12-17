@@ -56,7 +56,8 @@ export type {
   ValueCounts,
 } from "./anomalies";
 export type { Clock } from "./clock";
-export type { DetailStore, Keyset, MarkedVisitor, Offset, Page } from "./details";
+export type { DetailStore, Keyset, MarkedVisitor, Page } from "./details";
+export type { Counted, LongPoll, Offset, Range, Wait } from "./paging";
 export type {
   BreakdownPage,
   Bucket,
@@ -80,6 +81,7 @@ export type {
   Metric,
   PathDirection,
   Paths,
+  RetentionInterval,
   Place,
   PlacesPage,
   Environment,

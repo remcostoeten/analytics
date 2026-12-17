@@ -1,6 +1,6 @@
+import { AlertEventName, valuesOf } from "@spoar/contract";
 import type {
   AlertEvent,
-  AlertEventName,
   AnomalyAlert,
   ExternalAlert,
   IssueAlert,
@@ -20,14 +20,7 @@ export type AlertEvents = {
 
 export type AlertOf<Name extends AlertEventName> = AlertEvents[Name] & { name: Name };
 
-export const alertEventNames = [
-  "issue.new",
-  "issue.regression",
-  "speed.drop",
-  "release.regression",
-  "traffic.anomaly",
-  "external",
-] as const satisfies readonly AlertEventName[];
+export const alertEventNames = valuesOf(AlertEventName);
 
 /**
  * @name defaultAlertEvents

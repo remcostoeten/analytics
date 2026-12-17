@@ -60,8 +60,8 @@ export {
 } from "./dimensions";
 export { groupsKey, storedGroups } from "./groups";
 export { defaultSignals } from "./signals";
-export { engineError } from "./errors";
-export type { EngineError } from "./errors";
+export { engineError, invalid } from "./errors";
+export type { EngineError, EngineReply } from "./errors";
 export { createEngine } from "./pipeline";
 export { botLabel, sessionSignal, signalBreakdown, storedSignals } from "./signals/verdict";
 export { storeClientReports } from "./logs/client";

@@ -1,7 +1,7 @@
-import type { Result } from "@spoar/shared/result";
+import type { ChartType, QueryActorKind } from "@spoar/contract";
 import type { ProjectID } from "@spoar/shared/semantic";
 
-import type { EngineError } from "../errors";
+import type { EngineReply } from "../errors";
 import type { PreparedQuery } from "../query/guard";
 
 export type Cell = string | number | boolean | null;
@@ -10,7 +10,7 @@ export type QueryOutput = { columns: string[]; rows: Cell[][]; truncated: boolea
 
 export type QueryPlan = { totalCost: number; estimatedRows: number; plan: unknown };
 
-export type QueryActor = { kind: "user" | "token"; id: string };
+export type QueryActor = { kind: QueryActorKind; id: string };
 
 export type QueryRun = {
   actor: QueryActor;
@@ -24,19 +24,17 @@ export type QueryRun = {
 
 export type QueryRunRecord = QueryRun & { id: string; createdAt: Date };
 
-type Reply<Value> = Promise<Result<Value, EngineError>>;
-
 export type QueryRunner = {
-  run: (query: PreparedQuery, projectIds: ProjectID[]) => Reply<QueryOutput>;
-  explain: (query: PreparedQuery, projectIds: ProjectID[]) => Reply<QueryPlan>;
+  run: (query: PreparedQuery, projectIds: ProjectID[]) => EngineReply<QueryOutput>;
+  explain: (query: PreparedQuery, projectIds: ProjectID[]) => EngineReply<QueryPlan>;
 };
 
 export type QueryLog = {
-  record: (run: QueryRun) => Reply<null>;
-  history: (actor: QueryActor | null, limit: number) => Reply<QueryRunRecord[]>;
+  record: (run: QueryRun) => EngineReply<null>;
+  history: (actor: QueryActor | null, limit: number) => EngineReply<QueryRunRecord[]>;
 };
 
-export type Chart = "table" | "line" | "bar";
+export type Chart = ChartType;
 
 export type SavedQuery = {
   id: string;
@@ -57,9 +55,9 @@ export type NewSavedQuery = Pick<
 export type SavedQueryPatch = Partial<Pick<SavedQuery, "name" | "sql" | "description" | "chart">>;
 
 export type SavedQueryStore = {
-  list: () => Reply<SavedQuery[]>;
-  get: (id: string) => Reply<SavedQuery | null>;
-  create: (query: NewSavedQuery) => Reply<SavedQuery>;
-  update: (id: string, patch: SavedQueryPatch) => Reply<SavedQuery | null>;
-  remove: (id: string) => Reply<boolean>;
+  list: () => EngineReply<SavedQuery[]>;
+  get: (id: string) => EngineReply<SavedQuery | null>;
+  create: (query: NewSavedQuery) => EngineReply<SavedQuery>;
+  update: (id: string, patch: SavedQueryPatch) => EngineReply<SavedQuery | null>;
+  remove: (id: string) => EngineReply<boolean>;
 };

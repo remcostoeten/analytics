@@ -1,18 +1,12 @@
-import type { Nullable } from "@spoar/shared/semantic";
+import type { AnomalyContributor, AnomalyDimension, AnomalyExplanation } from "@spoar/contract";
 
-import type { AnomalyDimension } from "../ports/anomalies";
-
-export type ValueShift = { value: string; before: number; after: number };
+export type ValueShift = Omit<AnomalyContributor, "share">;
 
 export type DimensionShifts = { dimension: AnomalyDimension; values: ValueShift[] };
 
-export type Contributor = ValueShift & { share: number };
+export type Contributor = AnomalyContributor;
 
-export type Explanation = {
-  dimension: Nullable<AnomalyDimension>;
-  broad: boolean;
-  contributors: Contributor[];
-};
+export type Explanation = AnomalyExplanation;
 
 const topCount = 3;
 const explainedShare = 0.5;
