@@ -1,9 +1,11 @@
+import type { KeyUsage } from "@spoar/contract";
 import { trimSlash } from "@spoar/shared/http";
 import type { Fetcher } from "@spoar/shared/http";
 import type { Nullable } from "@spoar/shared/semantic";
 
-export type KeyUse = { lastUsedAt: Nullable<string>; lastUsedOrigin: Nullable<string> };
-export type KeyUsage = { public: KeyUse; secret: KeyUse };
+export type { KeyUsage };
+
+export type KeyUse = KeyUsage["public"];
 
 type Options = { endpoint: string; project: string; token: string; fetch?: Fetcher };
 

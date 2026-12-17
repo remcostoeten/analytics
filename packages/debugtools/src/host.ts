@@ -1,9 +1,9 @@
-import type { WireEvent } from "@spoar/contract";
+import type { IngestEnvelope, WireEvent } from "@spoar/contract";
 import type { Nullable } from "@spoar/shared/semantic";
 
 export type HostListeners = {
   error: (code: string, detail: string, event?: WireEvent) => void;
-  send: (envelope: { events: WireEvent[] }) => void;
+  send: (envelope: Pick<IngestEnvelope, "events">) => void;
   drop: (event: WireEvent, reason: string) => void;
 };
 

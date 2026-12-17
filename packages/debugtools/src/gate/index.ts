@@ -10,9 +10,8 @@ import { noop } from "@spoar/shared/noop";
 import type { Nullable } from "@spoar/shared/semantic";
 
 import { requestGrantAnswer } from "../loader/start";
-import type { DebugtoolsOptions, WidgetGrant } from "../options";
-
-type Mount = (options: DebugtoolsOptions, grant: Nullable<WidgetGrant>) => () => void;
+import type { GrantAnswer, Mount } from "../loader/start";
+import type { DebugtoolsOptions } from "../options";
 
 export type GateOptions = Omit<DebugtoolsOptions, "project"> & {
   popup: Nullable<Window>;
@@ -24,8 +23,6 @@ type ConnectMessage = {
   token: string;
   expiresAt: string;
 };
-
-type GrantAnswer = { grant: Nullable<ConsoleGrant>; refusal: Nullable<string> };
 
 const connectType = "spoar:console";
 const closedPollMs = 500;

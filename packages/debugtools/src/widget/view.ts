@@ -1,6 +1,7 @@
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import type { ConsoleHost } from "../host";
+import { consoleTabs } from "../options";
 import type { ConsoleTab } from "../options";
 import type { ClientAccess } from "../source";
 
@@ -28,6 +29,5 @@ export const tabLabels: { [Tab in ConsoleTab]: string } = {
  */
 export function resolveTabs(tabs?: ConsoleTab[]): ConsoleTab[] {
   const wanted = tabs && tabs.length > 0 ? tabs : defaultTabs;
-  const order: ConsoleTab[] = ["page", "events", "sql"];
-  return order.filter((tab) => wanted.includes(tab));
+  return consoleTabs.filter((tab) => wanted.includes(tab));
 }

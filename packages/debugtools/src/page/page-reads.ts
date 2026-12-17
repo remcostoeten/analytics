@@ -1,5 +1,5 @@
 import type { ClientError, ProjectScope } from "@spoar/client";
-import type { VitalRating } from "@spoar/contract";
+import type { VitalMetric, VitalRating } from "@spoar/contract";
 import type { Result } from "@spoar/shared/result";
 import type { Milliseconds, Nullable, ProjectID } from "@spoar/shared/semantic";
 
@@ -17,9 +17,9 @@ export type PageStats = {
 
 export type ReferrerCount = { referrer: string; visitors: number };
 
-export type VitalName = "lcp" | "inp" | "cls" | "fcp" | "ttfb";
+export type VitalName = VitalMetric;
 
-export type Vital = { name: VitalName; value: Nullable<number>; rating: Nullable<VitalRating> };
+type Vital = { name: VitalName; value: Nullable<number>; rating: Nullable<VitalRating> };
 
 export type PageVitals = {
   score: Nullable<number>;
@@ -39,7 +39,7 @@ export type PageReport = {
 
 export type ClickCount = { label: string; count: number };
 
-const vitalNames: VitalName[] = ["lcp", "inp", "cls", "fcp", "ttfb"];
+const vitalNames = ["lcp", "inp", "cls", "fcp", "ttfb"] satisfies VitalName[];
 
 function readFailure(error: ClientError): string {
   if (error.status === 401 || error.status === 403) return "This console may not read this.";

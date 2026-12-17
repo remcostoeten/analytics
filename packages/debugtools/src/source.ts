@@ -7,8 +7,6 @@ import type { Milliseconds, Nullable, ProjectID } from "@spoar/shared/semantic";
 import { requestGrant } from "./loader/start";
 import type { DebugtoolsOptions, WidgetGrant } from "./options";
 
-export type TimeRange = "15m" | "1h" | "24h" | "7d" | "30d";
-
 export type ConsoleSource = {
   project: ProjectID;
   schema: () => ClientResult<QuerySchema>;
@@ -17,13 +15,17 @@ export type ConsoleSource = {
   logs: (q: string) => ClientResult<LogList>;
 };
 
-export const timeRanges: { value: TimeRange; label: string; span: Milliseconds }[] = [
+const ranges = [
   { value: "15m", label: "Last 15 minutes", span: 15 * 60_000 },
   { value: "1h", label: "Last hour", span: 60 * 60_000 },
   { value: "24h", label: "Last 24 hours", span: 24 * 60 * 60_000 },
   { value: "7d", label: "Last 7 days", span: 7 * 24 * 60 * 60_000 },
   { value: "30d", label: "Last 30 days", span: 30 * 24 * 60 * 60_000 },
-];
+] as const;
+
+export type TimeRange = (typeof ranges)[number]["value"];
+
+export const timeRanges: { value: TimeRange; label: string; span: Milliseconds }[] = [...ranges];
 
 const refreshBefore: Milliseconds = 60_000;
 
