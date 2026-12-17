@@ -14,13 +14,13 @@ import {
   UpdateProject,
 } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
-import type { EngineError, LogStore } from "@spoar/engine";
+import type { LogStore } from "@spoar/engine";
 import type { Nullable } from "@spoar/shared/semantic";
 import { Elysia, t } from "elysia";
 
 import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { failure } from "../../plugins/error-handler";
+import { rejectWith } from "../../plugins/error-handler";
 import { errorResponses } from "../../plugins/error-responses";
 import {
   checkKeys,
@@ -47,14 +47,7 @@ const tags = ["Projects"];
  * app.use(projectsModule(deps, docsBase, logs));
  */
 export function projectsModule(deps: AccessDeps, docsBase: string, logs: Nullable<LogStore>) {
-  function reject(
-    error: EngineError,
-    set: { status?: unknown; headers: { [name: string]: unknown } },
-  ) {
-    const failed = failure(error, set.headers, docsBase);
-    set.status = failed.status;
-    return failed.body;
-  }
+  const reject = rejectWith(docsBase);
 
   return new Elysia({ name: "projects" })
     .use(access(deps, docsBase))

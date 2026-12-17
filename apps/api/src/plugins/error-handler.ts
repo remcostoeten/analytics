@@ -44,6 +44,23 @@ export function failure(error: EngineError, headers: Headers, docsBase: string):
   };
 }
 
+/**
+ * @name rejectWith
+ * @description Builds the reply for a failed route: it sets the status from the error catalog on
+ * the response and answers the error envelope with links to `docsBase`.
+ *
+ * @example
+ * const reject = rejectWith(docsBase);
+ * return listed.ok ? { data: listed.value } : reject(listed.error, set);
+ */
+export function rejectWith(docsBase: string) {
+  return (error: EngineError, set: { status?: unknown; headers: Headers }) => {
+    const failed = failure(error, set.headers, docsBase);
+    set.status = failed.status;
+    return failed.body;
+  };
+}
+
 function closestVariant(item: ValueErrorWithSummary): FieldError[] {
   const variants = "errors" in item ? item.errors.map((variant) => [...variant]) : [];
   const [closest] = [...variants].sort((a, b) => a.length - b.length);
