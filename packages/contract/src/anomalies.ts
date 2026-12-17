@@ -2,21 +2,28 @@ import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
 import { PageQuery, ProjectParams, RangeQuery } from "./common";
+import { Period } from "./enums";
 import { dataOf, Day, listOf, nullable, oneOf, Timestamp } from "./schema";
 import anomalyList from "../fixtures/AnomalyList/valid/referrer-spike.json";
 import anomalyResponse from "../fixtures/AnomalyResponse/valid/dismissed.json";
 
-export const AnomalyMetric = oneOf(["visitors", "pageviews"], {
+export const anomalyMetrics = ["visitors", "pageviews"] as const;
+
+export const AnomalyMetric = oneOf(anomalyMetrics, {
   description: "The daily human, production count that was checked.",
 });
 export type AnomalyMetric = Static<typeof AnomalyMetric>;
 
-export const AnomalyDirection = oneOf(["up", "down"], {
+export const anomalyDirections = ["up", "down"] as const;
+
+export const AnomalyDirection = oneOf(anomalyDirections, {
   description: "Whether the day came in above or below the band.",
 });
 export type AnomalyDirection = Static<typeof AnomalyDirection>;
 
-export const AnomalyStatus = oneOf(["open", "dismissed"], {
+export const anomalyStatuses = ["open", "dismissed"] as const;
+
+export const AnomalyStatus = oneOf(anomalyStatuses, {
   description: "`open` until an admin dismisses it.",
 });
 export type AnomalyStatus = Static<typeof AnomalyStatus>;
@@ -111,17 +118,20 @@ export const AnomalyResponse = Type.Object(dataOf(TrafficAnomaly).properties, {
 });
 export type AnomalyResponse = Static<typeof AnomalyResponse>;
 
+export const AnomalyStatusFilter = oneOf([...anomalyStatuses, "all"], {
+  description: "Which anomalies; `open` by default.",
+});
+export type AnomalyStatusFilter = Static<typeof AnomalyStatusFilter>;
+
 export const AnomaliesQuery = Type.Object({
   ...RangeQuery.properties,
   period: Type.Optional(
-    oneOf(["24h", "7d", "30d", "90d", "12mo", "all"], {
+    Type.Union(Period.anyOf, {
       description:
         "A range ending at the start of the current UTC hour. Ignored when `from` and `to` are sent; `90d` by default.",
     }),
   ),
-  status: Type.Optional(
-    oneOf(["open", "dismissed", "all"], { description: "Which anomalies; `open` by default." }),
-  ),
+  status: Type.Optional(AnomalyStatusFilter),
   ...PageQuery.properties,
 });
 export type AnomaliesQuery = Static<typeof AnomaliesQuery>;

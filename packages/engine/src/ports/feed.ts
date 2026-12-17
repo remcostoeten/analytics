@@ -1,6 +1,4 @@
-import type { Result } from "@spoar/shared/result";
-
-import type { EngineError } from "../errors";
+import type { LongPoll } from "./paging";
 import type { ReadScope } from "./reads";
 
 export type FeedCursor = { receivedAt: string; id: string };
@@ -25,9 +23,4 @@ export type FeedQuery = {
   limit: number;
 };
 
-export type RealtimeFeed = {
-  next: (
-    query: FeedQuery,
-    wait: { ms: number; signal: AbortSignal | null },
-  ) => Promise<Result<FeedPage, EngineError>>;
-};
+export type RealtimeFeed = LongPoll<FeedQuery, FeedPage>;

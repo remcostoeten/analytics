@@ -5,7 +5,7 @@ import { botThreshold } from "@spoar/contract";
 
 import { releaseDimension } from "../dimensions/release";
 import { engineError } from "../errors";
-import type { ReleaseFacts, ReleaseScope, ReleaseSpan, ReleaseStore } from "../ports";
+import type { Offset, ReleaseFacts, ReleaseScope, ReleaseSpan, ReleaseStore } from "../ports";
 import { scopeParts } from "../reads/scope";
 import { countedSession, countedVisitor } from "../reads/server-visitor";
 import { releasePair } from "../releases/pair";
@@ -13,8 +13,6 @@ import type { VitalName } from "../speed/score";
 import type { Database } from "./drizzle";
 import { attempt, numeric, selectRows, textual } from "./drizzle-rows";
 import type { Row } from "./drizzle-rows";
-
-type Page = { limit: number; offset: number };
 
 function listOf(values: string[]) {
   return sql.join(
@@ -72,7 +70,7 @@ export function drizzleReleases(db: Database): ReleaseStore {
     return rows.map(sighting);
   }
 
-  async function facts(scope: ReleaseScope, names: string[] | null, page: Page | null) {
+  async function facts(scope: ReleaseScope, names: string[] | null, page: Offset | null) {
     const { joins, where } = eventsWhere(scope, names);
     const paged = page ? sql`LIMIT ${page.limit} OFFSET ${page.offset}` : sql``;
     const rows = await selectRows(

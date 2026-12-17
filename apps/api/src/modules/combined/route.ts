@@ -23,7 +23,7 @@ import {
   VisitorList,
 } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
-import type { EngineError, ProjectRecord } from "@spoar/engine";
+import type { EngineError, EngineReply, ProjectRecord } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import { Elysia, t } from "elysia";
@@ -56,7 +56,7 @@ import type { SpeedScoped } from "../speed/service";
 import type { Listing } from "../reads/export";
 import { projectBreakdown } from "./service";
 import { breakdown, readScope, realtime, stats, timeseries } from "../reads/service";
-import type { Scoped as ReadScoped } from "../reads/service";
+import type { ReadScoped } from "../reads/service";
 import {
   breakdownQuery,
   dimensionParams,
@@ -199,12 +199,14 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
       });
   }
 
-  function speedRead<Value>(
-    read: (
-      store: ReadsOptions["speed"],
-      scoped: SpeedScoped,
+  function scopedRead<Store, Scope, Value>(
+    store: Store,
+    readScoped: (
       params: URLSearchParams,
-    ) => Promise<Result<Value, EngineError>>,
+      projects: string[],
+      now: Date,
+    ) => Result<Scope, EngineError>,
+    read: (store: Store, scoped: Scope, params: URLSearchParams) => EngineReply<Value>,
   ) {
     return ({
       request,
@@ -216,9 +218,19 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
       set: Parameters<typeof gate.answerMany>[2];
     }) =>
       aggregate(request, caller, set, async ({ params, projects }) => {
-        const scoped = readSpeedScope(params, projects, options.clock());
-        return scoped.ok ? read(options.speed, scoped.value, params) : scoped;
+        const scoped = readScoped(params, projects, options.clock());
+        return scoped.ok ? read(store, scoped.value, params) : scoped;
       });
+  }
+
+  function speedRead<Value>(
+    read: (
+      store: ReadsOptions["speed"],
+      scoped: SpeedScoped,
+      params: URLSearchParams,
+    ) => EngineReply<Value>,
+  ) {
+    return scopedRead(options.speed, readSpeedScope, read);
   }
 
   function explore<Value>(
@@ -226,21 +238,9 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
       store: ReadsOptions["store"],
       scope: ReadScoped,
       params: URLSearchParams,
-    ) => Promise<Result<Value, EngineError>>,
+    ) => EngineReply<Value>,
   ) {
-    return ({
-      request,
-      caller,
-      set,
-    }: {
-      request: Request;
-      caller: Caller;
-      set: Parameters<typeof gate.answerMany>[2];
-    }) =>
-      aggregate(request, caller, set, async ({ params, projects }) => {
-        const scope = readScope(params, projects, options.clock());
-        return scope.ok ? read(options.store, scope.value, params) : scope;
-      });
+    return scopedRead(options.store, readScope, read);
   }
 
   function signedIn(caller: Caller): Result<null, EngineError> {

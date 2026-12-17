@@ -1,9 +1,9 @@
 import type { Nullable } from "@spoar/shared/semantic";
-import { botThreshold, maxReleaseLength } from "@spoar/contract";
+import { botThreshold, isOneOf, maxReleaseLength, VitalMetric, VitalRating } from "@spoar/contract";
 
 import type { EventDraft } from "../draft";
 import { vitalRating } from "./score";
-import type { VitalName, VitalRating } from "./score";
+import type { VitalName } from "./score";
 
 export type VitalRow = {
   id: string;
@@ -26,8 +26,8 @@ export type VitalRow = {
   release: Nullable<string>;
 };
 
-const metrics = new Set<string>(["lcp", "inp", "cls", "fcp", "ttfb"]);
-const ratings = new Set<string>(["good", "needs-improvement", "poor"]);
+const isMetric = isOneOf(VitalMetric);
+const isRating = isOneOf(VitalRating);
 const maxTimingMs = 120_000;
 const maxShift = 10;
 const pathSuffix = /[?#].*$/;
@@ -68,8 +68,8 @@ export function vitalRow(draft: EventDraft): VitalRow | null {
   }
   const props = event.props;
   const { metric, value, rating, id } = props;
-  if (typeof metric !== "string" || !metrics.has(metric)) return null;
-  if (typeof rating !== "string" || !ratings.has(rating)) return null;
+  if (typeof metric !== "string" || !isMetric(metric)) return null;
+  if (typeof rating !== "string" || !isRating(rating)) return null;
   if (typeof id !== "string" || id.length === 0) return null;
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return null;
   if (metric === "cls" ? value > maxShift : value > maxTimingMs) return null;
@@ -79,9 +79,9 @@ export function vitalRow(draft: EventDraft): VitalRow | null {
     projectId: draft.projectId,
     sessionId: event.session,
     ts: new Date(draft.ts),
-    metric: metric as VitalName,
+    metric,
     value,
-    rating: vitalRating(metric as VitalName, value),
+    rating: vitalRating(metric, value),
     route: text(props.route) ?? event.page.route ?? null,
     path: event.page.path.replace(pathSuffix, "") || "/",
     device: device(draft),

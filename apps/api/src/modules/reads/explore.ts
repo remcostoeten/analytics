@@ -1,3 +1,11 @@
+import {
+  HeatmapMetric,
+  LifecycleInterval,
+  MapLevel,
+  PathDirection,
+  RetentionInterval,
+  StickinessInterval,
+} from "@spoar/contract";
 import type {
   HeatmapResponse,
   LifecycleResponse,
@@ -6,44 +14,26 @@ import type {
   RetentionResponse,
   StickinessResponse,
 } from "@spoar/contract";
-import { engineError } from "@spoar/engine";
-import type {
-  ActiveDays,
-  ActivePeriodDays,
-  EngineError,
-  HeatMetric,
-  LifecycleInterval,
-  MapLevel,
-  PathDirection,
-  ReadStore,
-  StickinessInterval,
-} from "@spoar/engine";
-import { err, ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
+import { invalid } from "@spoar/engine";
+import type { ActiveDays, ActivePeriodDays, EngineReply, ReadStore } from "@spoar/engine";
+import { ok } from "@spoar/shared/result";
 
-import { nextCursor, readPage } from "./params";
-import type { Scoped } from "./service";
+import { isoRange, nextCursor, readChoice, readPage } from "./params";
+import type { ReadScoped } from "./service";
 
-type Reply<Value> = Promise<Result<Value, EngineError>>;
-
-const directions = new Set<string>(["next", "previous"]);
-const retentionIntervals = new Set<string>(["week", "month"]);
-const lifecycleIntervals = new Set<string>(["day", "week", "month"]);
-const heatMetrics = new Set<string>(["visitors", "pageviews"]);
-const mapLevels = new Set<string>(["country", "region", "city"]);
 const dayMs = 86_400_000;
 
-function invalid(message: string) {
-  return err(engineError("VALIDATION_FAILED", message));
+function unknownInterval(interval: string) {
+  return `Unknown interval ${interval}`;
 }
 
 function share(part: number, whole: number) {
   return whole > 0 ? Math.round((part / whole) * 1000) / 1000 : 0;
 }
 
-function shared(scoped: Scoped) {
+function shared(scoped: ReadScoped) {
   return {
-    range: { from: scoped.range.from.toISOString(), to: scoped.range.to.toISOString() },
+    range: isoRange(scoped.range),
     traffic: scoped.scope.traffic,
     environment: scoped.scope.environment,
     filters: scoped.echo,
@@ -70,23 +60,29 @@ function knownTimezone(name: string) {
  */
 export async function paths(
   store: ReadStore,
-  scoped: Scoped,
+  scoped: ReadScoped,
   params: URLSearchParams,
-): Reply<PathsResponse> {
+): EngineReply<PathsResponse> {
   const target = params.get("page");
   if (!target) return invalid("page is required");
-  const direction = params.get("direction") ?? "next";
-  if (!directions.has(direction)) return invalid(`Unknown direction ${direction}`);
+  const direction = readChoice(
+    params,
+    "direction",
+    PathDirection,
+    "next",
+    (value) => `Unknown direction ${value}`,
+  );
+  if (!direction.ok) return direction;
   const page = readPage(params);
   if (!page.ok) return page;
-  const found = await store.paths(scoped.scope, target, direction as PathDirection);
+  const found = await store.paths(scoped.scope, target, direction.value);
   if (!found.ok) return found;
   const { views, dropOff, steps } = found.value;
   const rows = steps.slice(page.value.offset, page.value.offset + page.value.limit);
   return ok({
     data: rows.map((step) => ({ ...step, share: share(step.count, views) })),
     page: target,
-    direction: direction as PathDirection,
+    direction: direction.value,
     views,
     dropOff: { count: dropOff, share: share(dropOff, views) },
     total: steps.length,
@@ -106,12 +102,12 @@ export async function paths(
  */
 export async function retention(
   store: ReadStore,
-  scoped: Scoped,
+  scoped: ReadScoped,
   params: URLSearchParams,
-): Reply<RetentionResponse> {
-  const interval = params.get("interval") ?? "week";
-  if (!retentionIntervals.has(interval)) return invalid(`Unknown interval ${interval}`);
-  const found = await store.retention(scoped.scope, interval as "week" | "month");
+): EngineReply<RetentionResponse> {
+  const interval = readChoice(params, "interval", RetentionInterval, "week", unknownInterval);
+  if (!interval.ok) return interval;
+  const found = await store.retention(scoped.scope, interval.value);
   if (!found.ok) return found;
   return ok({
     data: found.value.map((cohort) => {
@@ -126,7 +122,7 @@ export async function retention(
         }),
       };
     }),
-    interval: interval as "week" | "month",
+    interval: interval.value,
     ...shared(scoped),
   });
 }
@@ -143,16 +139,16 @@ export async function retention(
  */
 export async function lifecycle(
   store: ReadStore,
-  scoped: Scoped,
+  scoped: ReadScoped,
   params: URLSearchParams,
-): Reply<LifecycleResponse> {
-  const interval = params.get("interval") ?? "week";
-  if (!lifecycleIntervals.has(interval)) return invalid(`Unknown interval ${interval}`);
-  const found = await store.lifecycle(scoped.scope, interval as LifecycleInterval);
+): EngineReply<LifecycleResponse> {
+  const interval = readChoice(params, "interval", LifecycleInterval, "week", unknownInterval);
+  if (!interval.ok) return interval;
+  const found = await store.lifecycle(scoped.scope, interval.value);
   if (!found.ok) return found;
   return ok({
     data: found.value.map((row) => ({ ...row, period: row.period.toISOString() })),
-    interval: interval as LifecycleInterval,
+    interval: interval.value,
     ...shared(scoped),
   });
 }
@@ -181,13 +177,17 @@ function nextPeriod(start: number, interval: StickinessInterval) {
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
 }
 
-function daysInRange(start: number, end: number, scoped: Scoped) {
+function daysInRange(start: number, end: number, scoped: ReadScoped) {
   const first = Math.max(start, scoped.range.from.getTime());
   const last = Math.min(end, scoped.range.to.getTime()) - 1;
   return Math.floor(last / dayMs) - Math.floor(first / dayMs) + 1;
 }
 
-function stickinessPeriods(rows: ActivePeriodDays[], interval: StickinessInterval, scoped: Scoped) {
+function stickinessPeriods(
+  rows: ActivePeriodDays[],
+  interval: StickinessInterval,
+  scoped: ReadScoped,
+) {
   const byPeriod = new Map<number, ActivePeriodDays[]>();
   for (const row of rows) {
     const start = row.period.getTime();
@@ -219,17 +219,17 @@ function stickinessPeriods(rows: ActivePeriodDays[], interval: StickinessInterva
  */
 export async function stickiness(
   store: ReadStore,
-  scoped: Scoped,
+  scoped: ReadScoped,
   params: URLSearchParams,
-): Reply<StickinessResponse> {
-  const interval = params.get("interval");
-  if (interval === null) {
+): EngineReply<StickinessResponse> {
+  const interval = readChoice(params, "interval", StickinessInterval, null, unknownInterval);
+  if (!interval.ok) return interval;
+  const unit = interval.value;
+  if (unit === null) {
     const found = await store.stickiness(scoped.scope);
     if (!found.ok) return found;
     return ok({ ...histogram(found.value, mostDays(found.value)), ...shared(scoped) });
   }
-  if (!retentionIntervals.has(interval)) return invalid(`Unknown interval ${interval}`);
-  const unit = interval as StickinessInterval;
   const found = await store.stickinessPeriods(scoped.scope, unit);
   if (!found.ok) return found;
   return ok({
@@ -250,14 +250,20 @@ export async function stickiness(
  */
 export async function heatmap(
   store: ReadStore,
-  scoped: Scoped,
+  scoped: ReadScoped,
   params: URLSearchParams,
-): Reply<HeatmapResponse> {
-  const metric = params.get("metric") ?? "visitors";
-  if (!heatMetrics.has(metric)) return invalid(`Unknown metric ${metric}`);
+): EngineReply<HeatmapResponse> {
+  const metric = readChoice(
+    params,
+    "metric",
+    HeatmapMetric,
+    "visitors",
+    (value) => `Unknown metric ${value}`,
+  );
+  if (!metric.ok) return metric;
   const timezone = params.get("timezone") ?? "UTC";
   if (!knownTimezone(timezone)) return invalid(`Unknown timezone ${timezone}`);
-  const found = await store.heatmap(scoped.scope, metric as HeatMetric, timezone);
+  const found = await store.heatmap(scoped.scope, metric.value, timezone);
   if (!found.ok) return found;
   const cells = new Map(found.value.map((cell) => [`${cell.weekday}:${cell.hour}`, cell.value]));
   return ok({
@@ -266,7 +272,7 @@ export async function heatmap(
       const hour = index % 24;
       return { weekday, hour, value: cells.get(`${weekday}:${hour}`) ?? 0 };
     }),
-    metric: metric as HeatMetric,
+    metric: metric.value,
     timezone,
     ...shared(scoped),
   });
@@ -283,19 +289,25 @@ export async function heatmap(
  */
 export async function places(
   store: ReadStore,
-  scoped: Scoped,
+  scoped: ReadScoped,
   params: URLSearchParams,
-): Reply<MapResponse> {
-  const level = params.get("level") ?? "country";
-  if (!mapLevels.has(level)) return invalid(`Unknown level ${level}`);
+): EngineReply<MapResponse> {
+  const level = readChoice(
+    params,
+    "level",
+    MapLevel,
+    "country",
+    (value) => `Unknown level ${value}`,
+  );
+  if (!level.ok) return level;
   const page = readPage(params);
   if (!page.ok) return page;
-  const found = await store.places(scoped.scope, level as MapLevel, page.value);
+  const found = await store.places(scoped.scope, level.value, page.value);
   if (!found.ok) return found;
   const { rows, total, scopeVisitors } = found.value;
   return ok({
     data: rows.map((place) => ({ ...place, share: share(place.visitors, scopeVisitors) })),
-    level: level as MapLevel,
+    level: level.value,
     total,
     nextCursor: nextCursor(page.value.offset, rows.length, total),
     ...shared(scoped),

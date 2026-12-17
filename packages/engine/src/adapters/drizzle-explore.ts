@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
-import type { LifecycleInterval, MapLevel, ReadStore } from "../ports";
+import type { LifecycleInterval, MapLevel, ReadStore, RetentionInterval } from "../ports";
 import { scopedEvents, scopeParts } from "../reads/scope";
 import { countedVisitor } from "../reads/server-visitor";
 import type { Database } from "./drizzle";
@@ -34,7 +34,7 @@ function previousPeriodStart(date: Date, interval: LifecycleInterval) {
   return new Date(monday - 7 * dayMs);
 }
 
-function periodOffset(interval: "week" | "month", later: SQL, earlier: SQL) {
+function periodOffset(interval: RetentionInterval, later: SQL, earlier: SQL) {
   return interval === "week"
     ? sql`((${later})::date - (${earlier})::date) / 7`
     : sql`((extract(year FROM ${later}) - extract(year FROM ${earlier})) * 12 + extract(month FROM ${later}) - extract(month FROM ${earlier}))::int`;

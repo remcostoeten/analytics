@@ -1,35 +1,25 @@
-import { maxReportBytes } from "@spoar/contract";
-import type { LineKind, LineLevel, LineSource, LogList } from "@spoar/contract";
-import { engineError } from "@spoar/engine";
-import type { EngineError, LogPage, LogQuery, LogStore } from "@spoar/engine";
+import { LineKind, LineLevel, LineSource, maxReportBytes } from "@spoar/contract";
+import type { Choices, LogList } from "@spoar/contract";
+import { engineError, invalid } from "@spoar/engine";
+import type { EngineError, EngineReply, LogPage, LogQuery, LogStore, Wait } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 
+import { pollStream } from "../reads/live";
 import type { LiveOptions } from "../reads/live";
-
-type Wait = { ms: number; signal: Nullable<AbortSignal> };
+import { readChoice } from "../reads/params";
 
 const pageSize = 100;
-const levels = new Set<string>(["info", "ok", "warn", "error"]);
-const kinds = new Set<string>(["ingest", "transport", "pipeline", "signals", "jobs", "auth"]);
-const sources = new Set<string>(["api", "sdk", "engine", "cron"]);
 // A log cursor: the id of the last line, a bigint of up to 19 digits.
 const cursorPattern = /^\d{1,19}$/;
-
-function invalid<Value>(message: string): Result<Value, EngineError> {
-  return err(engineError("VALIDATION_FAILED", message));
-}
 
 function choice<Value extends string>(
   params: URLSearchParams,
   name: string,
-  allowed: Set<string>,
-): Result<Nullable<Value>, EngineError> {
-  const value = params.get(name);
-  if (value === null) return ok(null);
-  // The set holds exactly the members of Value, so a value it contains is one of them.
-  return allowed.has(value) ? ok(value as Value) : invalid(`Unknown ${name} ${value}`);
+  schema: Choices<Value>,
+) {
+  return readChoice(params, name, schema, null, (value) => `Unknown ${name} ${value}`);
 }
 
 /**
@@ -46,11 +36,11 @@ export function logQuery(
   project: string,
   lastEventId: Nullable<string>,
 ): Result<LogQuery, EngineError> {
-  const level = choice<LineLevel>(params, "level", levels);
+  const level = choice(params, "level", LineLevel);
   if (!level.ok) return level;
-  const kind = choice<LineKind>(params, "kind", kinds);
+  const kind = choice(params, "kind", LineKind);
   if (!kind.ok) return kind;
-  const source = choice<LineSource>(params, "source", sources);
+  const source = choice(params, "source", LineSource);
   if (!source.ok) return source;
   const after = params.get("after") ?? lastEventId;
   if (after !== null && !cursorPattern.test(after)) return invalid("after is not a valid cursor");
@@ -93,11 +83,7 @@ function shape(page: LogPage): LogList {
  * @example
  * await logLines(store, query, { ms: 25_000, signal: null });
  */
-export async function logLines(
-  store: LogStore,
-  query: LogQuery,
-  wait: Wait,
-): Promise<Result<LogList, EngineError>> {
+export async function logLines(store: LogStore, query: LogQuery, wait: Wait): EngineReply<LogList> {
   const page = await store.next(query, wait);
   return page.ok ? ok(shape(page.value)) : page;
 }
@@ -117,46 +103,17 @@ export function logStream(
   options: LiveOptions,
   signal: AbortSignal,
 ): Response {
-  const encoder = new TextEncoder();
-  const end = Date.now() + options.streamMs;
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      function send(text: string) {
-        controller.enqueue(encoder.encode(text));
-      }
-      async function pump(after: Nullable<string>): Promise<void> {
-        const left = end - Date.now();
-        if (left <= 0 || signal.aborted) return;
-        const page = await store.next(
-          { ...query, after },
-          { ms: Math.min(options.waitMs, left), signal },
-        );
-        if (!page.ok) {
-          send(
-            `event: error\ndata: ${JSON.stringify({ code: page.error.code, message: page.error.message })}\n\n`,
-          );
-          return;
-        }
-        const body = shape(page.value);
-        send(
-          page.value.lines.length > 0
-            ? `id: ${body.nextCursor}\nevent: logs\ndata: ${JSON.stringify(body)}\n\n`
-            : ": waiting\n\n",
-        );
-        return pump(page.value.cursor);
-      }
-      send("retry: 2000\n\n");
-      await pump(query.after);
-      if (!signal.aborted) controller.close();
+  return pollStream(
+    "logs",
+    (after: Nullable<string>, wait) => store.next({ ...query, after }, wait),
+    query.after,
+    (page) => {
+      const body = shape(page);
+      return { id: body.nextCursor, body, empty: page.lines.length === 0, cursor: page.cursor };
     },
-  });
-  return new Response(stream, {
-    headers: {
-      "content-type": "text/event-stream; charset=utf-8",
-      "cache-control": "private, no-store",
-      "x-accel-buffering": "no",
-    },
-  });
+    options,
+    signal,
+  );
 }
 
 /**

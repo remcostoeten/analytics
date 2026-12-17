@@ -6,15 +6,11 @@ import type {
   LiveSession,
   LogLine,
 } from "@spoar/contract";
-import type { EngineError } from "@spoar/engine";
-import type { Result } from "@spoar/shared/result";
+import { pause } from "@spoar/engine";
+import type { EngineError, EngineReply, Wait } from "@spoar/engine";
 import type { Nullable } from "@spoar/shared/semantic";
 
-type Wait = { ms: number; signal: Nullable<AbortSignal> };
-
 type Batch<Item> = { data: Item[]; cursor: string };
-
-type Read<Value> = Promise<Result<Value, EngineError>>;
 
 export type HubSources = {
   events: (
@@ -22,10 +18,10 @@ export type HubSources = {
     detailed: boolean,
     after: Nullable<string>,
     wait: Wait,
-  ) => Read<Batch<LiveEvent>>;
-  logs: (project: string, after: Nullable<string>, wait: Wait) => Read<Batch<LogLine>>;
-  visitors: (project: string) => Read<ActiveVisitor[]>;
-  sessions: (project: string) => Read<LiveSession[]>;
+  ) => EngineReply<Batch<LiveEvent>>;
+  logs: (project: string, after: Nullable<string>, wait: Wait) => EngineReply<Batch<LogLine>>;
+  visitors: (project: string) => EngineReply<ActiveVisitor[]>;
+  sessions: (project: string) => EngineReply<LiveSession[]>;
 };
 
 export type HubOptions = {
@@ -34,7 +30,7 @@ export type HubOptions = {
   retryMs: number;
 };
 
-export type Send = (message: LiveServerMessage) => void;
+type Send = (message: LiveServerMessage) => void;
 
 export type Subscription = {
   id: string;
@@ -49,20 +45,6 @@ type Topic = {
   subscribers: Map<string, Send>;
   stop: AbortController;
 };
-
-function pause(ms: number, signal: AbortSignal) {
-  return new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true },
-    );
-  });
-}
 
 function topicKey(subscription: Pick<Subscription, "project" | "channel" | "detailed">) {
   return `${subscription.channel}\u0000${subscription.project}\u0000${subscription.detailed}`;
@@ -98,7 +80,7 @@ export function createHub(sources: HubSources, options: HubOptions) {
   async function stream<Item>(
     topic: Topic,
     channel: "events" | "logs",
-    read: (after: Nullable<string>, wait: Wait) => Read<Batch<Item>>,
+    read: (after: Nullable<string>, wait: Wait) => EngineReply<Batch<Item>>,
     message: (batch: Batch<Item>) => LiveServerMessage,
   ) {
     const signal = topic.stop.signal;
@@ -119,7 +101,7 @@ export function createHub(sources: HubSources, options: HubOptions) {
   async function snapshot<Item>(
     topic: Topic,
     channel: "visitors" | "sessions",
-    read: () => Read<Item[]>,
+    read: () => EngineReply<Item[]>,
     message: (data: Item[]) => LiveServerMessage,
   ) {
     const signal = topic.stop.signal;

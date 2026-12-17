@@ -1,10 +1,9 @@
 import type { SearchConnection } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
-import type { EngineError, GoogleConnectionStore } from "@spoar/engine";
+import type { EngineReply, GoogleConnectionStore } from "@spoar/engine";
 import type { Fetcher } from "@spoar/shared/http";
 import { noop } from "@spoar/shared/noop";
 import { err, ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import type { Nullable, UserID } from "@spoar/shared/semantic";
 import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
@@ -30,14 +29,12 @@ export type GoogleConnectionOptions = {
   clock: () => Date;
 };
 
-type Reply<Value> = Promise<Result<Value, EngineError>>;
-
 export type GoogleConnection = {
-  source: () => Reply<Nullable<GoogleSource>>;
-  status: () => Reply<SearchConnection["data"]>;
-  start: (userId: UserID, returnTo: string) => Reply<string>;
-  finish: (userId: Nullable<UserID>, params: URLSearchParams) => Reply<string>;
-  disconnect: () => Reply<void>;
+  source: () => EngineReply<Nullable<GoogleSource>>;
+  status: () => EngineReply<SearchConnection["data"]>;
+  start: (userId: UserID, returnTo: string) => EngineReply<string>;
+  finish: (userId: Nullable<UserID>, params: URLSearchParams) => EngineReply<string>;
+  disconnect: () => EngineReply<void>;
 };
 
 type Outcome = "connected" | "cancelled" | "failed";
@@ -135,7 +132,7 @@ export function googleConnection(options: GoogleConnectionOptions): GoogleConnec
     }
   }
 
-  async function stored(): Reply<Nullable<{ token: string; sealed: string; at: Date }>> {
+  async function stored(): EngineReply<Nullable<{ token: string; sealed: string; at: Date }>> {
     const found = await store.find();
     if (!found.ok) return found;
     if (!found.value) return ok(null);

@@ -20,7 +20,7 @@ const IssueId = Type.String({
 
 export const IssuesQuery = Type.Object({
   status: Type.Optional(
-    oneOf(["open", "resolved", "ignored"], {
+    Type.Union(IssueStatus.anyOf, {
       description: "Keep only issues with this status.",
     }),
   ),
@@ -157,7 +157,9 @@ export const ErrorRuleKind = oneOf(["ignore", "mute"], {
 });
 export type ErrorRuleKind = Static<typeof ErrorRuleKind>;
 
-export const ErrorRuleField = oneOf(["message", "stack"], {
+export const errorRuleFields = ["message", "stack"] as const;
+
+export const ErrorRuleField = oneOf(errorRuleFields, {
   description: "Which part of the error `pattern` is matched against.",
 });
 export type ErrorRuleField = Static<typeof ErrorRuleField>;

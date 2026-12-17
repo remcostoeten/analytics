@@ -127,15 +127,19 @@ function toEventRow(draft: EventDraft): EventRow {
   };
 }
 
-function groupBySession(drafts: EventDraft[]) {
+function groupInOrder(drafts: EventDraft[], keyOf: (draft: EventDraft) => string) {
   const groups = new Map<string, EventDraft[]>();
   for (const draft of drafts) {
-    const key = `${draft.projectId}\u0000${draft.event.session}`;
+    const key = keyOf(draft);
     groups.set(key, [...(groups.get(key) ?? []), draft]);
   }
   return [...groups.values()].map((group) =>
     [...group].sort((left, right) => Date.parse(left.ts) - Date.parse(right.ts)),
   );
+}
+
+function groupBySession(drafts: EventDraft[]) {
+  return groupInOrder(drafts, (draft) => `${draft.projectId}\u0000${draft.event.session}`);
 }
 
 function timestamp(value: string) {
@@ -325,13 +329,9 @@ export function unavailable(message: string, error: unknown) {
 const sampleAfter = 100;
 
 function issueGroups(drafts: EventDraft[]) {
-  const groups = new Map<string, EventDraft[]>();
-  for (const draft of drafts) {
-    const key = `${draft.projectId}\u0000${draft.issue?.fingerprint ?? ""}`;
-    groups.set(key, [...(groups.get(key) ?? []), draft]);
-  }
-  return [...groups.values()].map((group) =>
-    [...group].sort((left, right) => Date.parse(left.ts) - Date.parse(right.ts)),
+  return groupInOrder(
+    drafts,
+    (draft) => `${draft.projectId}\u0000${draft.issue?.fingerprint ?? ""}`,
   );
 }
 

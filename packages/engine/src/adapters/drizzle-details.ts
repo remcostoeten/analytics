@@ -1,8 +1,7 @@
+import { Channel, DeviceType, isOneOf } from "@spoar/contract";
 import type {
   BotDetail,
   BotReason,
-  Channel,
-  DeviceType,
   EventRow,
   Person,
   PersonRow,
@@ -12,7 +11,6 @@ import type {
   Visit,
   VisitorRow,
 } from "@spoar/contract";
-import { ok } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
@@ -24,21 +22,12 @@ import { notServer, serverVisitor } from "../reads/server-visitor";
 import { defaultSignals } from "../signals";
 import { botLabel, storedSignals } from "../signals/verdict";
 import type { Database } from "./drizzle";
-import { unavailable } from "./drizzle";
-
-type Row = { [column: string]: unknown };
+import { attempt, numeric, selectRows } from "./drizzle-rows";
+import type { Row } from "./drizzle-rows";
 
 const dayMs = 24 * 60 * 60 * 1000;
-const deviceTypes = new Set<string>(["desktop", "mobile", "tablet", "bot", "unknown"]);
-const channels = new Set<string>([
-  "direct",
-  "search",
-  "social",
-  "referral",
-  "email",
-  "paid",
-  "internal",
-]);
+const isDeviceType = isOneOf(DeviceType);
+const isChannel = isOneOf(Channel);
 const reasons = new Set<string>(defaultSignals.map((signal) => signal.name));
 const contextKeys = new Set([
   groupsKey,
@@ -67,30 +56,8 @@ const eventColumns =
   e.path, e.route, e.referrer, e.referrer_domain, e.channel, e.country, e.region, e.city, e.postal_code, e.timezone,
   e.latitude, e.longitude, e.device_type, e.lang, e.bot_score, e.bot_reasons, e.bot_signals, e.is_internal, e.host`);
 
-async function select(db: Database, query: SQL): Promise<Row[]> {
-  const result: unknown = await db.execute(query);
-  if (Array.isArray(result)) return result;
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "rows" in result &&
-    Array.isArray(result.rows)
-  ) {
-    return result.rows;
-  }
-  return [];
-}
-
-async function attempt<Value>(message: string, run: () => Promise<Value>) {
-  try {
-    return ok(await run());
-  } catch (error) {
-    return unavailable(message, error);
-  }
-}
-
 function botDetail(row: Row | undefined): BotDetail {
-  const score = Math.min(100, Math.max(0, count(row?.bot_score)));
+  const score = Math.min(100, Math.max(0, numeric(row?.bot_score)));
   return { score, verdict: botLabel(score), signals: storedSignals(row?.bot_signals) };
 }
 
@@ -106,11 +73,6 @@ function text(value: unknown): Nullable<string> {
 
 function iso(value: unknown): string {
   return value instanceof Date ? value.toISOString() : new Date(String(value)).toISOString();
-}
-
-function count(value: unknown): number {
-  const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 function decimal(value: unknown): Nullable<number> {
@@ -141,12 +103,12 @@ function props(meta: unknown): Props {
 
 function device(value: unknown): DeviceType {
   const type = text(value) ?? "unknown";
-  return deviceTypes.has(type) ? (type as DeviceType) : "unknown";
+  return isDeviceType(type) ? type : "unknown";
 }
 
 function channel(value: unknown): Channel {
   const name = text(value) ?? "direct";
-  return channels.has(name) ? (name as Channel) : "direct";
+  return isChannel(name) ? name : "direct";
 }
 
 function botReasons(value: unknown): BotReason[] {
@@ -225,7 +187,7 @@ function eventRow(row: Row): EventRow {
     groups: storedGroups(record(row.meta)),
     geo: geoOf(row),
     device: deviceOf(row),
-    bot: { score: count(row.bot_score), reasons: botReasons(row.bot_reasons) },
+    bot: { score: numeric(row.bot_score), reasons: botReasons(row.bot_reasons) },
     isInternal: row.is_internal === true,
   };
 }
@@ -294,7 +256,7 @@ export function drizzleDetails(db: Database): DetailStore {
         const keyset = after
           ? sql` AND (e.ts, e.id) < (${after.ts}::timestamptz, ${Number(after.id)})`
           : sql``;
-        const rows = await select(
+        const rows = await selectRows(
           db,
           sql`SELECT ${eventColumns} FROM events e ${joins} WHERE ${where}${named}${keyset}
             ORDER BY e.ts DESC, e.id DESC LIMIT ${limit + 1}`,
@@ -315,8 +277,8 @@ export function drizzleDetails(db: Database): DetailStore {
             FROM events e ${joins} WHERE ${where} AND e.visitor_id IS NOT NULL AND ${notServer}
             GROUP BY e.project_id, e.visitor_id
           )`;
-        const [totals] = await select(db, sql`${scoped} SELECT count(*) AS total FROM per`);
-        const rows = await select(
+        const [totals] = await selectRows(db, sql`${scoped} SELECT count(*) AS total FROM per`);
+        const rows = await selectRows(
           db,
           sql`${scoped} SELECT per.*, v.first_seen, v.last_seen, v.is_internal, v.device_type, v.browser, v.country, v.meta
             FROM per LEFT JOIN visitors v ON v.project_id = per.project_id AND v.fingerprint = per.visitor_id
@@ -327,8 +289,8 @@ export function drizzleDetails(db: Database): DetailStore {
             id: String(row.visitor_id),
             firstSeen: iso(row.first_seen ?? row.first_ts),
             lastSeen: iso(row.last_ts),
-            sessions: count(row.sessions),
-            pageviews: count(row.pageviews),
+            sessions: numeric(row.sessions),
+            pageviews: numeric(row.pageviews),
             country: text(row.country),
             device: device(row.device_type),
             browser: text(row.browser),
@@ -336,16 +298,16 @@ export function drizzleDetails(db: Database): DetailStore {
             identified: typeof record(record(row.meta).identity).userId === "string",
           })),
           next: null,
-          total: count(totals?.total),
+          total: numeric(totals?.total),
         };
       }),
     visitor: (project, visitor) =>
       attempt("Could not read the visitor", async () => {
-        const [person] = await select(
+        const [person] = await selectRows(
           db,
           sql`SELECT first_seen, last_seen, is_internal, meta FROM visitors WHERE project_id = ${project} AND fingerprint = ${visitor}`,
         );
-        const [totals] = await select(
+        const [totals] = await selectRows(
           db,
           sql`SELECT count(DISTINCT session_id) AS sessions, count(*) FILTER (WHERE type = 'pageview') AS pageviews,
               count(*) FILTER (WHERE type <> 'pageview') AS events, count(DISTINCT (ts AT TIME ZONE 'UTC')::date) AS days,
@@ -354,22 +316,22 @@ export function drizzleDetails(db: Database): DetailStore {
         );
         if (
           !person &&
-          count(totals?.sessions) === 0 &&
-          count(totals?.pageviews) + count(totals?.events) === 0
+          numeric(totals?.sessions) === 0 &&
+          numeric(totals?.pageviews) + numeric(totals?.events) === 0
         ) {
           return null;
         }
-        const [latest] = await select(
+        const [latest] = await selectRows(
           db,
           sql`SELECT ${eventColumns} FROM events e WHERE e.project_id = ${project} AND e.visitor_id = ${visitor}
             ORDER BY e.ts DESC, e.id DESC LIMIT 1`,
         );
-        const [strongest] = await select(
+        const [strongest] = await selectRows(
           db,
           sql`SELECT e.bot_score, e.bot_signals FROM events e WHERE e.project_id = ${project} AND e.visitor_id = ${visitor}
             ORDER BY e.bot_score DESC, e.ts DESC, e.id DESC LIMIT 1`,
         );
-        const sessions = await select(
+        const sessions = await selectRows(
           db,
           sql`SELECT session_id, min(ts) AS started_at, max(ts) AS ended_at,
               count(*) FILTER (WHERE type = 'pageview') AS pageviews,
@@ -378,7 +340,7 @@ export function drizzleDetails(db: Database): DetailStore {
             FROM events WHERE project_id = ${project} AND visitor_id = ${visitor} AND session_id IS NOT NULL
             GROUP BY session_id ORDER BY min(ts) ASC`,
         );
-        const pages = await select(
+        const pages = await selectRows(
           db,
           sql`SELECT path AS value, count(*) AS pageviews FROM events
             WHERE project_id = ${project} AND visitor_id = ${visitor} AND type = 'pageview' AND path IS NOT NULL
@@ -398,11 +360,11 @@ export function drizzleDetails(db: Database): DetailStore {
           id: visitor,
           firstSeen: iso(person?.first_seen ?? totals?.first_ts),
           lastSeen: iso(totals?.last_ts ?? person?.last_seen),
-          sessions: count(totals?.sessions),
-          pageviews: count(totals?.pageviews),
-          events: count(totals?.events),
+          sessions: numeric(totals?.sessions),
+          pageviews: numeric(totals?.pageviews),
+          events: numeric(totals?.events),
           visitCount: sessions.length,
-          daysActive: count(totals?.days),
+          daysActive: numeric(totals?.days),
           medianDaysBetweenVisits: median(gaps),
           returnedWithin: returnedWithin(starts),
           isInternal: person?.is_internal === true,
@@ -420,7 +382,7 @@ export function drizzleDetails(db: Database): DetailStore {
           device: latest ? deviceOf(latest) : deviceOf({}),
           topPages: pages.map((row) => ({
             value: String(row.value),
-            pageviews: count(row.pageviews),
+            pageviews: numeric(row.pageviews),
           })),
           recentSessions: sessions
             .slice(-recentSessions)
@@ -430,7 +392,7 @@ export function drizzleDetails(db: Database): DetailStore {
               startedAt: iso(row.started_at),
               durationMs:
                 new Date(iso(row.ended_at)).getTime() - new Date(iso(row.started_at)).getTime(),
-              pageviews: count(row.pageviews),
+              pageviews: numeric(row.pageviews),
               entryPage: text(row.entry_page) ?? "",
               exitPage: text(row.exit_page) ?? "",
               referrer: text(row.referrer),
@@ -440,20 +402,20 @@ export function drizzleDetails(db: Database): DetailStore {
       }),
     markVisitor: (project, visitor, internal) =>
       attempt("Could not update the visitor", async () => {
-        const found = await select(
+        const found = await selectRows(
           db,
           sql`UPDATE visitors SET is_internal = ${internal} WHERE project_id = ${project} AND fingerprint = ${visitor} RETURNING id`,
         );
-        const events = await select(
+        const events = await selectRows(
           db,
           sql`UPDATE events SET is_internal = ${internal} WHERE project_id = ${project} AND visitor_id = ${visitor} RETURNING id`,
         );
         if (found.length === 0 && events.length === 0) return null;
-        const sessions = await select(
+        const sessions = await selectRows(
           db,
           sql`UPDATE sessions SET is_internal = ${internal} WHERE project_id = ${project} AND visitor_id = ${visitor} RETURNING id`,
         );
-        await select(
+        await selectRows(
           db,
           sql`UPDATE web_vitals SET is_internal = ${internal} WHERE project_id = ${project} AND session_id IN (
               SELECT session_id FROM sessions WHERE project_id = ${project} AND visitor_id = ${visitor}
@@ -477,8 +439,8 @@ export function drizzleDetails(db: Database): DetailStore {
             FROM events e JOIN ids ON ids.project_id = e.project_id AND ids.session_id = e.session_id
             GROUP BY e.project_id, e.session_id
           )`;
-        const [totals] = await select(db, sql`${scoped} SELECT count(*) AS total FROM per`);
-        const rows = await select(
+        const [totals] = await selectRows(db, sql`${scoped} SELECT count(*) AS total FROM per`);
+        const rows = await selectRows(
           db,
           sql`${scoped} SELECT per.*, ${eventColumns}, per.bot_score AS session_bot_score, per.is_internal AS session_internal
             FROM per JOIN events e ON e.id = per.first_id
@@ -494,9 +456,9 @@ export function drizzleDetails(db: Database): DetailStore {
               startedAt,
               lastEventAt,
               durationMs: new Date(lastEventAt).getTime() - new Date(startedAt).getTime(),
-              pageviews: count(row.pageviews),
-              events: count(row.events),
-              isBounce: count(row.pageviews) <= 1,
+              pageviews: numeric(row.pageviews),
+              events: numeric(row.events),
+              isBounce: numeric(row.pageviews) <= 1,
               entryPath: text(row.entry_path) ?? "",
               exitPath: text(row.exit_path) ?? "",
               entryRoute: text(row.entry_route),
@@ -504,17 +466,17 @@ export function drizzleDetails(db: Database): DetailStore {
               source: sourceOf(row),
               geo: geoOf(row),
               device: deviceOf(row),
-              bot: { score: count(row.session_bot_score), reasons: botReasons(row.bot_reasons) },
+              bot: { score: numeric(row.session_bot_score), reasons: botReasons(row.bot_reasons) },
               isInternal: row.session_internal === true,
             };
           }),
           next: null,
-          total: count(totals?.total),
+          total: numeric(totals?.total),
         };
       }),
     sessionEvents: (project, session, limit, after) =>
       attempt("Could not read the session", async () => {
-        const [summary] = await select(
+        const [summary] = await selectRows(
           db,
           sql`SELECT min(ts) AS started_at, max(ts) AS ended_at, max(bot_score) AS bot_score,
               (array_agg(visitor_id ORDER BY ts ASC))[1] AS visitor_id,
@@ -526,7 +488,7 @@ export function drizzleDetails(db: Database): DetailStore {
         const keyset = after
           ? sql` AND (e.ts, e.id) > (${after.ts}::timestamptz, ${Number(after.id)})`
           : sql``;
-        const rows = await select(
+        const rows = await selectRows(
           db,
           sql`SELECT ${eventColumns} FROM events e WHERE e.project_id = ${project} AND e.session_id = ${session}${keyset}
             ORDER BY e.ts ASC, e.id ASC LIMIT ${limit + 1}`,
@@ -538,7 +500,7 @@ export function drizzleDetails(db: Database): DetailStore {
             visitor: text(summary.visitor_id) ?? "unknown",
             startedAt,
             durationMs: new Date(iso(summary.ended_at)).getTime() - new Date(startedAt).getTime(),
-            bot: { score: count(summary.bot_score), reasons: botReasons(summary.bot_reasons) },
+            bot: { score: numeric(summary.bot_score), reasons: botReasons(summary.bot_reasons) },
           },
           page: {
             rows: rows.slice(0, limit).map((row) => {
@@ -558,7 +520,7 @@ export function drizzleDetails(db: Database): DetailStore {
       }),
     visits: (project, visitor, page) =>
       attempt("Could not read the visits", async (): Promise<Page<Visit>> => {
-        const sessions = await select(
+        const sessions = await selectRows(
           db,
           sql`SELECT session_id, min(ts) AS started_at, max(ts) AS ended_at,
               row_number() OVER (ORDER BY min(ts) ASC) AS visit_number,
@@ -567,11 +529,14 @@ export function drizzleDetails(db: Database): DetailStore {
             GROUP BY session_id ORDER BY min(ts) ASC LIMIT ${page.limit + 1} OFFSET ${Math.max(page.offset - 1, 0)}`,
         );
         const previousStart = page.offset > 0 ? sessions.shift() : undefined;
-        const [domain] = await select(db, sql`SELECT domain FROM projects WHERE id = ${project}`);
+        const [domain] = await selectRows(
+          db,
+          sql`SELECT domain FROM projects WHERE id = ${project}`,
+        );
         const visits: Visit[] = [];
         let before = previousStart ? new Date(iso(previousStart.started_at)).getTime() : null;
         for (const summary of sessions.slice(0, page.limit)) {
-          const events = await select(
+          const events = await selectRows(
             db,
             sql`SELECT ${eventColumns},
                 EXTRACT(EPOCH FROM lead(e.ts) OVER (PARTITION BY e.type = 'pageview' ORDER BY e.ts) - e.ts) * 1000 AS stay
@@ -591,7 +556,7 @@ export function drizzleDetails(db: Database): DetailStore {
               );
           }
           visits.push({
-            visitNumber: count(summary.visit_number),
+            visitNumber: numeric(summary.visit_number),
             sessionId: String(summary.session_id),
             startedAt: iso(summary.started_at),
             endedAt: iso(summary.ended_at),
@@ -607,7 +572,7 @@ export function drizzleDetails(db: Database): DetailStore {
                 return {
                   path,
                   at: iso(event.ts),
-                  timeOnPageMs: Math.max(Math.round(count(event.stay)), 0),
+                  timeOnPageMs: Math.max(Math.round(numeric(event.stay)), 0),
                   scrollDepth: depth === undefined ? null : Math.min(depth / 100, 1),
                 };
               }),
@@ -621,7 +586,7 @@ export function drizzleDetails(db: Database): DetailStore {
           });
           before = start;
         }
-        const total = count(sessions[0]?.total ?? previousStart?.total);
+        const total = numeric(sessions[0]?.total ?? previousStart?.total);
         return { rows: visits, next: null, total };
       }),
     people: (projects, page) =>
@@ -640,8 +605,8 @@ export function drizzleDetails(db: Database): DetailStore {
               (array_agg(identity ORDER BY last_seen DESC))[1] AS identity
             FROM identified GROUP BY user_id
           )`;
-        const [totals] = await select(db, sql`${identified} SELECT count(*) AS total FROM per`);
-        const rows = await select(
+        const [totals] = await selectRows(db, sql`${identified} SELECT count(*) AS total FROM per`);
+        const rows = await selectRows(
           db,
           sql`${identified} SELECT per.*, (
               SELECT count(DISTINCT e.project_id || ':' || e.session_id) FROM events e
@@ -657,16 +622,16 @@ export function drizzleDetails(db: Database): DetailStore {
             firstSeen: iso(row.first_seen),
             lastSeen: iso(row.last_seen),
             firstProject: String(row.first_project),
-            projects: count(row.projects),
-            visits: count(row.visits),
+            projects: numeric(row.projects),
+            visits: numeric(row.visits),
           })),
           next: null,
-          total: count(totals?.total),
+          total: numeric(totals?.total),
         };
       }),
     person: (projects, userId) =>
       attempt("Could not read the person", async (): Promise<Nullable<Person>> => {
-        const visitors = await select(
+        const visitors = await selectRows(
           db,
           sql`SELECT project_id, fingerprint, first_seen, last_seen, meta FROM visitors
             WHERE project_id IN ${projectList(projects)} AND meta->'identity'->>'userId' = ${userId}
@@ -678,7 +643,7 @@ export function drizzleDetails(db: Database): DetailStore {
           visitors.map((row) => sql`(${String(row.project_id)}, ${String(row.fingerprint)})`),
           sql`, `,
         );
-        const visits = await select(
+        const visits = await selectRows(
           db,
           sql`SELECT e.project_id, e.visitor_id, e.session_id, min(e.ts) AS started_at,
               count(*) FILTER (WHERE e.type = 'pageview') AS pages,
@@ -690,7 +655,7 @@ export function drizzleDetails(db: Database): DetailStore {
             GROUP BY e.project_id, e.visitor_id, e.session_id
             ORDER BY min(e.ts) ASC`,
         );
-        const [source] = await select(
+        const [source] = await selectRows(
           db,
           sql`SELECT ${eventColumns} FROM events e
             WHERE e.project_id = ${String(first.project_id)} AND e.visitor_id = ${String(first.fingerprint)}
@@ -717,10 +682,10 @@ export function drizzleDetails(db: Database): DetailStore {
           })),
           visits: visits.map((visit) => ({
             projectId: String(visit.project_id),
-            visitNumber: count(visit.visit_number),
+            visitNumber: numeric(visit.visit_number),
             startedAt: iso(visit.started_at),
             entryUrl: `https://${text(visit.host) ?? "localhost"}${text(visit.entry_path) ?? "/"}`,
-            pages: count(visit.pages),
+            pages: numeric(visit.pages),
           })),
         };
       }),

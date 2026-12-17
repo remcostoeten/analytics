@@ -3,27 +3,13 @@ import { sql } from "drizzle-orm";
 import type { FeedPage, FeedQuery, RealtimeFeed } from "../ports";
 import { scopeParts } from "../reads/scope";
 import type { Database } from "./drizzle";
-import { attempt, selectRows, textual } from "./drizzle-rows";
+import { attempt, longPoll, selectRows, textual } from "./drizzle-rows";
 import type { Row } from "./drizzle-rows";
 
 const openRange = { from: new Date(0), to: new Date(Date.UTC(9999, 0, 1)) };
 
 function nullableText(value: unknown) {
   return value === null || value === undefined ? null : textual(value);
-}
-
-function pause(ms: number, signal: AbortSignal | null) {
-  return new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true },
-    );
-  });
 }
 
 /**
@@ -91,18 +77,13 @@ export function drizzleFeed(
 
   return {
     next: (query, wait) =>
-      attempt("Could not read the live events", async () => {
-        const deadline = Date.now() + wait.ms;
-        async function poll(): Promise<FeedPage> {
-          const page = await read(query);
-          const left = deadline - Date.now();
-          if (page.events.length > 0 || !query.after || left <= 0 || wait.signal?.aborted) {
-            return page;
-          }
-          await pause(Math.min(options.pollMs, left), wait.signal);
-          return poll();
-        }
-        return poll();
-      }),
+      attempt("Could not read the live events", () =>
+        longPoll(
+          () => read(query),
+          (page) => page.events.length > 0 || !query.after,
+          wait,
+          options.pollMs,
+        ),
+      ),
   };
 }

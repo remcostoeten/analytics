@@ -1,15 +1,15 @@
-import type { ChannelName, SpeedAlert } from "@spoar/contract";
+import type { SpeedAlert } from "@spoar/contract";
 import { ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
-import type { EngineError } from "../errors";
+import type { EngineReply } from "../errors";
 import type { AlertStore, QueuedEvent } from "../ports/alerts";
 import type { SpeedScope, SpeedStore } from "../ports/speed";
 import { rawVitalsFrom } from "../speed/retention";
 import { scoreRating, statsScore } from "../speed/score";
 import type { VitalName } from "../speed/score";
-import type { AlertLinks } from "./links";
+import { enqueue, subscribedEvents } from "./queue";
+import type { QueueOptions, QueueRun } from "./queue";
 
 export type SpeedDrop = { points: number; below: number; baselineDays: number };
 
@@ -62,8 +62,8 @@ function worstMetric(
 async function projectDrop(
   speed: SpeedStore,
   project: ProjectID,
-  options: { links: AlertLinks; now: Date; drop: SpeedDrop },
-): Promise<Result<Nullable<QueuedEvent>, EngineError>> {
+  options: QueueOptions<{ drop: SpeedDrop }>,
+): EngineReply<QueuedEvent[]> {
   const { now, drop } = options;
   const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const from = new Date(to.getTime() - dayMs);
@@ -76,8 +76,8 @@ async function projectDrop(
   if (!baseline.ok) return baseline;
   const after = statsScore(current.value, minSamples);
   const before = statsScore(baseline.value, minSamples);
-  if (after.score === null || before.score === null) return ok(null);
-  if (after.score >= drop.below || before.score - after.score < drop.points) return ok(null);
+  if (after.score === null || before.score === null) return ok([]);
+  if (after.score >= drop.below || before.score - after.score < drop.points) return ok([]);
   const event: SpeedAlert = {
     name: "speed.drop",
     project,
@@ -92,7 +92,7 @@ async function projectDrop(
       url: options.links.speed(project),
     },
   };
-  return ok({ event, subject: `${project}@${from.toISOString().slice(0, 10)}` });
+  return ok([{ event, subject: `${project}@${from.toISOString().slice(0, 10)}` }]);
 }
 
 /**
@@ -109,18 +109,11 @@ async function projectDrop(
 export async function queueSpeedAlerts(
   speed: SpeedStore,
   alerts: AlertStore,
-  options: { links: AlertLinks; channels: ChannelName[]; now: Date; drop: SpeedDrop },
-): Promise<Result<{ queued: number; events: number }, EngineError>> {
-  const projects = await alerts.subscribed("speed.drop", options.channels);
-  if (!projects.ok) return projects;
-  const events: QueuedEvent[] = [];
-  for (const project of projects.value) {
-    const found = await projectDrop(speed, project, options);
-    if (!found.ok) return found;
-    if (found.value) events.push(found.value);
-  }
-  if (events.length === 0) return ok({ queued: 0, events: 0 });
-  const queued = await alerts.queue(events, options.channels, options.now);
-  if (!queued.ok) return queued;
-  return ok({ queued: queued.value.queued, events: events.length });
+  options: QueueOptions<{ drop: SpeedDrop }>,
+): EngineReply<QueueRun> {
+  const events = await subscribedEvents(alerts, "speed.drop", options.channels, (project) =>
+    projectDrop(speed, project, options),
+  );
+  if (!events.ok) return events;
+  return enqueue(alerts, events.value, options);
 }

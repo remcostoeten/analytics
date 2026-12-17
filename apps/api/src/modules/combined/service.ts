@@ -6,10 +6,10 @@ import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 
 import type { ReadsOptions } from "../reads/guard";
-import { previousRange } from "../reads/params";
+import { isoRange, previousRange } from "../reads/params";
 import type { Range } from "../reads/params";
 import { breakdown } from "../reads/service";
-import type { Scoped } from "../reads/service";
+import type { ReadScoped } from "../reads/service";
 import { speedSummary } from "../speed/service";
 
 type ProjectStores = Pick<ReadsOptions, "store" | "speed" | "issues" | "clock">;
@@ -24,10 +24,6 @@ type Numbers = { [key: string]: number };
 type Extras = { speedScore: Nullable<number>; openIssues: Nullable<number> };
 
 const rowKeys = new Set(["value", "share"]);
-
-function iso(range: Range) {
-  return { from: range.from.toISOString(), to: range.to.toISOString() };
-}
 
 function numbers(row: BreakdownRow): Numbers {
   return Object.fromEntries(
@@ -48,7 +44,7 @@ function changes(current: Numbers, previous: Numbers | undefined) {
 
 async function previousRows(
   stores: ProjectStores,
-  scoped: Scoped,
+  scoped: ReadScoped,
   params: URLSearchParams,
   ids: ProjectID[],
 ): Promise<Result<Map<string, Numbers>, EngineError>> {
@@ -109,7 +105,7 @@ async function extras(
  */
 export async function projectBreakdown(
   stores: ProjectStores,
-  scoped: Scoped,
+  scoped: ReadScoped,
   params: URLSearchParams,
   access: ProjectAccess,
 ): Promise<Result<ProjectBreakdownResponse, EngineError>> {
@@ -140,6 +136,6 @@ export async function projectBreakdown(
     ...current.value,
     data,
     dimension: "project",
-    previousRange: iso(previousRange(scoped.range)),
+    previousRange: isoRange(previousRange(scoped.range)),
   });
 }

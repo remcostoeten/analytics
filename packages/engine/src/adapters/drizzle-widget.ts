@@ -1,5 +1,4 @@
-import { botThreshold } from "@spoar/contract";
-import type { DeviceType } from "@spoar/contract";
+import { botThreshold, DeviceType, isOneOf } from "@spoar/contract";
 import type { Nullable } from "@spoar/shared/semantic";
 import { sql } from "drizzle-orm";
 
@@ -9,7 +8,7 @@ import { sessionSignal } from "../signals/verdict";
 import type { Database } from "./drizzle";
 import { attempt, numeric, selectRows, textual } from "./drizzle-rows";
 
-const deviceTypes = new Set<string>(["desktop", "mobile", "tablet", "bot", "unknown"]);
+const isDeviceType = isOneOf(DeviceType);
 const releaseWindowDays = 30;
 const trailLength = 20;
 
@@ -19,7 +18,7 @@ function nullableText(value: unknown): Nullable<string> {
 
 function device(value: unknown): DeviceType {
   const name = nullableText(value);
-  return name && deviceTypes.has(name) ? (name as DeviceType) : "unknown";
+  return name && isDeviceType(name) ? name : "unknown";
 }
 
 function country(value: unknown): Nullable<string> {

@@ -72,6 +72,34 @@ export function oneOf<const Values extends readonly [string, ...string[]]>(
   ) as TUnion<Literals<Values>>;
 }
 
+export type Choices<Value extends string> = TUnion<TLiteral<Value>[]>;
+
+/**
+ * @name valuesOf
+ * @description Reads the values of a finite set built with `oneOf`, or of a union of its
+ * literals, in their declared order.
+ *
+ * @example
+ * valuesOf(Visibility); // ["public", "private"]
+ */
+export function valuesOf<Value extends string>(schema: Choices<Value>): readonly Value[] {
+  return schema.anyOf.map((literal) => literal.const);
+}
+
+/**
+ * @name isOneOf
+ * @description Builds a type guard that tells whether a string is one of the values of a finite
+ * set built with `oneOf`.
+ *
+ * @example
+ * const isVisibility = isOneOf(Visibility);
+ * if (isVisibility(raw)) return raw;
+ */
+export function isOneOf<Value extends string>(schema: Choices<Value>) {
+  const values = new Set<string>(valuesOf(schema));
+  return (value: string): value is Value => values.has(value);
+}
+
 export const Timestamp = Type.String({
   format: "date-time",
   description: "ISO 8601 timestamp in UTC.",

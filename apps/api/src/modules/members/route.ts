@@ -1,10 +1,9 @@
 import { AddMember, GithubLookup, MemberList, MemberResponse, UpdateMember } from "@spoar/contract";
-import type { EngineError } from "@spoar/engine";
 import { Elysia, t } from "elysia";
 
 import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { failure } from "../../plugins/error-handler";
+import { rejectWith } from "../../plugins/error-handler";
 import { errorResponses } from "../../plugins/error-responses";
 import type { GithubDirectory } from "./github";
 import { addMember, listMembers, lookupLogin, removeMember, updateMember } from "./service";
@@ -24,14 +23,7 @@ const loginParams = t.Object({
  * app.use(membersModule(deps, github, docsBase));
  */
 export function membersModule(deps: AccessDeps, github: GithubDirectory, docsBase: string) {
-  function reject(
-    error: EngineError,
-    set: { status?: unknown; headers: { [name: string]: unknown } },
-  ) {
-    const failed = failure(error, set.headers, docsBase);
-    set.status = failed.status;
-    return failed.body;
-  }
+  const reject = rejectWith(docsBase);
 
   return new Elysia({ name: "members" })
     .use(access(deps, docsBase))

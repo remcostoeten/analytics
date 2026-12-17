@@ -1,13 +1,33 @@
-import type { PropType } from "@spoar/contract";
-import type { Result } from "@spoar/shared/result";
+import type {
+  builtInMetrics,
+  Environment,
+  HeatmapMetric,
+  Interval,
+  LifecycleInterval,
+  MapLevel,
+  PathDirection,
+  PropType,
+  RetentionInterval,
+  StickinessInterval,
+  TrafficFilter,
+} from "@spoar/contract";
 import type { ProjectID } from "@spoar/shared/semantic";
 
 import type { Dimension } from "../define";
-import type { EngineError } from "../errors";
+import type { EngineReply } from "../errors";
+import type { Counted, Offset } from "./paging";
 
-export type Traffic = "human" | "bots" | "internal" | "all";
-export type Environment = "production" | "preview" | "all";
-export type Interval = "hour" | "day" | "week" | "month";
+export type {
+  Environment,
+  Interval,
+  LifecycleInterval,
+  MapLevel,
+  PathDirection,
+  RetentionInterval,
+  StickinessInterval,
+};
+
+export type Traffic = TrafficFilter;
 
 export type ReadFilter = {
   dimension: Dimension;
@@ -24,17 +44,7 @@ export type ReadScope = {
   filters: ReadFilter[];
 };
 
-export type BuiltInMetric =
-  | "visitors"
-  | "sessions"
-  | "pageviews"
-  | "events"
-  | "bounce_rate"
-  | "session_duration"
-  | "pages_per_session"
-  | "time_on_page"
-  | "scroll_depth"
-  | "conversion_rate";
+export type BuiltInMetric = (typeof builtInMetrics)[number];
 
 export type Metric =
   | { kind: "built-in"; name: BuiltInMetric }
@@ -51,9 +61,7 @@ export type Headline = {
 
 export type Bucket = { bucket: Date; value: number };
 
-export type BreakdownPage = {
-  rows: { value: string; metrics: number[]; visitors: number }[];
-  total: number;
+export type BreakdownPage = Counted<{ value: string; metrics: number[]; visitors: number }> & {
   scopeVisitors: number;
 };
 
@@ -63,8 +71,6 @@ export type Realtime = {
   pages: { value: string; visitors: number }[];
   countries: { value: string; visitors: number }[];
 };
-
-export type PathDirection = "next" | "previous";
 
 export type Paths = {
   views: number;
@@ -78,8 +84,6 @@ export type Cohort = {
   periods: { offset: number; visitors: number }[];
 };
 
-export type LifecycleInterval = "day" | "week" | "month";
-
 export type LifecyclePeriod = {
   period: Date;
   new: number;
@@ -90,21 +94,15 @@ export type LifecyclePeriod = {
 
 export type ActiveDays = { days: number; visitors: number };
 
-export type StickinessInterval = "week" | "month";
-
 export type ActivePeriodDays = ActiveDays & { period: Date };
 
 export type StickinessPeriods = { overall: ActiveDays[]; periods: ActivePeriodDays[] };
 
-export type DiscoveryScope = { projectId: ProjectID; from: Date; to: Date; limit: number };
-
-export type DiscoveryPage = {
-  rows: { value: string; count: number }[];
-  total: number;
-  sampled: boolean;
-};
-
 export type CatalogScope = { projectId: ProjectID; from: Date; to: Date };
+
+export type DiscoveryScope = CatalogScope & { limit: number };
+
+export type DiscoveryPage = Counted<{ value: string; count: number }> & { sampled: boolean };
 
 export type CatalogOptions = { builtin: boolean; samples: boolean };
 
@@ -118,11 +116,9 @@ export type CatalogEntry = {
 
 export type CatalogPage = { events: CatalogEntry[]; truncated: boolean };
 
-export type HeatMetric = "visitors" | "pageviews";
+export type HeatMetric = HeatmapMetric;
 
 export type HeatCell = { weekday: number; hour: number; value: number };
-
-export type MapLevel = "country" | "region" | "city";
 
 export type Place = {
   country: string;
@@ -133,32 +129,29 @@ export type Place = {
   visitors: number;
 };
 
-export type PlacesPage = { rows: Place[]; total: number; scopeVisitors: number };
-
-type Read<Value> = Promise<Result<Value, EngineError>>;
+export type PlacesPage = Counted<Place> & { scopeVisitors: number };
 
 export type ReadStore = {
-  headline: (scope: ReadScope) => Read<Headline>;
-  timeseries: (scope: ReadScope, metric: Metric, interval: Interval) => Read<Bucket[]>;
+  headline: (scope: ReadScope) => EngineReply<Headline>;
+  timeseries: (scope: ReadScope, metric: Metric, interval: Interval) => EngineReply<Bucket[]>;
   breakdown: (
     scope: ReadScope,
     dimension: Dimension,
     metrics: Metric[],
-    page: { limit: number; offset: number },
-  ) => Read<BreakdownPage>;
-  realtime: (projectIds: ProjectID[], from: Date, to: Date) => Read<Realtime>;
-  paths: (scope: ReadScope, page: string, direction: PathDirection) => Read<Paths>;
-  retention: (scope: ReadScope, interval: "week" | "month") => Read<Cohort[]>;
-  lifecycle: (scope: ReadScope, interval: LifecycleInterval) => Read<LifecyclePeriod[]>;
-  stickiness: (scope: ReadScope) => Read<ActiveDays[]>;
-  stickinessPeriods: (scope: ReadScope, interval: StickinessInterval) => Read<StickinessPeriods>;
-  eventNames: (scope: DiscoveryScope) => Read<DiscoveryPage>;
-  propKeys: (scope: DiscoveryScope, event: string | null) => Read<DiscoveryPage>;
-  eventCatalog: (scope: CatalogScope, options: CatalogOptions) => Read<CatalogPage>;
-  heatmap: (scope: ReadScope, metric: HeatMetric, timezone: string) => Read<HeatCell[]>;
-  places: (
+    page: Offset,
+  ) => EngineReply<BreakdownPage>;
+  realtime: (projectIds: ProjectID[], from: Date, to: Date) => EngineReply<Realtime>;
+  paths: (scope: ReadScope, page: string, direction: PathDirection) => EngineReply<Paths>;
+  retention: (scope: ReadScope, interval: RetentionInterval) => EngineReply<Cohort[]>;
+  lifecycle: (scope: ReadScope, interval: LifecycleInterval) => EngineReply<LifecyclePeriod[]>;
+  stickiness: (scope: ReadScope) => EngineReply<ActiveDays[]>;
+  stickinessPeriods: (
     scope: ReadScope,
-    level: MapLevel,
-    page: { limit: number; offset: number },
-  ) => Read<PlacesPage>;
+    interval: StickinessInterval,
+  ) => EngineReply<StickinessPeriods>;
+  eventNames: (scope: DiscoveryScope) => EngineReply<DiscoveryPage>;
+  propKeys: (scope: DiscoveryScope, event: string | null) => EngineReply<DiscoveryPage>;
+  eventCatalog: (scope: CatalogScope, options: CatalogOptions) => EngineReply<CatalogPage>;
+  heatmap: (scope: ReadScope, metric: HeatMetric, timezone: string) => EngineReply<HeatCell[]>;
+  places: (scope: ReadScope, level: MapLevel, page: Offset) => EngineReply<PlacesPage>;
 };

@@ -10,6 +10,7 @@ import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 
 import {
+  isoRange,
   nextCursor,
   previousRange,
   readFilters,
@@ -21,13 +22,9 @@ import {
   readEnvironment,
   readTraffic,
 } from "./params";
-import type { Range } from "./params";
+import type { Scoped } from "./params";
 
-export type Scoped = {
-  scope: ReadScope;
-  range: Range;
-  echo: { [name: string]: string };
-};
+export type ReadScoped = Scoped<ReadScope, { echo: { [name: string]: string } }>;
 
 const realtimeMs = 5 * 60 * 1000;
 const responseKeys: { [name: string]: string } = {
@@ -41,10 +38,6 @@ const responseKeys: { [name: string]: string } = {
 const defaultMetrics: { [dimension: string]: string[] } = {
   page: ["visitors", "pageviews", "bounce_rate", "time_on_page"],
 };
-
-function iso(range: Range) {
-  return { from: range.from.toISOString(), to: range.to.toISOString() };
-}
 
 function round(value: number, digits: number) {
   const factor = 10 ** digits;
@@ -97,7 +90,7 @@ export function readScope(
   params: URLSearchParams,
   projectIds: string[],
   now: Date,
-): Result<Scoped, EngineError> {
+): Result<ReadScoped, EngineError> {
   const range = readRange(params, now);
   if (!range.ok) return range;
   const traffic = readTraffic(params);
@@ -129,7 +122,7 @@ export function readScope(
  */
 export async function stats(
   store: ReadStore,
-  scoped: Scoped,
+  scoped: ReadScoped,
 ): Promise<Result<StatsResponse, EngineError>> {
   const before = previousRange(scoped.range);
   const [current, previous] = await Promise.all([
@@ -149,8 +142,8 @@ export async function stats(
       bounceRate: compared(now.bounceRate, then.bounceRate),
       sessionDurationMs: compared(now.sessionDurationMs, then.sessionDurationMs),
     },
-    range: iso(scoped.range),
-    previousRange: iso(before),
+    range: isoRange(scoped.range),
+    previousRange: isoRange(before),
     traffic: scoped.scope.traffic,
     environment: scoped.scope.environment,
     filters: scoped.echo,
@@ -167,7 +160,7 @@ export async function stats(
  */
 export async function timeseries(
   store: ReadStore,
-  scoped: Scoped,
+  scoped: ReadScoped,
   params: URLSearchParams,
 ): Promise<Result<TimeseriesResponse, EngineError>> {
   const name = params.get("metric");
@@ -183,7 +176,7 @@ export async function timeseries(
   const shared = {
     metric: name,
     interval: interval.value,
-    range: iso(scoped.range),
+    range: isoRange(scoped.range),
     traffic: scoped.scope.traffic,
     environment: scoped.scope.environment,
     filters: scoped.echo,
@@ -202,7 +195,7 @@ export async function timeseries(
   if (!previous.ok) return previous;
   return ok({
     data: points.map((point, index) => ({ ...point, previous: previous.value[index]?.value ?? 0 })),
-    previousRange: iso(before),
+    previousRange: isoRange(before),
     ...shared,
   });
 }
@@ -218,7 +211,7 @@ export async function timeseries(
  */
 export async function breakdown(
   store: ReadStore,
-  scoped: Scoped,
+  scoped: ReadScoped,
   name: string,
   params: URLSearchParams,
 ): Promise<Result<BreakdownResponse, EngineError>> {
@@ -250,7 +243,7 @@ export async function breakdown(
     dimension: name,
     total,
     nextCursor: nextCursor(page.value.offset, rows.length, total),
-    range: iso(scoped.range),
+    range: isoRange(scoped.range),
     traffic: scoped.scope.traffic,
     environment: scoped.scope.environment,
     filters: scoped.echo,

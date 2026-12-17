@@ -8,20 +8,17 @@ import type {
   VisitorDetail,
   VisitorRow,
 } from "@spoar/contract";
-import type { Result } from "@spoar/shared/result";
 import type { Nullable, ProjectID, SessionID, VisitorID } from "@spoar/shared/semantic";
 
-import type { EngineError } from "../errors";
+import type { EngineReply } from "../errors";
+import type { Offset } from "./paging";
 import type { ReadScope } from "./reads";
 
 export type Keyset = { ts: string; id: string };
-export type Offset = { limit: number; offset: number };
 
 export type Page<Row> = { rows: Row[]; next: Nullable<Keyset>; total: Nullable<number> };
 
 export type MarkedVisitor = { eventsUpdated: number; sessionsUpdated: number };
-
-type Detail<Value> = Promise<Result<Value, EngineError>>;
 
 export type DetailStore = {
   events: (
@@ -29,28 +26,28 @@ export type DetailStore = {
     name: Nullable<string>,
     limit: number,
     after: Nullable<Keyset>,
-  ) => Detail<Page<EventRow>>;
-  visitors: (scope: ReadScope, page: Offset) => Detail<Page<VisitorRow>>;
+  ) => EngineReply<Page<EventRow>>;
+  visitors: (scope: ReadScope, page: Offset) => EngineReply<Page<VisitorRow>>;
   visitor: (
     project: ProjectID,
     visitor: VisitorID,
     now: Date,
-  ) => Detail<Nullable<VisitorDetail["data"]>>;
+  ) => EngineReply<Nullable<VisitorDetail["data"]>>;
   markVisitor: (
     project: ProjectID,
     visitor: VisitorID,
     internal: boolean,
-  ) => Detail<Nullable<MarkedVisitor>>;
-  sessions: (scope: ReadScope, page: Offset) => Detail<Page<SessionRow>>;
+  ) => EngineReply<Nullable<MarkedVisitor>>;
+  sessions: (scope: ReadScope, page: Offset) => EngineReply<Page<SessionRow>>;
   sessionEvents: (
     project: ProjectID,
     session: SessionID,
     limit: number,
     after: Nullable<Keyset>,
-  ) => Detail<
+  ) => EngineReply<
     Nullable<{ session: SessionEvents["session"]; page: Page<SessionEvents["data"][number]> }>
   >;
-  visits: (project: ProjectID, visitor: VisitorID, page: Offset) => Detail<Page<Visit>>;
-  people: (projects: ProjectID[], page: Offset) => Detail<Page<PersonRow>>;
-  person: (projects: ProjectID[], userId: string) => Detail<Nullable<Person>>;
+  visits: (project: ProjectID, visitor: VisitorID, page: Offset) => EngineReply<Page<Visit>>;
+  people: (projects: ProjectID[], page: Offset) => EngineReply<Page<PersonRow>>;
+  person: (projects: ProjectID[], userId: string) => EngineReply<Nullable<Person>>;
 };

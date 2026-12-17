@@ -1,6 +1,8 @@
-export type VitalName = "lcp" | "inp" | "cls" | "fcp" | "ttfb";
+import type { VitalMetric, VitalRating } from "@spoar/contract";
 
-export type VitalRating = "good" | "needs-improvement" | "poor";
+export type { VitalRating };
+
+export type VitalName = VitalMetric;
 
 type Threshold = { good: number; poor: number; weight: number };
 

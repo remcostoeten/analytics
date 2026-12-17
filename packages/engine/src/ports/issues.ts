@@ -1,16 +1,17 @@
-import type { Result } from "@spoar/shared/result";
+import type { ErrorRuleField, IssueLevel, IssueStatus } from "@spoar/contract";
 import type { ProjectID } from "@spoar/shared/semantic";
 
-import type { EngineError } from "../errors";
+import type { EngineReply } from "../errors";
+import type { Counted, Offset } from "./paging";
 
-export type IssueStatus = "open" | "resolved" | "ignored";
+export type { IssueStatus };
 
 export type IssueRecord = {
   id: string;
   projectId: string;
   title: string;
   culprit: string | null;
-  level: "error" | "warning";
+  level: IssueLevel;
   status: IssueStatus;
   isRegression: boolean;
   count: number;
@@ -27,7 +28,7 @@ export type IssueRecord = {
 export type IgnoreRule = {
   id: string;
   projectId: string;
-  field: "message" | "stack";
+  field: ErrorRuleField;
   pattern: string;
   createdAt: Date;
 };
@@ -58,29 +59,24 @@ export type IssueEventRecord = {
   };
 };
 
-type Read<Value> = Promise<Result<Value, EngineError>>;
-
 export type IssueStore = {
   list: (
     projectIds: ProjectID[],
     status: IssueStatus | null,
-    page: { limit: number; offset: number },
-  ) => Read<{ rows: IssueRecord[]; total: number }>;
-  get: (projectIds: ProjectID[], id: string) => Read<IssueRecord | null>;
-  events: (
-    issue: IssueRecord,
-    page: { limit: number; offset: number },
-  ) => Read<{ rows: IssueEventRecord[]; total: number }>;
-  setStatus: (issue: IssueRecord, status: IssueStatus) => Read<IssueRecord>;
-  ignores: (projectId: ProjectID) => Read<IgnoreRule[]>;
-  muted: (projectId: ProjectID) => Read<IssueRecord[]>;
+    page: Offset,
+  ) => EngineReply<Counted<IssueRecord>>;
+  get: (projectIds: ProjectID[], id: string) => EngineReply<IssueRecord | null>;
+  events: (issue: IssueRecord, page: Offset) => EngineReply<Counted<IssueEventRecord>>;
+  setStatus: (issue: IssueRecord, status: IssueStatus) => EngineReply<IssueRecord>;
+  ignores: (projectId: ProjectID) => EngineReply<IgnoreRule[]>;
+  muted: (projectId: ProjectID) => EngineReply<IssueRecord[]>;
   addIgnore: (
     projectId: ProjectID,
     field: IgnoreRule["field"],
     pattern: string,
-  ) => Read<IgnoreRule>;
-  removeIgnore: (projectId: ProjectID, id: string) => Read<boolean>;
-  mute: (issue: IssueRecord, until: Date | null, count: number | null) => Read<IssueRecord>;
-  pendingAlerts: (limit: number) => Read<PendingAlert[]>;
-  markAlerted: (issues: IssueRecord[]) => Read<null>;
+  ) => EngineReply<IgnoreRule>;
+  removeIgnore: (projectId: ProjectID, id: string) => EngineReply<boolean>;
+  mute: (issue: IssueRecord, until: Date | null, count: number | null) => EngineReply<IssueRecord>;
+  pendingAlerts: (limit: number) => EngineReply<PendingAlert[]>;
+  markAlerted: (issues: IssueRecord[]) => EngineReply<null>;
 };

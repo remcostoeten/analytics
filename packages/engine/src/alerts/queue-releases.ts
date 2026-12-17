@@ -1,13 +1,13 @@
-import type { ChannelName, ReleaseAlert } from "@spoar/contract";
+import type { ReleaseAlert } from "@spoar/contract";
 import { ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
-import type { EngineError } from "../errors";
+import type { EngineReply } from "../errors";
 import type { AlertStore, QueuedEvent } from "../ports/alerts";
 import type { ReleaseFacts, ReleaseStore } from "../ports/releases";
 import { statsScore } from "../speed/score";
-import type { AlertLinks } from "./links";
+import { enqueue, subscribedEvents } from "./queue";
+import type { QueueOptions, QueueRun } from "./queue";
 
 export type ReleaseRegression = {
   points: number;
@@ -87,8 +87,8 @@ function reasonsOf(base: ReleaseFacts, head: ReleaseFacts, rules: ReleaseRegress
 async function projectRegressions(
   releases: ReleaseStore,
   project: ProjectID,
-  options: { links: AlertLinks; now: Date; rules: ReleaseRegression },
-): Promise<Result<QueuedEvent[], EngineError>> {
+  options: QueueOptions<{ rules: ReleaseRegression }>,
+): EngineReply<QueuedEvent[]> {
   const { now, rules } = options;
   const listed = await releases.list(
     { projectIds: [project], from: new Date(now.getTime() - readDays * dayMs), to: now },
@@ -133,18 +133,11 @@ async function projectRegressions(
 export async function queueReleaseAlerts(
   releases: ReleaseStore,
   alerts: AlertStore,
-  options: { links: AlertLinks; channels: ChannelName[]; now: Date; rules: ReleaseRegression },
-): Promise<Result<{ queued: number; events: number }, EngineError>> {
-  const projects = await alerts.subscribed("release.regression", options.channels);
-  if (!projects.ok) return projects;
-  const events: QueuedEvent[] = [];
-  for (const project of projects.value) {
-    const found = await projectRegressions(releases, project, options);
-    if (!found.ok) return found;
-    events.push(...found.value);
-  }
-  if (events.length === 0) return ok({ queued: 0, events: 0 });
-  const queued = await alerts.queue(events, options.channels, options.now);
-  if (!queued.ok) return queued;
-  return ok({ queued: queued.value.queued, events: events.length });
+  options: QueueOptions<{ rules: ReleaseRegression }>,
+): EngineReply<QueueRun> {
+  const events = await subscribedEvents(alerts, "release.regression", options.channels, (project) =>
+    projectRegressions(releases, project, options),
+  );
+  if (!events.ok) return events;
+  return enqueue(alerts, events.value, options);
 }

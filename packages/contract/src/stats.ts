@@ -25,6 +25,57 @@ import statsWeek from "../fixtures/StatsResponse/valid/week.json";
 import timeseriesByDay from "../fixtures/TimeseriesResponse/valid/visitors-by-day.json";
 import vitalsPages from "../fixtures/VitalsBreakdownResponse/valid/pages.json";
 
+export const builtInMetrics = [
+  "visitors",
+  "sessions",
+  "pageviews",
+  "events",
+  "bounce_rate",
+  "session_duration",
+  "pages_per_session",
+  "time_on_page",
+  "scroll_depth",
+  "conversion_rate",
+] as const;
+
+export const builtInDimensions = [
+  "host",
+  "page",
+  "route",
+  "entry_page",
+  "exit_page",
+  "referrer",
+  "referrer_domain",
+  "channel",
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_term",
+  "utm_content",
+  "country",
+  "region",
+  "city",
+  "continent",
+  "timezone",
+  "device",
+  "browser",
+  "browser_version",
+  "os",
+  "os_version",
+  "screen",
+  "viewport",
+  "language",
+  "connection",
+  "visitor_type",
+  "visit_number",
+  "days_since_previous_visit",
+  "event",
+  "issue",
+  "bot_reason",
+  "release",
+  "project",
+] as const;
+
 const Scope = {
   range: Range,
   traffic: TrafficFilter,

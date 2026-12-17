@@ -63,7 +63,9 @@ export const JobName = oneOf(["rollup", "cleanup", "alerts", "crux", "anomalies"
 });
 export type JobName = Static<typeof JobName>;
 
-export const JobStatus = oneOf(["ok", "failed"]);
+export const jobStatuses = ["ok", "failed"] as const;
+
+export const JobStatus = oneOf(jobStatuses);
 export type JobStatus = Static<typeof JobStatus>;
 
 export const JobRun = Type.Object({
@@ -82,9 +84,12 @@ export const JobRun = Type.Object({
 });
 export type JobRun = Static<typeof JobRun>;
 
+export const CruxMetric = oneOf(["lcp", "inp", "cls", "fcp"]);
+export type CruxMetric = Static<typeof CruxMetric>;
+
 export const SpeedCheck = Type.Object({
   project: Type.String({ minLength: 1 }),
-  metric: oneOf(["lcp", "inp", "cls", "fcp"]),
+  metric: CruxMetric,
   checkedAt: Timestamp,
   ours: nullable(
     Type.Number({

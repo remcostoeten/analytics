@@ -1,44 +1,27 @@
+import { AnomalyDimension, anomalyMetrics, valuesOf } from "@spoar/contract";
+import type { AnomalyMetric, TrafficAnomaly } from "@spoar/contract";
 import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Day, ProjectID } from "@spoar/shared/semantic";
 
 import type { EngineError } from "../errors";
-import type {
-  AnomalyDimension,
-  AnomalyMetric,
-  AnomalySource,
-  DayTotals,
-  ValueCounts,
-} from "../ports/anomalies";
+import type { AnomalySource, DayTotals, ValueCounts } from "../ports/anomalies";
 import { median, shiftDay } from "./days";
 import { baselineDays, detectAnomaly } from "./detect";
-import type { Detection } from "./detect";
 import { explainAnomaly } from "./explain";
+import type { Detection } from "./detect";
 import type { DimensionShifts, Explanation } from "./explain";
 
-export type Anomaly = Detection & {
-  day: Day;
-  metric: AnomalyMetric;
-  explanation: Explanation;
-  botShareBefore: number;
-  botShareAfter: number;
-};
+export type Anomaly = Omit<
+  TrafficAnomaly,
+  "id" | "project" | "status" | "dismissedAt" | "createdAt"
+>;
 
 export type AnomalyOptions = { minChange: { [Metric in AnomalyMetric]: number } };
 
-export const anomalyMetrics: AnomalyMetric[] = ["visitors", "pageviews"];
+export { anomalyMetrics };
 
-export const anomalyDimensions: AnomalyDimension[] = [
-  "referrer_domain",
-  "utm_source",
-  "utm_campaign",
-  "channel",
-  "country",
-  "page",
-  "device",
-  "browser",
-  "release",
-];
+export const anomalyDimensions = valuesOf(AnomalyDimension);
 
 export const defaultAnomalyOptions: AnomalyOptions = {
   minChange: { visitors: 30, pageviews: 100 },

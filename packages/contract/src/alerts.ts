@@ -24,6 +24,9 @@ export const AlertEventName = oneOf(
 );
 export type AlertEventName = Static<typeof AlertEventName>;
 
+export const MailTransportName = oneOf(["smtp", "resend"]);
+export type MailTransportName = Static<typeof MailTransportName>;
+
 export const ChannelName = oneOf(["mail", "webhook", "discord"], {
   description: "How alerts are sent. Only the channels enabled in the deployment config work.",
 });
@@ -50,7 +53,9 @@ export const TargetState = oneOf(["active", "paused", "failing"], {
 });
 export type TargetState = Static<typeof TargetState>;
 
-export const DeliveryStatus = oneOf(["pending", "sent", "failed"], {
+export const deliveryStatuses = ["pending", "sent", "failed"] as const;
+
+export const DeliveryStatus = oneOf(deliveryStatuses, {
   description:
     "`pending` until sent, including between retries; `failed` once the retry policy runs out.",
 });
@@ -424,7 +429,7 @@ export const AlertsStatus = dataOf(
     transport: nullable(
       Type.Object(
         {
-          name: oneOf(["smtp", "resend"]),
+          name: MailTransportName,
           host: nullable(Type.String()),
           from: Type.String(),
         },

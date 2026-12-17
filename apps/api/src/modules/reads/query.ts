@@ -1,6 +1,7 @@
 import {
   AnomaliesQuery,
   BreakdownQuery,
+  ExportFormat,
   FilterQuery,
   HeatmapMetric,
   IssueStatus,
@@ -34,7 +35,7 @@ const cursor = Type.String({
   minLength: 1,
   description: "The opaque `nextCursor` of the previous page.",
 });
-const format = oneOf(["csv", "json", "sql"], {
+const format = Type.Union(ExportFormat.anyOf, {
   description:
     "Returns every row as one download instead of a page, up to 1,000,000 rows: `csv` with a header row and nested fields as dotted columns, `json` as the normal answer with all rows in `data`, `sql` as `CREATE TABLE` and `INSERT` statements for Postgres or SQLite. `Accept: text/csv` also asks for CSV.",
 });

@@ -9,12 +9,16 @@ import createAnnotation from "../fixtures/CreateAnnotation/valid/release.json";
 import markRelease from "../fixtures/MarkRelease/valid/deploy.json";
 import updateAnnotation from "../fixtures/UpdateAnnotation/valid/clear-end-date.json";
 
-export const AnnotationKind = oneOf(["release", "post", "content", "incident", "other"], {
+export const annotationKinds = ["release", "post", "content", "incident", "other"] as const;
+
+export const AnnotationKind = oneOf(annotationKinds, {
   description: "What the label marks; `other` by default.",
 });
 export type AnnotationKind = Static<typeof AnnotationKind>;
 
-export const AnnotationSource = oneOf(["manual", "auto"], {
+export const annotationSources = ["manual", "auto"] as const;
+
+export const AnnotationSource = oneOf(annotationSources, {
   description:
     "`auto` when the API added it for a release, from its first sighting or the deploy hook; editing it makes it `manual`. Read-only.",
 });

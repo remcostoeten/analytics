@@ -1,6 +1,6 @@
+import { BreadcrumbKind, DeviceType, isOneOf, IssueStatus } from "@spoar/contract";
 import type {
   CreateErrorRule,
-  DeviceType,
   ErrorRule,
   ErrorRuleList,
   ErrorRuleResponse,
@@ -11,25 +11,18 @@ import type {
 } from "@spoar/contract";
 import { engineError, parseStack } from "@spoar/engine";
 import type {
-  EngineError,
+  EngineReply,
   IgnoreRule,
   IssueEventRecord,
   IssueRecord,
-  IssueStatus,
   IssueStore,
 } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 
-import { nextCursor, readPage } from "../reads/params";
+import { pageOut, readChoice, readPage } from "../reads/params";
 
-type Reply<Value> = Promise<Result<Value, EngineError>>;
-
-type Kind = "navigation" | "click" | "fetch" | "event";
-
-const statuses = new Set<string>(["open", "resolved", "ignored"]);
-const kinds = new Set<string>(["navigation", "click", "fetch", "event"]);
-const deviceTypes = new Set<string>(["desktop", "mobile", "tablet", "bot", "unknown"]);
+const isKind = isOneOf(BreadcrumbKind);
+const isDeviceType = isOneOf(DeviceType);
 // A breadcrumb line: Unix milliseconds, the kind, then the message.
 const crumbLine = /^(\d{10,16}) (\w+) (.*)$/;
 
@@ -60,11 +53,12 @@ function breadcrumbs(value: unknown) {
     .split("\n")
     .flatMap((line) => {
       const match = crumbLine.exec(line);
-      if (!match?.[1] || !match[2] || !kinds.has(match[2])) return [];
+      const kind = match?.[2];
+      if (!match?.[1] || !kind || !isKind(kind)) return [];
       return [
         {
           ts: new Date(Number(match[1])).toISOString(),
-          kind: match[2] as Kind,
+          kind,
           message: match[3] ?? "",
         },
       ];
@@ -88,7 +82,7 @@ function shapeEvent(event: IssueEventRecord) {
     },
     breadcrumbs: breadcrumbs(event.props.breadcrumbs),
     device: {
-      type: (deviceTypes.has(type) ? type : "unknown") as DeviceType,
+      type: isDeviceType(type) ? type : "unknown",
       browser: event.device.browser,
       browserVersion: event.device.browserVersion,
       os: event.device.os,
@@ -101,7 +95,11 @@ function shapeEvent(event: IssueEventRecord) {
   };
 }
 
-async function found(store: IssueStore, projectIds: string[], id: string): Reply<IssueRecord> {
+async function found(
+  store: IssueStore,
+  projectIds: string[],
+  id: string,
+): EngineReply<IssueRecord> {
   const issue = await store.get(projectIds, id);
   if (!issue.ok) return issue;
   return issue.value ? ok(issue.value) : err(engineError("NOT_FOUND", "Issue not found"));
@@ -118,19 +116,20 @@ export async function listIssues(
   store: IssueStore,
   params: URLSearchParams,
   projectIds: string[],
-): Reply<IssueList> {
-  const status = params.get("status");
-  if (status !== null && !statuses.has(status)) {
-    return err(engineError("VALIDATION_FAILED", `Unknown status ${status}`));
-  }
+): EngineReply<IssueList> {
+  const status = readChoice(
+    params,
+    "status",
+    IssueStatus,
+    null,
+    (value) => `Unknown status ${value}`,
+  );
+  if (!status.ok) return status;
   const page = readPage(params);
   if (!page.ok) return page;
-  const listed = await store.list(projectIds, status as IssueStatus | null, page.value);
+  const listed = await store.list(projectIds, status.value, page.value);
   if (!listed.ok) return listed;
-  return ok({
-    data: listed.value.rows.map(shapeIssue),
-    nextCursor: nextCursor(page.value.offset, listed.value.rows.length, listed.value.total),
-  });
+  return ok(pageOut(page.value, listed.value, shapeIssue));
 }
 
 /**
@@ -144,7 +143,7 @@ export async function issueDetail(
   store: IssueStore,
   projectIds: string[],
   id: string,
-): Reply<IssueResponse> {
+): EngineReply<IssueResponse> {
   const issue = await found(store, projectIds, id);
   return issue.ok ? ok({ data: shapeIssue(issue.value) }) : issue;
 }
@@ -162,17 +161,14 @@ export async function issueEvents(
   projectIds: string[],
   id: string,
   params: URLSearchParams,
-): Reply<IssueEventList> {
+): EngineReply<IssueEventList> {
   const page = readPage(params);
   if (!page.ok) return page;
   const issue = await found(store, projectIds, id);
   if (!issue.ok) return issue;
   const listed = await store.events(issue.value, page.value);
   if (!listed.ok) return listed;
-  return ok({
-    data: listed.value.rows.map(shapeEvent),
-    nextCursor: nextCursor(page.value.offset, listed.value.rows.length, listed.value.total),
-  });
+  return ok(pageOut(page.value, listed.value, shapeEvent));
 }
 
 /**
@@ -188,7 +184,7 @@ export async function updateIssue(
   projectIds: string[],
   id: string,
   status: IssueStatus,
-): Reply<UpdatedIssue> {
+): EngineReply<UpdatedIssue> {
   const issue = await found(store, projectIds, id);
   if (!issue.ok) return issue;
   const updated = await store.setStatus(issue.value, status);
@@ -237,7 +233,10 @@ function muteRule(issue: IssueRecord): ErrorRule {
  * @example
  * await listErrorRules(store, "remcostoeten.nl");
  */
-export async function listErrorRules(store: IssueStore, projectId: string): Reply<ErrorRuleList> {
+export async function listErrorRules(
+  store: IssueStore,
+  projectId: string,
+): EngineReply<ErrorRuleList> {
   const ignores = await store.ignores(projectId);
   if (!ignores.ok) return ignores;
   const muted = await store.muted(projectId);
@@ -262,7 +261,7 @@ export async function createErrorRule(
   projectId: string,
   body: CreateErrorRule,
   now: Date,
-): Reply<ErrorRuleResponse> {
+): EngineReply<ErrorRuleResponse> {
   if (body.kind === "ignore") {
     const added = await store.addIgnore(projectId, body.field, body.pattern);
     return added.ok ? ok({ data: ignoreRule(added.value) }) : added;
@@ -292,7 +291,7 @@ export async function deleteErrorRule(
   store: IssueStore,
   projectId: string,
   id: string,
-): Reply<null> {
+): EngineReply<null> {
   if (id.startsWith(mutePrefix)) {
     const issue = await found(store, [projectId], id.slice(mutePrefix.length));
     if (!issue.ok) return issue;

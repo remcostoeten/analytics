@@ -141,15 +141,21 @@ export const ActiveVisitorsQuery = Type.Object({
 });
 export type ActiveVisitorsQuery = Static<typeof ActiveVisitorsQuery>;
 
-export const LineLevel = oneOf(["info", "ok", "warn", "error"], { description: "Severity." });
+export const lineLevels = ["info", "ok", "warn", "error"] as const;
+
+export const LineLevel = oneOf(lineLevels, { description: "Severity." });
 export type LineLevel = Static<typeof LineLevel>;
 
-export const LineKind = oneOf(["ingest", "transport", "pipeline", "signals", "jobs", "auth"], {
+export const lineKinds = ["ingest", "transport", "pipeline", "signals", "jobs", "auth"] as const;
+
+export const LineKind = oneOf(lineKinds, {
   description: "What the line is about.",
 });
 export type LineKind = Static<typeof LineKind>;
 
-export const LineSource = oneOf(["api", "sdk", "engine", "cron"], {
+export const lineSources = ["api", "sdk", "engine", "cron"] as const;
+
+export const LineSource = oneOf(lineSources, {
   description: "What wrote the line: `sdk` lines are reported by the widget build of the SDK.",
 });
 export type LineSource = Static<typeof LineSource>;

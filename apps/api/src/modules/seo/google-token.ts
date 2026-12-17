@@ -1,8 +1,7 @@
 import { engineError } from "@spoar/engine";
-import type { EngineError } from "@spoar/engine";
+import type { EngineReply } from "@spoar/engine";
 import { noop } from "@spoar/shared/noop";
 import { err, ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
@@ -31,7 +30,7 @@ type Send = (url: string, init: RequestInit) => Promise<Response>;
 
 export type GoogleOptions = { credentials: GoogleCredentials; send: Send; clock: () => Date };
 
-export type GoogleToken = () => Promise<Result<string, EngineError>>;
+export type GoogleToken = () => EngineReply<string>;
 
 export const tokenUrl = "https://oauth2.googleapis.com/token";
 export const searchScope = "https://www.googleapis.com/auth/webmasters.readonly";

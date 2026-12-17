@@ -60,8 +60,8 @@ export {
 } from "./dimensions";
 export { groupsKey, storedGroups } from "./groups";
 export { defaultSignals } from "./signals";
-export { engineError } from "./errors";
-export type { EngineError } from "./errors";
+export { engineError, invalid } from "./errors";
+export type { EngineError, EngineReply } from "./errors";
 export { createEngine } from "./pipeline";
 export { botLabel, sessionSignal, signalBreakdown, storedSignals } from "./signals/verdict";
 export { storeClientReports } from "./logs/client";
@@ -77,6 +77,7 @@ export { botScoreStage, scoreBot } from "./stages/bot-score";
 export { enrichStage } from "./stages/enrich";
 export { flagsStage } from "./stages/flags";
 export { parseEvent } from "./stages/parse";
+export { pause } from "./adapters/drizzle-rows";
 export { clientIp } from "./utilities/client-ip";
 export type { HeaderBag } from "./utilities/client-ip";
 export { hashIp, ipSecretProblem } from "./utilities/ip-hash";
