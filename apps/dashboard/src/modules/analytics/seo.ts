@@ -19,6 +19,8 @@ import type { ChartPoint } from "./components/series-chart";
 
 export type SeoTab = "check" | "search";
 
+export type SearchMetric = "clicks" | "impressions";
+
 export type SeoFinding = Omit<SeoCheck, "found"> & {
   places: { path: string | null; found: string }[];
 };
@@ -239,10 +241,7 @@ export function verificationText({ engine, found }: SeoVerification) {
  * @example
  * searchPoints(search.days, "clicks");
  */
-export function searchPoints(
-  days: readonly SearchDay[],
-  metric: "clicks" | "impressions",
-): ChartPoint[] {
+export function searchPoints(days: readonly SearchDay[], metric: SearchMetric): ChartPoint[] {
   return days.map((entry) => ({ bucket: `${entry.day}T00:00:00.000Z`, value: entry[metric] }));
 }
 

@@ -19,6 +19,7 @@ import type { ChartPoint, ChartSeries } from "@/modules/analytics/components/ser
 import { ShareBar } from "@/modules/analytics/components/share-bar";
 import { formatMetric } from "@/modules/analytics/format";
 import { metricViews } from "@/modules/analytics/metrics";
+import type { CountMetric } from "@/modules/analytics/metrics";
 import { readTopList } from "@/modules/analytics/series";
 import { speedDevice, vitalSummary, vitalViews } from "@/modules/analytics/speed";
 import { hasFilters, periods, viewQuery } from "@/modules/analytics/view-state";
@@ -92,7 +93,7 @@ function sampleNote(samples: number) {
 function useAllTopList(
   scope: AllScope,
   dimension: FilterDimension,
-  count: "visitors" | "pageviews" | "sessions",
+  count: CountMetric,
   limit: number,
 ) {
   return useRead(scope.key("breakdown", dimension, { limit, metrics: [count] }), () =>
