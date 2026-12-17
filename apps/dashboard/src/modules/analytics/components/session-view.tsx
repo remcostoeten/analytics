@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { notFound } from "next/navigation";
 import { useRef } from "react";
 
-import { ReadFailure } from "@/modules/session/components/read-failure";
+import { ReadSection } from "@/modules/session/components/read-section";
 import { FactsSkeleton } from "@/modules/shell/components/skeletons";
 import { useSession } from "@/modules/session/use-session";
 import { failureMessage } from "@/shared/api/failure";
@@ -116,34 +116,34 @@ export function SessionView() {
             <SessionFacts session={read.value.session} base={base} query={query} />
           ) : null}
         </header>
-        {read.status === "loading" ? (
-          <GhostSection kind="list" height={ghostSizes.sessionTrail} rows={7} />
-        ) : read.status === "ready" ? (
-          <>
-            <VisitStory
-              events={read.value}
-              domain={found.status === "ok" ? found.project.domain : null}
-            />
-            {recording ? (
-              <ReplayPlayer
-                key={session}
-                ref={player}
-                scope={scope}
-                replay={recording}
-                canDelete={isAdmin}
-                onDelete={removeRecording}
+        <ReadSection
+          read={read}
+          ghost={<GhostSection kind="list" height={ghostSizes.sessionTrail} rows={7} />}
+          what="this session"
+        >
+          {(events) => (
+            <>
+              <VisitStory
+                events={events}
+                domain={found.status === "ok" ? found.project.domain : null}
               />
-            ) : null}
-            <SessionTrail
-              events={read.value}
-              onSeek={recording ? (ts) => player.current?.seek(ts) : null}
-            />
-          </>
-        ) : (
-          <section className="panel-section">
-            <ReadFailure read={read} what="this session" />
-          </section>
-        )}
+              {recording ? (
+                <ReplayPlayer
+                  key={session}
+                  ref={player}
+                  scope={scope}
+                  replay={recording}
+                  canDelete={isAdmin}
+                  onDelete={removeRecording}
+                />
+              ) : null}
+              <SessionTrail
+                events={events}
+                onSeek={recording ? (ts) => player.current?.seek(ts) : null}
+              />
+            </>
+          )}
+        </ReadSection>
       </div>
     </div>
   );

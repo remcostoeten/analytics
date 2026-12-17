@@ -289,11 +289,7 @@ const feed = [
   { y: 12, width: 20, ghost: false },
 ];
 
-export function ActivityIllustration({
-  loop = false,
-  className = "",
-  ...props
-}: IllustrationProps) {
+function RoundFrame({ loop = false, className = "", children, ...props }: IllustrationProps) {
   return (
     <div
       {...props}
@@ -308,51 +304,59 @@ export function ActivityIllustration({
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        {feed.map((card) => (
-          <IsoBox
-            key={card.y}
-            className={card.ghost ? march : ""}
-            x={-26}
-            y={card.y}
-            w={52}
-            d={14}
-            h={3}
-            ghost={card.ghost}
-          >
-            {!card.ghost && (
-              <>
-                <polygon
-                  points={isoRect(-21, card.y + 5, 3, 4, 4)}
-                  fill="currentColor"
-                  fillOpacity="0.5"
-                  stroke="none"
-                />
-                <path
-                  d={isoLine(-11, card.y + 7, -11 + card.width, card.y + 7, 3)}
-                  strokeOpacity="0.25"
-                  strokeWidth="2"
-                />
-              </>
-            )}
-          </IsoBox>
-        ))}
-        <path
-          d={isoLine(-19, -19, -19, 19, 3)}
-          strokeOpacity="0.3"
-          strokeWidth="0.6"
-          strokeDasharray="0.5 2.5"
-        />
-        <circle
-          className="in-data-loop:animate-[esi-feed_4s_cubic-bezier(0.65,0,0.35,1)_infinite]"
-          cx={80 - 19 + 19}
-          cy={48 + (-19 - 19) / 2 - 3}
-          r="1.6"
-          fill="currentColor"
-          fillOpacity="0.8"
-          stroke="none"
-        />
+        {children}
       </svg>
     </div>
+  );
+}
+
+export function ActivityIllustration(props: IllustrationProps) {
+  return (
+    <RoundFrame {...props}>
+      {feed.map((card) => (
+        <IsoBox
+          key={card.y}
+          className={card.ghost ? march : ""}
+          x={-26}
+          y={card.y}
+          w={52}
+          d={14}
+          h={3}
+          ghost={card.ghost}
+        >
+          {!card.ghost && (
+            <>
+              <polygon
+                points={isoRect(-21, card.y + 5, 3, 4, 4)}
+                fill="currentColor"
+                fillOpacity="0.5"
+                stroke="none"
+              />
+              <path
+                d={isoLine(-11, card.y + 7, -11 + card.width, card.y + 7, 3)}
+                strokeOpacity="0.25"
+                strokeWidth="2"
+              />
+            </>
+          )}
+        </IsoBox>
+      ))}
+      <path
+        d={isoLine(-19, -19, -19, 19, 3)}
+        strokeOpacity="0.3"
+        strokeWidth="0.6"
+        strokeDasharray="0.5 2.5"
+      />
+      <circle
+        className="in-data-loop:animate-[esi-feed_4s_cubic-bezier(0.65,0,0.35,1)_infinite]"
+        cx={80 - 19 + 19}
+        cy={48 + (-19 - 19) / 2 - 3}
+        r="1.6"
+        fill="currentColor"
+        fillOpacity="0.8"
+        stroke="none"
+      />
+    </RoundFrame>
   );
 }
 
@@ -411,23 +415,10 @@ function KeyholeKey() {
   );
 }
 
-export function KeyIllustration({ loop = false, className = "", ...props }: IllustrationProps) {
+export function KeyIllustration(props: IllustrationProps) {
   return (
-    <div
-      {...props}
-      className={`${frame} ${className}`}
-      data-loop={loop === true ? "float" : loop || undefined}
-      aria-hidden="true"
-    >
-      <svg
-        viewBox="0 0 160 96"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <KeyholeKey />
-      </svg>
-    </div>
+    <RoundFrame {...props}>
+      <KeyholeKey />
+    </RoundFrame>
   );
 }

@@ -4,8 +4,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 import { CheckIcon, ChevronDownIcon, SelectorIcon } from "./icons";
+import { useDismiss } from "./use-dismiss";
 
-export type SelectOption<Value extends string> = { value: Value; label: string };
+type SelectOption<Value extends string> = { value: Value; label: string };
 
 type Variant = "field" | "bare" | "switcher";
 
@@ -51,22 +52,12 @@ export function Select<Value extends string>({
 }: Props<Value>) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const root = useRef<HTMLDivElement>(null);
+  const root = useDismiss(open, () => setOpen(false), { escape: false });
   const list = useRef<HTMLUListElement>(null);
   const typed = useRef({ text: "", at: 0 });
   const listId = useId();
   const selected = options.findIndex((option) => option.value === value);
   const Chevron = variant === "switcher" ? SelectorIcon : ChevronDownIcon;
-
-  useEffect(() => {
-    if (!open) return;
-    function closeOutside(event: PointerEvent) {
-      if (event.target instanceof Node && root.current?.contains(event.target)) return;
-      setOpen(false);
-    }
-    document.addEventListener("pointerdown", closeOutside);
-    return () => document.removeEventListener("pointerdown", closeOutside);
-  }, [open]);
 
   useEffect(() => {
     if (open) list.current?.children[active]?.scrollIntoView({ block: "nearest" });

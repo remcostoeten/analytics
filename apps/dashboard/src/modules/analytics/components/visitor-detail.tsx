@@ -5,7 +5,7 @@ import type { VisitorDetail as Detail } from "@spoar/contract";
 import type { VisitorID } from "@spoar/shared/semantic";
 import { Link } from "@/shared/ui/link";
 
-import { ReadFailure } from "@/modules/session/components/read-failure";
+import { ReadSection } from "@/modules/session/components/read-section";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostSection } from "@/modules/shell/components/ghost";
 import { useRead } from "@/shared/query/read";
@@ -191,102 +191,106 @@ export function VisitList({ scope, visitor, sessionHref }: Props) {
   const visitsRead = useRead(scope.key("visitorVisits", visitor, { limit: visitLimit }), () =>
     scope.visitorVisits(visitor, { limit: visitLimit }),
   );
-  if (visitsRead.status === "loading")
-    return <GhostSection kind="list" height={ghostSizes.visits} rows={3} />;
-  if (visitsRead.status === "failed") {
-    return (
-      <section className="panel-section">
-        <ReadFailure read={visitsRead} what="this visitor's visits" />
-      </section>
-    );
-  }
-  const visits = visitsRead.value.data;
   return (
-    <section className="panel-section grid gap-4">
-      <header className="grid gap-1">
-        <h2 className="text-base font-semibold">Visits</h2>
-        <p className="text-sm text-muted">
-          Each visit with its pages in order and what the visitor did. Open a visit for the full
-          trail.
-        </p>
-      </header>
-      {visits.length === 0 ? (
-        <EmptyState
-          title="No visits stored"
-          description="No visit is stored for this visitor."
-          illustration={<ActivityIllustration />}
-        />
-      ) : (
-        <ol className="grid gap-3">
-          {visits.map((visit) => (
-            <li key={visit.sessionId} className="card grid gap-3 p-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <Link
-                    href={sessionHref(visit.sessionId)}
-                    className="font-medium text-fg hover:underline"
-                  >
-                    Visit {visit.visitNumber}
-                  </Link>
-                  <span className="text-muted">{formatDateTime(visit.startedAt)} UTC</span>
-                  <span className="text-muted">
-                    {formatDuration(Date.parse(visit.endedAt) - Date.parse(visit.startedAt))}
-                  </span>
-                </span>
-                <span className="flex flex-wrap gap-x-3 text-muted">
-                  <span>
-                    {visit.source.channel}
-                    {visit.source.referrerDomain ? ` · ${visit.source.referrerDomain}` : ""}
-                    {visit.source.utm.source ? ` · utm ${visit.source.utm.source}` : ""}
-                  </span>
-                  {visit.sincePreviousVisitMs !== null ? (
-                    <span>
-                      {formatDuration(visit.sincePreviousVisitMs)} after the previous visit
-                    </span>
-                  ) : (
-                    <span>first visit</span>
-                  )}
-                </span>
-              </div>
-              <ol className="grid gap-1 text-xs">
-                {visit.pages.map((page, index) => (
-                  <li key={`${index} ${page.at}`} className="flex flex-wrap items-baseline gap-x-3">
-                    <span className="font-mono text-muted">
-                      {formatDateTime(page.at).slice(-5)}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate font-mono">{page.path}</span>
-                    <span className="text-muted">
-                      {page.timeOnPageMs > 0 ? formatDuration(page.timeOnPageMs) : "exit"}
-                      {page.scrollDepth !== null
-                        ? ` · ${Math.round(page.scrollDepth * 100)}% scrolled`
-                        : ""}
-                    </span>
+    <ReadSection
+      read={visitsRead}
+      ghost={<GhostSection kind="list" height={ghostSizes.visits} rows={3} />}
+      what="this visitor's visits"
+    >
+      {(page) => {
+        const visits = page.data;
+        return (
+          <section className="panel-section grid gap-4">
+            <header className="grid gap-1">
+              <h2 className="text-base font-semibold">Visits</h2>
+              <p className="text-sm text-muted">
+                Each visit with its pages in order and what the visitor did. Open a visit for the
+                full trail.
+              </p>
+            </header>
+            {visits.length === 0 ? (
+              <EmptyState
+                title="No visits stored"
+                description="No visit is stored for this visitor."
+                illustration={<ActivityIllustration />}
+              />
+            ) : (
+              <ol className="grid gap-3">
+                {visits.map((visit) => (
+                  <li key={visit.sessionId} className="card grid gap-3 p-4">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                      <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <Link
+                          href={sessionHref(visit.sessionId)}
+                          className="font-medium text-fg hover:underline"
+                        >
+                          Visit {visit.visitNumber}
+                        </Link>
+                        <span className="text-muted">{formatDateTime(visit.startedAt)} UTC</span>
+                        <span className="text-muted">
+                          {formatDuration(Date.parse(visit.endedAt) - Date.parse(visit.startedAt))}
+                        </span>
+                      </span>
+                      <span className="flex flex-wrap gap-x-3 text-muted">
+                        <span>
+                          {visit.source.channel}
+                          {visit.source.referrerDomain ? ` · ${visit.source.referrerDomain}` : ""}
+                          {visit.source.utm.source ? ` · utm ${visit.source.utm.source}` : ""}
+                        </span>
+                        {visit.sincePreviousVisitMs !== null ? (
+                          <span>
+                            {formatDuration(visit.sincePreviousVisitMs)} after the previous visit
+                          </span>
+                        ) : (
+                          <span>first visit</span>
+                        )}
+                      </span>
+                    </div>
+                    <ol className="grid gap-1 text-xs">
+                      {visit.pages.map((page, index) => (
+                        <li
+                          key={`${index} ${page.at}`}
+                          className="flex flex-wrap items-baseline gap-x-3"
+                        >
+                          <span className="font-mono text-muted">
+                            {formatDateTime(page.at).slice(-5)}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate font-mono">{page.path}</span>
+                          <span className="text-muted">
+                            {page.timeOnPageMs > 0 ? formatDuration(page.timeOnPageMs) : "exit"}
+                            {page.scrollDepth !== null
+                              ? ` · ${Math.round(page.scrollDepth * 100)}% scrolled`
+                              : ""}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                    {visit.actions.length > 0 ? (
+                      <ul className="flex flex-wrap gap-2 text-xs">
+                        {visit.actions.map((action, index) => {
+                          const { title, detail } = describeEvent(action.name, action.props);
+                          return (
+                            <li
+                              key={`${index} ${action.at}`}
+                              className="chip"
+                              title={detail ?? undefined}
+                            >
+                              {title}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : null}
                   </li>
                 ))}
               </ol>
-              {visit.actions.length > 0 ? (
-                <ul className="flex flex-wrap gap-2 text-xs">
-                  {visit.actions.map((action, index) => {
-                    const { title, detail } = describeEvent(action.name, action.props);
-                    return (
-                      <li
-                        key={`${index} ${action.at}`}
-                        className="chip"
-                        title={detail ?? undefined}
-                      >
-                        {title}
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : null}
-            </li>
-          ))}
-        </ol>
-      )}
-      {visitsRead.value.nextCursor ? (
-        <p className="text-xs text-muted">Showing the latest {visits.length} visits.</p>
-      ) : null}
-    </section>
+            )}
+            {page.nextCursor ? (
+              <p className="text-xs text-muted">Showing the latest {visits.length} visits.</p>
+            ) : null}
+          </section>
+        );
+      }}
+    </ReadSection>
   );
 }

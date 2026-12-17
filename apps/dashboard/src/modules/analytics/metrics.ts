@@ -1,3 +1,4 @@
+import type { BuiltInMetric } from "@spoar/client";
 import type { StatsResponse } from "@spoar/contract";
 
 export type MetricFormat = "count" | "percent" | "duration" | "millis" | "shift" | "dollars";
@@ -8,7 +9,10 @@ export type MetricView = {
   slug: string;
   label: string;
   stat: keyof StatsResponse["data"];
-  series: "visitors" | "pageviews" | "sessions" | "bounce_rate" | "session_duration";
+  series: Extract<
+    BuiltInMetric,
+    "visitors" | "pageviews" | "sessions" | "bounce_rate" | "session_duration"
+  >;
   format: MetricFormat;
   lowerIsBetter: boolean;
   count: CountMetric;

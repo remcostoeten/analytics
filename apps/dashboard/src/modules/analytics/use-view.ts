@@ -8,7 +8,7 @@ import { viewScope } from "./scope";
 import { readViewState } from "./view-state";
 import type { ViewState } from "./view-state";
 
-export type ProjectParams = {
+type RouteParams = {
   project: string;
   metric?: string[];
   traffic?: string[];
@@ -20,7 +20,7 @@ export type ProjectParams = {
 
 export type ProjectView = {
   project: string;
-  params: ProjectParams;
+  params: RouteParams;
   state: ViewState;
   cursor: string | undefined;
   base: string;
@@ -42,7 +42,7 @@ function viewStateOf(search: ReadonlyURLSearchParams) {
  * const stats = useRead(scope.key("stats"), () => scope.stats());
  */
 export function useProjectView(): ProjectView {
-  const params = useParams<ProjectParams>();
+  const params = useParams<RouteParams>();
   const search = useSearchParams();
   const state = viewStateOf(search);
   const base = `/projects/${encodeURIComponent(params.project)}`;

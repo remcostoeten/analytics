@@ -3,7 +3,6 @@
 import type { ProjectScope } from "@spoar/client";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostTile } from "@/modules/shell/components/ghost";
-import { Link } from "@/shared/ui/link";
 
 import { ReadFailure, RefreshNote } from "@/modules/session/components/read-failure";
 import { readyValue, useReadOf, useReads } from "@/shared/query/read";
@@ -14,9 +13,7 @@ import { statsQuery, timeseriesQuery } from "../queries";
 import type { MetricView } from "../metrics";
 import { viewQuery } from "../view-state";
 import type { ViewState } from "../view-state";
-import { AnimatedNumber } from "./animated-number";
-import { ChangeBadge } from "./change-badge";
-import { Sparkline } from "./sparkline";
+import { MetricCard } from "./metric-card";
 
 type Props = {
   scope: ProjectScope;
@@ -64,30 +61,16 @@ export function MetricRail({ scope, state, base, current }: Props) {
   return (
     <div className="grid min-w-0 gap-2">
       <nav aria-label="Metrics" className="rail">
-        {metricViews.map((view, index) => {
-          const stat = data?.[view.stat];
-          const sparkline = readyValue(sparklines[index]);
-          const selected = view.slug === current.slug;
-          return (
-            <Link
-              key={view.slug}
-              href={`${metricPath(base, view)}${viewQuery(state)}`}
-              aria-current={selected ? "page" : undefined}
-              className="metric-card"
-            >
-              <span className="metric-head">
-                <span className="metric-label text-sm">{view.label}</span>
-                <ChangeBadge change={stat?.change ?? null} lowerIsBetter={view.lowerIsBetter} />
-              </span>
-              {stat ? (
-                <AnimatedNumber value={stat.value} format={view.format} className="metric-value" />
-              ) : (
-                <span className="metric-value">–</span>
-              )}
-              <Sparkline points={sparkline?.data ?? []} />
-            </Link>
-          );
-        })}
+        {metricViews.map((view, index) => (
+          <MetricCard
+            key={view.slug}
+            view={view}
+            stats={data}
+            points={readyValue(sparklines[index])?.data ?? []}
+            href={`${metricPath(base, view)}${viewQuery(state)}`}
+            selected={view.slug === current.slug}
+          />
+        ))}
       </nav>
       {stats.status === "failed" ? (
         <ReadFailure read={stats} what="the totals" layout="inline" className="px-1" />
