@@ -15,4 +15,5 @@ export type {
   QueryValue,
   RequestInput,
 } from "./types";
+export { withQuery } from "./url";
 export { deleteJson, getJson, patchJson, postJson, putJson } from "./verbs";

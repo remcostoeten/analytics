@@ -1,5 +1,4 @@
 import type { CreatedToken, CreateToken, TokenList } from "@spoar/contract";
-import type { Json } from "@spoar/shared/http";
 import type { TokenID } from "@spoar/shared/semantic";
 
 import { toBody } from "../body";
@@ -24,12 +23,6 @@ export function tokensAdmin(send: Send): TokensAdmin {
     list: () => send.json<TokenList>({ method: "GET", path: "/v2/tokens" }),
     create: (token) =>
       send.json<CreatedToken>({ method: "POST", path: "/v2/tokens", body: toBody(token) }),
-    revoke: async (token) => {
-      const result = await send.json<Json>({
-        method: "DELETE",
-        path: `/v2/tokens/${encodeURIComponent(token)}`,
-      });
-      return result.ok ? { ok: true, value: null } : result;
-    },
+    revoke: (token) => send.remove(`/v2/tokens/${encodeURIComponent(token)}`),
   };
 }

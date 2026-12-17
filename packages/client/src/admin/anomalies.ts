@@ -18,12 +18,11 @@ export type AnomaliesAdmin<Projects extends string> = {
  * await anomalies.dismiss("skriuw", "anm_0f8c2a4e-6b1d-4c3a-9e2f-7a8b9c0d1e2f");
  */
 export function anomaliesAdmin<Projects extends string>(send: Send): AnomaliesAdmin<Projects> {
-  async function change(project: Projects, id: string, action: "dismiss" | "restore") {
-    const result = await send.json<AnomalyResponse>({
+  function change(project: Projects, id: string, action: "dismiss" | "restore") {
+    return send.data<AnomalyResponse["data"]>({
       method: "POST",
       path: `/v2/projects/${encodeURIComponent(project)}/anomalies/${encodeURIComponent(id)}/${action}`,
     });
-    return result.ok ? { ok: true as const, value: result.value.data } : result;
   }
 
   return {

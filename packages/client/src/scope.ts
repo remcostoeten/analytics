@@ -41,7 +41,15 @@ export type Scope<Extra> = Extra & {
   ) => ScopeKey<Route, RouteArgs<Extra, Route>>;
 };
 
-function iso(value: DateInput) {
+/**
+ * @name iso
+ * @description A date as the API reads it: a `Date` becomes its ISO 8601 string, a string passes
+ * through unchanged.
+ *
+ * @example
+ * iso(new Date(0)); // "1970-01-01T00:00:00.000Z"
+ */
+export function iso(value: DateInput) {
   return value instanceof Date ? value.toISOString() : value;
 }
 

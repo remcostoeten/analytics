@@ -88,6 +88,8 @@ export type Call = {
 
 export type Send = {
   json: <Body>(call: Call) => ClientResult<Body>;
+  data: <Value>(call: Call) => ClientResult<Value>;
+  remove: (path: string) => ClientResult<null>;
   text: (call: Call) => ClientResult<string>;
   bytes: (call: Call) => ClientResult<ArrayBuffer>;
 };
