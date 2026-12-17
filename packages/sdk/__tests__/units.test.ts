@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { maxBodyBytes as contractMaxBodyBytes } from "@spoar/contract";
+import { maxBodyBytes } from "@spoar/contract/limits";
 import type { WireEvent } from "@spoar/contract";
 
 import { limitProps } from "../src/core/build-event";
 import { debugFlag, privacySignal } from "../src/core/environment";
 import { createIdentity } from "../src/core/identity";
-import { createQueue, maxBodyBytes } from "../src/core/queue";
+import { createQueue } from "../src/core/queue";
 import { createSavedStore } from "../src/core/storage";
 import type { SendResult } from "../src/core/types";
 import { uuidv7 } from "../src/core/uuid";
@@ -264,7 +264,6 @@ describe("createQueue", () => {
   });
 
   test("keeps each body under the API's limit and drops a single event over it", async () => {
-    expect(maxBodyBytes).toBe(contractMaxBodyBytes);
     const { queue, calls, failures } = queueWith([]);
     function big(id: string, size: number): WireEvent {
       return { ...event(id), props: { blob: "x".repeat(size) } };

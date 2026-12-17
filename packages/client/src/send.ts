@@ -1,6 +1,6 @@
-import type { ErrorCode } from "@spoar/contract";
-import { request } from "@spoar/shared/http";
-import type { Fetcher, HttpError, HttpErrorKind, Json, JsonBody, Query } from "@spoar/shared/http";
+import type { ErrorCode, errorCatalog } from "@spoar/contract";
+import { isRecord, request, trimSlash, withQuery } from "@spoar/shared/http";
+import type { Fetcher, HttpError, HttpErrorKind, Json, JsonBody } from "@spoar/shared/http";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Milliseconds, Nullable } from "@spoar/shared/semantic";
@@ -13,8 +13,6 @@ import type {
   ClientResult,
   Send,
 } from "./types";
-
-type JsonRecord = { [key: string]: Json };
 
 const defaultTimeoutMs = 10_000;
 
@@ -32,7 +30,7 @@ const statusOf = {
   RATE_LIMITED: 429,
   INTERNAL: 500,
   UNAVAILABLE: 503,
-} satisfies { [Code in ErrorCode]: number };
+} satisfies { [Code in ErrorCode]: (typeof errorCatalog)[Code]["status"] };
 
 const kindCodes = {
   url: "BAD_URL",
@@ -46,10 +44,6 @@ const kindCodes = {
 
 function isErrorCode(value: string): value is ErrorCode {
   return Object.hasOwn(statusOf, value);
-}
-
-function isRecord(value: Json | undefined): value is JsonRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function readJson(text: Nullable<string>): Json | undefined {
@@ -116,16 +110,6 @@ function trusted<Body>(body: Json): Result<Body, string> {
   return ok(body as Body);
 }
 
-function withQuery(url: string, query: Query | undefined) {
-  const target = new URL(url);
-  for (const [name, value] of Object.entries(query ?? {})) {
-    for (const item of Array.isArray(value) ? value : [value]) {
-      if (item !== null && item !== undefined) target.searchParams.append(name, String(item));
-    }
-  }
-  return target.toString();
-}
-
 function combinedSignal(caller: AbortSignal | undefined, timeoutMs: Milliseconds) {
   const timeout = AbortSignal.timeout(timeoutMs);
   return caller ? AbortSignal.any([caller, timeout]) : timeout;
@@ -144,7 +128,8 @@ function failure(code: ClientErrorCode, message: string): ClientError {
 /**
  * @name createSend
  * @description Builds the one HTTP layer every client method uses: `json` for routes that answer
- * JSON, `text` for CSV and SQL downloads and `bytes` for binary ones. All add the bearer token or browser credentials from
+ * JSON, `data` for the ones that wrap it in `{ data }`, `remove` for `DELETE` routes that answer
+ * nothing, `text` for CSV and SQL downloads and `bytes` for binary ones. All add the bearer token or browser credentials from
  * the options, append the query string (repeating array values), stop after `timeoutMs`, and turn
  * any failure into a `ClientError` whose `code` is the API's own code when the body carries one.
  * A `token` that is the empty string (an unset environment variable) answers `NO_TOKEN` without
@@ -155,8 +140,7 @@ function failure(code: ClientErrorCode, message: string): ClientError {
  * const stats = await send.json<StatsResponse>({ method: "GET", path: "/v2/projects/skriuw/stats" });
  */
 export function createSend(options: ClientOptions): Send {
-  let base = options.endpoint;
-  while (base.endsWith("/")) base = base.slice(0, -1);
+  const base = trimSlash(options.endpoint);
   const authorization: { [name: string]: string } = options.token
     ? { authorization: `Bearer ${options.token}` }
     : {};
@@ -185,7 +169,7 @@ export function createSend(options: ClientOptions): Send {
 
   async function bytes(call: Call): ClientResult<ArrayBuffer> {
     if (noToken) return err(noToken);
-    const url = withQuery(`${base}${call.path}`, call.query);
+    const url = withQuery(`${base}${call.path}`, call.query).toString();
     const timeoutMs = call.timeoutMs ?? options.timeoutMs ?? defaultTimeoutMs;
     const body: JsonBody | undefined = call.body;
     try {
@@ -223,5 +207,15 @@ export function createSend(options: ClientOptions): Send {
     return content.ok ? ok(new TextDecoder().decode(content.value)) : content;
   }
 
-  return { json, text, bytes };
+  async function data<Value>(call: Call): ClientResult<Value> {
+    const answer = await json<{ data: Value }>(call);
+    return answer.ok ? ok(answer.value.data) : answer;
+  }
+
+  async function remove(path: string): ClientResult<null> {
+    const answer = await json<Json>({ method: "DELETE", path });
+    return answer.ok ? ok(null) : answer;
+  }
+
+  return { json, data, text, bytes, remove };
 }

@@ -1,4 +1,5 @@
 import type { AlertEvent, AlertEventName, WebhookBody } from "@spoar/contract";
+import { isRecord } from "@spoar/shared/http";
 import type { Json } from "@spoar/shared/http";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
@@ -18,8 +19,6 @@ export type AlertVerifyCode = "NO_SECRET" | "BAD_SIGNATURE" | "STALE_TIMESTAMP" 
 
 export type AlertVerifyError = { code: AlertVerifyCode; message: string };
 
-type JsonRecord = { [key: string]: Json };
-
 const toleranceSeconds = 5 * 60;
 const encoder = new TextEncoder();
 const knownEvents = {
@@ -35,10 +34,6 @@ const signaturePattern = /^sha256=([0-9a-f]{64})$/;
 
 function failure(code: AlertVerifyCode, message: string) {
   return err<AlertVerifyError>({ code, message });
-}
-
-function isRecord(value: Json | undefined): value is JsonRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isKnownEvent(name: string): name is AlertEventName {

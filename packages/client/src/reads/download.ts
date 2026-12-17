@@ -1,22 +1,20 @@
-import type { MapLevel, PathDirection } from "@spoar/contract";
 import type { SessionID, VisitorID } from "@spoar/shared/semantic";
 
 import { basePath, toQuery } from "../scope";
-import type { ClientResult, Dimension, Download, Metric, ScopeState, Send } from "../types";
+import type { ClientResult, Dimension, Download, Page, ScopeState, Send } from "../types";
+import type { BreakdownOptions } from "./aggregate";
+import type { EventsOptions } from "./details";
+import type { MapOptions, PathsOptions } from "./explore";
 
-export type DownloadPage = Download & { limit?: number };
+export type AsDownload<Options extends Page> = Omit<Options, "cursor"> & Download;
+
+export type DownloadPage = AsDownload<Page>;
 
 export type DownloadReads = {
-  breakdown: (
-    dimension: Dimension,
-    options: DownloadPage & { metrics?: readonly Metric[] },
-  ) => ClientResult<string>;
-  paths: (
-    page: string,
-    options: DownloadPage & { direction?: PathDirection },
-  ) => ClientResult<string>;
-  map: (options: DownloadPage & { level?: MapLevel }) => ClientResult<string>;
-  events: (options: DownloadPage & { name?: string }) => ClientResult<string>;
+  breakdown: (dimension: Dimension, options: AsDownload<BreakdownOptions>) => ClientResult<string>;
+  paths: (page: string, options: AsDownload<PathsOptions>) => ClientResult<string>;
+  map: (options: AsDownload<MapOptions>) => ClientResult<string>;
+  events: (options: AsDownload<EventsOptions>) => ClientResult<string>;
   visitors: (options: DownloadPage) => ClientResult<string>;
   sessions: (options: DownloadPage) => ClientResult<string>;
 };

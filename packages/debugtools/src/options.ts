@@ -1,5 +1,6 @@
 import type { Fetcher } from "@spoar/shared/http";
-import type { ProjectID, Timestamp } from "@spoar/shared/semantic";
+import type { ConsoleGrant } from "@spoar/shared/console";
+import type { ProjectID } from "@spoar/shared/semantic";
 
 import type { ConsoleHost } from "./host";
 import type { ConsoleSections } from "./sections";
@@ -9,12 +10,11 @@ export type ConsoleAuth = "widget" | "session";
 
 export type LauncherSide = "left" | "right";
 
-export type ConsoleTab = "page" | "events" | "sql";
+export const consoleTabs = ["page", "events", "sql"] as const;
 
-export type WidgetGrant = {
-  token: string;
-  expiresAt: Timestamp;
-};
+export type ConsoleTab = (typeof consoleTabs)[number];
+
+export type WidgetGrant = Omit<ConsoleGrant, "project">;
 
 export type DebugtoolsOptions = {
   endpoint: string;

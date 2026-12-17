@@ -12,7 +12,7 @@ import { migrationsDirectory, readMigrations } from "@spoar/engine/db/migration-
 
 import { publicKey, secretKey } from "../ports";
 
-export type WireEvent = {
+type WireEvent = {
   id: string;
   name: string;
   ts: string;

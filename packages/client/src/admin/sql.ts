@@ -8,7 +8,6 @@ import type {
   SavedQueryResponse,
   UpdateSavedQuery,
 } from "@spoar/contract";
-import type { Json } from "@spoar/shared/http";
 
 import { toBody } from "../body";
 import type { ClientResult, Send } from "../types";
@@ -57,9 +56,6 @@ export function sqlAdmin(send: Send): SqlAdmin {
         path: savedPath(query),
         body: toBody(changes),
       }),
-    remove: async (query) => {
-      const result = await send.json<Json>({ method: "DELETE", path: savedPath(query) });
-      return result.ok ? { ok: true, value: null } : result;
-    },
+    remove: (query) => send.remove(savedPath(query)),
   };
 }

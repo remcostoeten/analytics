@@ -9,7 +9,6 @@ import type {
   UpdatedIssue,
   UpdateIssue,
 } from "@spoar/contract";
-import type { Json } from "@spoar/shared/http";
 import type { IssueID } from "@spoar/shared/semantic";
 
 import { basePath } from "../scope";
@@ -71,12 +70,6 @@ export function issueReads(send: Send, state: ScopeState): ProjectIssueReads {
         path: `${base}/error-rules`,
         body: toBody(rule),
       }),
-    removeErrorRule: async (rule) => {
-      const result = await send.json<Json>({
-        method: "DELETE",
-        path: `${base}/error-rules/${encodeURIComponent(rule)}`,
-      });
-      return result.ok ? { ok: true, value: null } : result;
-    },
+    removeErrorRule: (rule) => send.remove(`${base}/error-rules/${encodeURIComponent(rule)}`),
   };
 }

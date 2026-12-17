@@ -8,7 +8,7 @@ import { sessionKey } from "../core/identity";
 import { definePlugin } from "../core/plugin-host";
 import { maskText, scrubEvent } from "./scrub";
 import { replayUrl, sendChunk } from "./upload";
-import type { Fetcher } from "./upload";
+import type { Fetcher } from "@spoar/shared/http";
 
 export type ReplayOptions = {
   sampleRate?: number;

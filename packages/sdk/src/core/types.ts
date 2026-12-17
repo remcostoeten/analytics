@@ -1,17 +1,23 @@
-import type { IngestResult, PropValue, WireEvent } from "@spoar/contract";
+import type { IngestEnvelope, IngestResult, Props, WireEvent } from "@spoar/contract";
 
-export type Props = { [key: string]: PropValue };
+export type { Props };
+
 export type NoProps = Record<never, never>;
 export type EventMap = { [name: string]: Props };
 export type EventName<Events extends EventMap> = Extract<keyof Events, string>;
-export type PropsArgs<
+export type EventArgs<
   Events extends EventMap,
   Name extends EventName<Events>,
+  Empty extends unknown[] = [],
 > = string extends keyof Events
   ? [props?: Props]
   : [keyof Events[Name]] extends [never]
-    ? []
+    ? Empty
     : [props: Events[Name]];
+export type PropsArgs<Events extends EventMap, Name extends EventName<Events>> = EventArgs<
+  Events,
+  Name
+>;
 
 export type GroupMap = { [type: string]: Props };
 export type GroupType<Groups extends GroupMap> = Extract<keyof Groups, string>;
@@ -25,11 +31,7 @@ export type ConsentStatus = "granted" | "denied" | "unset";
 export type Mode = "auto" | "development" | "production";
 export type Level = "error" | "warning" | "info";
 
-export type Envelope = {
-  v: 1;
-  sentAt: string;
-  events: WireEvent[];
-};
+export type Envelope = IngestEnvelope;
 
 export type SendResult =
   | { ok: true; result: IngestResult }

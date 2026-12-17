@@ -1,8 +1,8 @@
-import type { WireEvent } from "@spoar/contract";
+import type { IssueLevel, WireEvent } from "@spoar/contract";
 
 import { pageviews } from "../plugins/pageviews";
 import { beacon } from "../transports/beacon";
-import { buildEvent, limitProps } from "./build-event";
+import { buildEvent, describe, limitProps } from "./build-event";
 import { browserConfig, mergeConfig } from "./config";
 import {
   browserContext,
@@ -36,12 +36,6 @@ import { uuidv7 } from "./uuid";
 type Registry = { [Name in Listener]: Set<Handlers[Name]> };
 
 const maxSaved = 100;
-
-function describe(error: unknown) {
-  return error instanceof Error
-    ? { type: error.name, message: error.message, stack: error.stack }
-    : { type: "Error", message: String(error) };
-}
 
 /**
  * @name createAnalytics
@@ -190,7 +184,7 @@ export function createAnalytics<Events extends EventMap = EventMap>(
 
   function capture(
     message: string,
-    fallback: "error" | "warning",
+    fallback: IssueLevel,
     context: ErrorContext,
     tags: Props,
     extra: Props,

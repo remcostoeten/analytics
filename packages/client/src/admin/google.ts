@@ -1,5 +1,4 @@
 import type { ConnectSearchConsole, SearchConnection, SearchConsoleSignIn } from "@spoar/contract";
-import type { Json } from "@spoar/shared/http";
 
 import { toBody } from "../body";
 import type { ClientResult, Send } from "../types";
@@ -29,9 +28,6 @@ export function googleAdmin(send: Send): GoogleAdmin {
         path: "/v2/search-console/connect",
         body: toBody(options),
       }),
-    disconnect: async () => {
-      const result = await send.json<Json>({ method: "DELETE", path: "/v2/search-console" });
-      return result.ok ? { ok: true, value: null } : result;
-    },
+    disconnect: () => send.remove("/v2/search-console"),
   };
 }

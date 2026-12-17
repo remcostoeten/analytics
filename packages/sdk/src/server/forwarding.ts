@@ -1,3 +1,5 @@
+import { trimSlash } from "@spoar/shared/http";
+
 import type { WaitUntil } from "./types";
 
 export type VisitorDetails = {
@@ -86,8 +88,7 @@ export function siteOrigin(headers: Headers, url?: string): string | null {
  * eventsUrl("https://api.analytics.remcostoeten.nl/"); // "https://api.analytics.remcostoeten.nl/v2/events"
  */
 export function eventsUrl(endpoint: string): string {
-  let base = endpoint;
-  while (base.endsWith("/")) base = base.slice(0, -1);
+  const base = trimSlash(endpoint);
   return base.endsWith("/v2/events") ? base : `${base}/v2/events`;
 }
 

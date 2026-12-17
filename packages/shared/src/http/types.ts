@@ -3,7 +3,9 @@ import type { Milliseconds, Nullable } from "../semantic";
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
-export type JsonBody = Json[] | { [key: string]: Json };
+export type JsonRecord = { [key: string]: Json };
+
+export type JsonBody = Json[] | JsonRecord;
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 

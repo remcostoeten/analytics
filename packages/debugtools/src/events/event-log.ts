@@ -3,7 +3,7 @@ import type { Nullable } from "@spoar/shared/semantic";
 
 import type { ConsoleHost } from "../host";
 
-export type EventStatus = "accepted" | "rejected" | "dropped" | "failed";
+type EventStatus = "accepted" | "rejected" | "dropped" | "failed";
 
 export type EventEntry = {
   key: number;

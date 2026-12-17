@@ -12,8 +12,6 @@ import type {
   UpdateProject,
 } from "@spoar/contract";
 
-import type { Json } from "@spoar/shared/http";
-
 import { toBody } from "../body";
 import type { ClientResult, Send } from "../types";
 
@@ -71,9 +69,6 @@ export function projectsAdmin<Projects extends string>(send: Send): ProjectsAdmi
         path: `${projectPath(project)}/keys/check`,
         body: toBody(input),
       }),
-    remove: async (project) => {
-      const result = await send.json<Json>({ method: "DELETE", path: projectPath(project) });
-      return result.ok ? { ok: true, value: null } : result;
-    },
+    remove: (project) => send.remove(projectPath(project)),
   };
 }

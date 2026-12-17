@@ -10,15 +10,20 @@ export type {
 export { discord, mail, webhook } from "@spoar/client";
 export type {
   AlertsAdmin,
+  Dimension,
   DiscordTarget,
   Email,
+  ExternalAlertInput,
   HttpsUrl,
   IssuesOptions,
+  MailOptions,
   MailTarget,
+  Metric,
   Recipients,
   Subscription,
   Target,
   UniqueNames,
+  UrlOptions,
   WebhookTarget,
 } from "@spoar/client";
 export { createAdmin } from "./create-admin";
@@ -27,6 +32,7 @@ export type {
   AdminBreakdownOptions,
   AdminLifecycleOptions,
   AdminReadOptions,
+  AdminStickinessOptions,
   AdminTimeseriesOptions,
   ReadsAdmin,
 } from "./create-admin";

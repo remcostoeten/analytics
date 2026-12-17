@@ -1,8 +1,7 @@
 import type { IngestResult } from "@spoar/contract";
+import type { Fetcher } from "@spoar/shared/http";
 
 import type { SendResult, Transport } from "../core/types";
-
-type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
 export type BeaconOptions = {
   endpoint: string;

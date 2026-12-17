@@ -1,7 +1,9 @@
 import type { WireGroups } from "@spoar/contract";
+import type { Fetcher } from "@spoar/shared/http";
 
 import type {
   ErrorContext,
+  EventArgs,
   EventMap,
   EventName,
   FlushResult,
@@ -12,7 +14,7 @@ import type {
   Props,
 } from "../core/types";
 
-export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
+export type { Fetcher };
 export type WaitUntil = (promise: Promise<unknown>) => void;
 
 export type ServerConfig = {
@@ -50,14 +52,10 @@ export type ServerError = {
 export type ServerResult = FlushResult &
   ({ ok: true; error: null } | { ok: false; error: ServerError });
 
-export type ServerArgs<
-  Events extends EventMap,
-  Name extends EventName<Events>,
-> = string extends keyof Events
-  ? [props?: Props, context?: RequestContext]
-  : [keyof Events[Name]] extends [never]
-    ? [props?: NoProps, context?: RequestContext]
-    : [props: Events[Name], context?: RequestContext];
+export type ServerArgs<Events extends EventMap, Name extends EventName<Events>> = [
+  ...EventArgs<Events, Name, [props?: NoProps]>,
+  context?: RequestContext,
+];
 
 export type Handler<Args extends unknown[]> = (
   request: Request,
