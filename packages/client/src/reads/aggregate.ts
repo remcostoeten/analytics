@@ -1,10 +1,10 @@
 import type {
   BreakdownResponse,
-  Interval,
   LiveEvent,
   LiveEvents,
   RealtimeResponse,
   StatsResponse,
+  TimeseriesQuery,
   TimeseriesResponse,
 } from "@spoar/contract";
 import type { Result } from "@spoar/shared/result";
@@ -20,7 +20,7 @@ import type {
   Send,
 } from "../types";
 
-export type TimeseriesOptions = { interval?: Interval; compare?: "previous" };
+export type TimeseriesOptions = Pick<TimeseriesQuery, "interval" | "compare">;
 
 export type BreakdownOptions = Page & { metrics?: readonly Metric[] };
 

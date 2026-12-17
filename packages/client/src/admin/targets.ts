@@ -5,26 +5,22 @@ import type {
   AlertTargetList,
   DeliveriesQuery,
   ExternalAlertSent,
-  ExternalSeverity,
   RotatedSecret,
+  SendExternalAlert,
   TargetChanges,
   TargetChangesResponse,
   TargetTest,
 } from "@spoar/contract";
 import type { Json } from "@spoar/shared/http";
+import type { Nullable } from "@spoar/shared/semantic";
 
 import { iso } from "../scope";
-import type { ClientResult, Send } from "../types";
+import type { ClientResult, DateInput, Send } from "../types";
+import type { WebUrl } from "./annotations";
 
-export type ExternalAlertInput = {
-  source: string;
-  kind: string;
-  severity: ExternalSeverity;
-  title: string;
-  key: string;
-  detail?: string | null;
-  url?: `http://${string}` | `https://${string}` | null;
-  occurredAt?: Date | string;
+export type ExternalAlertInput = Omit<SendExternalAlert, "url" | "occurredAt"> & {
+  url?: Nullable<WebUrl>;
+  occurredAt?: DateInput;
 };
 
 import type {

@@ -1,13 +1,11 @@
 import type {
   builtInDimensions,
   builtInMetrics,
-  Environment,
   ErrorCode,
   ErrorDetails,
   FilterQuery,
-  Period,
+  PageQuery,
   RangeQuery,
-  TrafficFilter,
 } from "@spoar/contract";
 import type { Fetcher, HttpMethod, JsonBody, Query } from "@spoar/shared/http";
 import type { Result } from "@spoar/shared/result";
@@ -31,17 +29,12 @@ export type DateInput = Date | Timestamp;
 
 export type ReadOptions = RangeQuery & Omit<FilterQuery, "filter"> & { filter?: Filters };
 
-export type ScopeState = {
+export type ScopeState = Omit<ReadOptions, "filter"> & {
   project: Nullable<string>;
-  from?: Timestamp;
-  to?: Timestamp;
-  period?: Period;
-  traffic?: TrafficFilter;
-  environment?: Environment;
   filter: Filters;
 };
 
-export type Page = { limit?: number; cursor?: string };
+export type Page = PageQuery;
 
 export type DownloadFormat = "csv" | "sql";
 

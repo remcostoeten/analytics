@@ -1,4 +1,4 @@
-import type { Annotation, AnnotationResponse } from "@spoar/contract";
+import type { Annotation, AnnotationResponse, MarkRelease } from "@spoar/contract";
 import type { Json } from "@spoar/shared/http";
 import type { Nullable } from "@spoar/shared/semantic";
 
@@ -6,11 +6,9 @@ import { iso } from "../scope";
 import type { ClientResult, Send } from "../types";
 import type { AnnotationDate, WebUrl } from "./annotations";
 
-export type ReleaseMark = {
-  release: string;
+export type ReleaseMark = Omit<MarkRelease, "date" | "url"> & {
   date?: AnnotationDate;
   url?: Nullable<WebUrl>;
-  note?: Nullable<string>;
 };
 
 export type ReleasesAdmin<Projects extends string> = {
