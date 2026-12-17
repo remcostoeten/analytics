@@ -1,5 +1,5 @@
 import type { ErrorCode, errorCatalog } from "@spoar/contract";
-import { request, withQuery } from "@spoar/shared/http";
+import { isRecord, request, trimSlash, withQuery } from "@spoar/shared/http";
 import type { Fetcher, HttpError, HttpErrorKind, Json, JsonBody } from "@spoar/shared/http";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
@@ -13,8 +13,6 @@ import type {
   ClientResult,
   Send,
 } from "./types";
-
-type JsonRecord = { [key: string]: Json };
 
 const defaultTimeoutMs = 10_000;
 
@@ -46,10 +44,6 @@ const kindCodes = {
 
 function isErrorCode(value: string): value is ErrorCode {
   return Object.hasOwn(statusOf, value);
-}
-
-function isRecord(value: Json | undefined): value is JsonRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function readJson(text: Nullable<string>): Json | undefined {
@@ -146,8 +140,7 @@ function failure(code: ClientErrorCode, message: string): ClientError {
  * const stats = await send.json<StatsResponse>({ method: "GET", path: "/v2/projects/skriuw/stats" });
  */
 export function createSend(options: ClientOptions): Send {
-  let base = options.endpoint;
-  while (base.endsWith("/")) base = base.slice(0, -1);
+  const base = trimSlash(options.endpoint);
   const authorization: { [name: string]: string } = options.token
     ? { authorization: `Bearer ${options.token}` }
     : {};

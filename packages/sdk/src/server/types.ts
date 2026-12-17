@@ -1,4 +1,5 @@
 import type { WireGroups } from "@spoar/contract";
+import type { Fetcher } from "@spoar/shared/http";
 
 import type {
   ErrorContext,
@@ -13,7 +14,7 @@ import type {
   Props,
 } from "../core/types";
 
-export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
+export type { Fetcher };
 export type WaitUntil = (promise: Promise<unknown>) => void;
 
 export type ServerConfig = {

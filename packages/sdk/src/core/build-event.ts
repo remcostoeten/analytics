@@ -23,14 +23,8 @@ export type PageFacts = {
   referrer: string | null;
 };
 
-export type EventInput = {
-  id: string;
-  name: string;
-  ts: string;
-  visitor: string;
-  session: string;
+export type EventInput = Pick<WireEvent, "id" | "name" | "ts" | "visitor" | "session" | "props"> & {
   page: PageFacts;
-  props: Props;
   context: WireContext;
 };
 
@@ -38,6 +32,21 @@ const longKeys = new Set<string>(longPropKeys);
 
 function isPrimitive(value: unknown): value is Props[string] {
   return value === null || ["string", "number", "boolean"].includes(typeof value);
+}
+
+/**
+ * @name describe
+ * @description The name, message and stack of a thrown value. Anything that is not an `Error` is
+ * read as an `Error` with its string form as the message.
+ *
+ * @example
+ * describe(new TypeError("bad")); // { type: "TypeError", message: "bad", stack: "..." }
+ * describe("oops"); // { type: "Error", message: "oops" }
+ */
+export function describe(error: unknown) {
+  return error instanceof Error
+    ? { type: error.name, message: error.message, stack: error.stack }
+    : { type: "Error", message: String(error) };
 }
 
 /**

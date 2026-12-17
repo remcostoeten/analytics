@@ -1,7 +1,7 @@
 import type { WireEvent } from "@spoar/contract";
 import { noop } from "@spoar/shared/noop";
 
-import type { Props } from "./types";
+import type { ConsentStatus, Props } from "./types";
 
 type Saved = {
   visitor?: string;
@@ -10,7 +10,7 @@ type Saved = {
   props?: Props;
   experiments?: Props;
   optOut?: boolean;
-  consent?: "granted" | "denied";
+  consent?: Exclude<ConsentStatus, "unset">;
   debug?: boolean;
   queue?: WireEvent[];
 };

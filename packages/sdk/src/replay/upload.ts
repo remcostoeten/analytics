@@ -1,6 +1,6 @@
-import { ingestUrl } from "../transports/beacon";
+import type { Fetcher } from "@spoar/shared/http";
 
-export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
+import { ingestUrl } from "../transports/beacon";
 
 export type ReplayTarget = { endpoint: string; key: string; session: string; visitor: string };
 

@@ -1,11 +1,11 @@
-import type { IngestResult, WireContext, WireEvent } from "@spoar/contract";
+import type { IngestResult, IssueLevel, WireContext, WireEvent } from "@spoar/contract";
 import { maxEventsPerBatch, maxTextLength } from "@spoar/contract/limits";
 import { hasKeys } from "@spoar/shared/records";
 
-import { buildEvent, limitProps } from "../core/build-event";
+import { buildEvent, describe, limitProps } from "../core/build-event";
 import { mergeConfig, parseConfig, readEnv } from "../core/config";
 import { serverRelease } from "../core/release";
-import type { ErrorContext, EventMap, EventName, GroupMap, Props } from "../core/types";
+import type { Envelope, ErrorContext, EventMap, EventName, GroupMap, Props } from "../core/types";
 import { uuidv7 } from "../core/uuid";
 import {
   adminSessionCookie,
@@ -53,12 +53,6 @@ function pathOf(request: Request | undefined) {
  * serverAnalytics.track("nightly_import"); // sent with visitor "server" and session "server"
  */
 export const serverVisitor = "server";
-
-function describe(error: unknown) {
-  return error instanceof Error
-    ? { type: error.name, message: error.message, stack: error.stack }
-    : { type: "Error", message: String(error) };
-}
 
 function failed(code: ServerErrorCode, message: string, count: number): ServerResult {
   return { ok: false, error: { code, message }, accepted: 0, duplicates: 0, failed: count };
@@ -114,11 +108,12 @@ export function createServerAnalytics<
     });
     if (from.origin) headers.set("origin", from.origin);
     if (from.cookie) headers.set("cookie", from.cookie);
+    const envelope: Envelope = { v: 1, sentAt: new Date().toISOString(), events };
     try {
       const response = await request(url, {
         method: "POST",
         headers,
-        body: JSON.stringify({ v: 1, sentAt: new Date().toISOString(), events }),
+        body: JSON.stringify(envelope),
       });
       if (!response.ok) {
         return failed("RA_INGEST_FAILED", `HTTP ${response.status}`, events.length);
@@ -225,7 +220,7 @@ export function createServerAnalytics<
 
   function capture(
     message: string,
-    fallback: "error" | "warning",
+    fallback: IssueLevel,
     from: ErrorContext & RequestContext,
     tags: Props,
     extra: Props,
