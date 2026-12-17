@@ -46,7 +46,12 @@ export type {
   TimeseriesOptions,
 } from "./reads/aggregate";
 export type { DetailReads, EventsOptions, PeopleReads, ProjectDetailReads } from "./reads/details";
-export type { DownloadPage, DownloadReads, ProjectDownloadReads } from "./reads/download";
+export type {
+  AsDownload,
+  DownloadPage,
+  DownloadReads,
+  ProjectDownloadReads,
+} from "./reads/download";
 export type {
   ExploreReads,
   HeatmapOptions,
@@ -65,6 +70,7 @@ export type {
   EventNamesOptions,
   LiveRowsOptions,
   LiveVisitorsOptions,
+  LogsOptions,
   ProjectOnlyReads,
   PropKeysOptions,
 } from "./reads/project";

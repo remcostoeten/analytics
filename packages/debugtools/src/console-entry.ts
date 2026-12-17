@@ -1,8 +1,9 @@
 export { Console } from "./console";
 export { LiveConsole } from "./live/live-console";
 export { clientSource, timeRanges } from "./source";
-export type { ConsoleSource, TimeRange } from "./source";
-export type { DebugtoolsOptions, WidgetGrant } from "./options";
+export type { ClientAccess, ConsoleSource, TimeRange } from "./source";
+export type { ConsoleHost, HostListener, HostListeners, HostStatus } from "./host";
+export type { ConsoleTab, DebugtoolsOptions, WidgetGrant } from "./options";
 export { defaultSections, resolveSections } from "./sections";
 export type { ConsoleSection, ConsoleSections, ResolvedSections } from "./sections";
 export { highlightLine, parseEmphasis } from "./highlight";
