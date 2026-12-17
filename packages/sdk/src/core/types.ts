@@ -4,14 +4,19 @@ export type Props = { [key: string]: PropValue };
 export type NoProps = Record<never, never>;
 export type EventMap = { [name: string]: Props };
 export type EventName<Events extends EventMap> = Extract<keyof Events, string>;
-export type PropsArgs<
+export type EventArgs<
   Events extends EventMap,
   Name extends EventName<Events>,
+  Empty extends unknown[] = [],
 > = string extends keyof Events
   ? [props?: Props]
   : [keyof Events[Name]] extends [never]
-    ? []
+    ? Empty
     : [props: Events[Name]];
+export type PropsArgs<Events extends EventMap, Name extends EventName<Events>> = EventArgs<
+  Events,
+  Name
+>;
 
 export type GroupMap = { [type: string]: Props };
 export type GroupType<Groups extends GroupMap> = Extract<keyof Groups, string>;
