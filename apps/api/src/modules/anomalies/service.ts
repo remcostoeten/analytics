@@ -1,3 +1,4 @@
+import { AnomalyStatusFilter, valuesOf } from "@spoar/contract";
 import type { AnomalyList, AnomalyResponse, TrafficAnomaly } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
 import type {
@@ -5,19 +6,16 @@ import type {
   AnomalySource,
   AnomalyStatus,
   AnomalyStore,
-  EngineError,
+  EngineReply,
 } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
-import { nextCursor, readPage, readRange } from "../reads/params";
+import { pageOut, readChoice, readPage, readRange } from "../reads/params";
 
 export type AnomaliesDeps = { store: AnomalyStore; source: AnomalySource };
 
-type Reply<Value> = Promise<Result<Value, EngineError>>;
-
-const statuses = new Set<string>(["open", "dismissed", "all"]);
+const statusMessage = `status must be one of ${valuesOf(AnomalyStatusFilter).join(", ")}`;
 
 function shape(record: AnomalyRecord): TrafficAnomaly {
   return {
@@ -40,12 +38,6 @@ function shape(record: AnomalyRecord): TrafficAnomaly {
   };
 }
 
-function statusFilter(value: Nullable<string>): Result<AnomalyStatus | "all", EngineError> {
-  const status = value ?? "open";
-  if (status === "open" || status === "dismissed" || status === "all") return ok(status);
-  return err(engineError("VALIDATION_FAILED", `status must be one of ${[...statuses].join(", ")}`));
-}
-
 function unavailable() {
   return err(engineError("UNAVAILABLE", "The anomaly store is not set"));
 }
@@ -64,7 +56,7 @@ export async function listAnomalies(
   project: ProjectID,
   params: URLSearchParams,
   now: Date,
-): Reply<AnomalyList> {
+): EngineReply<AnomalyList> {
   if (!deps) return unavailable();
   const ranged = new URLSearchParams(params);
   if (!ranged.has("period") && !ranged.has("from") && !ranged.has("to")) {
@@ -72,7 +64,7 @@ export async function listAnomalies(
   }
   const range = readRange(ranged, now);
   if (!range.ok) return range;
-  const status = statusFilter(params.get("status"));
+  const status = readChoice(params, "status", AnomalyStatusFilter, "open", () => statusMessage);
   if (!status.ok) return status;
   const page = readPage(params);
   if (!page.ok) return page;
@@ -83,10 +75,7 @@ export async function listAnomalies(
     ...page.value,
   });
   if (!listed.ok) return listed;
-  return ok({
-    data: listed.value.rows.map(shape),
-    nextCursor: nextCursor(page.value.offset, listed.value.rows.length, listed.value.total),
-  });
+  return ok(pageOut(page.value, listed.value, shape));
 }
 
 /**
@@ -103,7 +92,7 @@ export async function setAnomalyStatus(
   project: ProjectID,
   id: string,
   status: AnomalyStatus,
-): Reply<AnomalyResponse> {
+): EngineReply<AnomalyResponse> {
   if (!deps) return unavailable();
   const changed = await deps.store.setStatus(project, id, status);
   if (!changed.ok) return changed;

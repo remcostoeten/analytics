@@ -1,6 +1,6 @@
 import type { AddMember, GithubProfile, Member, UpdateMember } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
-import type { EngineError, MemberRecord } from "@spoar/engine";
+import type { EngineError, EngineReply, MemberRecord } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
@@ -8,8 +8,6 @@ import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 import { isOwner } from "../../access/rules";
 import type { AccessDeps, Caller } from "../../access/types";
 import type { GithubDirectory } from "./github";
-
-type Answer<Value> = Promise<Result<Value, EngineError>>;
 
 function memberShape(member: MemberRecord): Member {
   return {
@@ -41,7 +39,7 @@ async function unknownProject(deps: AccessDeps, projectIds: Nullable<ProjectID[]
 async function checkProjects(
   deps: AccessDeps,
   projectIds: Nullable<ProjectID[]> | undefined,
-): Promise<Result<null, EngineError>> {
+): EngineReply<null> {
   const missing = await unknownProject(deps, projectIds);
   if (!missing.ok) return missing;
   return missing.value === null
@@ -57,7 +55,7 @@ async function checkProjects(
  * @example
  * await listMembers(deps, caller);
  */
-export async function listMembers(deps: AccessDeps, caller: Caller): Answer<Member[]> {
+export async function listMembers(deps: AccessDeps, caller: Caller): EngineReply<Member[]> {
   const allowed = needOwner(caller);
   if (!allowed.ok) return allowed;
   const listed = await deps.members.list();
@@ -76,7 +74,7 @@ export async function lookupLogin(
   github: GithubDirectory,
   caller: Caller,
   login: string,
-): Answer<GithubProfile> {
+): EngineReply<GithubProfile> {
   const allowed = needOwner(caller);
   if (!allowed.ok) return allowed;
   const found = await github.lookup(login);
@@ -99,7 +97,7 @@ export async function addMember(
   github: GithubDirectory,
   caller: Caller,
   input: AddMember,
-): Answer<Member> {
+): EngineReply<Member> {
   const allowed = needOwner(caller);
   if (!allowed.ok) return allowed;
   const projects = await checkProjects(deps, input.projectIds);
@@ -139,7 +137,7 @@ export async function updateMember(
   caller: Caller,
   login: string,
   patch: UpdateMember,
-): Answer<Member> {
+): EngineReply<Member> {
   const allowed = needOwner(caller);
   if (!allowed.ok) return allowed;
   const current = await deps.members.find(login);
@@ -165,7 +163,11 @@ export async function updateMember(
  * @example
  * await removeMember(deps, caller, "octocat");
  */
-export async function removeMember(deps: AccessDeps, caller: Caller, login: string): Answer<null> {
+export async function removeMember(
+  deps: AccessDeps,
+  caller: Caller,
+  login: string,
+): EngineReply<null> {
   const allowed = needOwner(caller);
   if (!allowed.ok) return allowed;
   const current = await deps.members.find(login);

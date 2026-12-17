@@ -1,3 +1,4 @@
+import { ExportFormat, isOneOf } from "@spoar/contract";
 import type { EngineError } from "@spoar/engine";
 import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
@@ -5,7 +6,7 @@ import { t } from "elysia";
 
 import { csvLines } from "./csv";
 
-export type ExportFormat = "csv" | "json" | "sql";
+export type { ExportFormat };
 
 export type Listing = { data: unknown[]; nextCursor: string | null };
 
@@ -21,7 +22,7 @@ export const download = t.Unsafe<Response>(
   t.Any({ description: "text/csv, application/json or application/sql download" }),
 );
 
-const formats = new Set<string>(["csv", "json", "sql"]);
+const isExportFormat = isOneOf(ExportFormat);
 const contentTypes: { [format in ExportFormat]: string } = {
   csv: "text/csv; charset=utf-8",
   json: "application/json; charset=utf-8",
@@ -39,7 +40,7 @@ const insertBatch = 500;
  */
 export function exportFormat(request: Request): ExportFormat | null {
   const format = new URL(request.url).searchParams.get("format");
-  if (format && formats.has(format)) return format as ExportFormat;
+  if (format && isExportFormat(format)) return format;
   return request.headers.get("accept")?.includes("text/csv") ? "csv" : null;
 }
 

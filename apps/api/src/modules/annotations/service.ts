@@ -5,20 +5,19 @@ import type {
   CreateAnnotation,
   UpdateAnnotation,
 } from "@spoar/contract";
-import { engineError } from "@spoar/engine";
+import { engineError, invalid } from "@spoar/engine";
 import type {
   AnnotationPatch,
   AnnotationRecord,
   AnnotationStore,
   EngineError,
+  EngineReply,
 } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
-import { nextCursor, readPage, readRange } from "../reads/params";
-
-type Reply<Value> = Promise<Result<Value, EngineError>>;
+import { pageOut, readPage, readRange } from "../reads/params";
 
 /**
  * @name annotationShape
@@ -53,12 +52,7 @@ function toEndDate(value: Nullable<string> | undefined) {
 
 function checkSpan(date: Date, endDate: Nullable<Date>): Result<null, EngineError> {
   if (endDate === null || endDate >= date) return ok(null);
-  const message = "endDate must not be before date";
-  return err<EngineError>({
-    code: "VALIDATION_FAILED",
-    message,
-    details: { fields: [{ path: "/endDate", message }] },
-  });
+  return invalid("endDate must not be before date", "/endDate");
 }
 
 function missing(id: string) {
@@ -79,17 +73,14 @@ export async function listAnnotations(
   project: ProjectID,
   params: URLSearchParams,
   now: Date,
-): Reply<AnnotationList> {
+): EngineReply<AnnotationList> {
   const range = readRange(params, now);
   if (!range.ok) return range;
   const page = readPage(params);
   if (!page.ok) return page;
   const listed = await store.list(project, { ...range.value, ...page.value });
   if (!listed.ok) return listed;
-  return ok({
-    data: listed.value.rows.map(annotationShape),
-    nextCursor: nextCursor(page.value.offset, listed.value.rows.length, listed.value.total),
-  });
+  return ok(pageOut(page.value, listed.value, annotationShape));
 }
 
 /**
@@ -104,7 +95,7 @@ export async function createAnnotation(
   store: AnnotationStore,
   project: ProjectID,
   body: CreateAnnotation,
-): Reply<AnnotationResponse> {
+): EngineReply<AnnotationResponse> {
   const date = toDate(body.date);
   const endDate = toEndDate(body.endDate);
   const span = checkSpan(date, endDate);
@@ -135,7 +126,7 @@ export async function updateAnnotation(
   project: ProjectID,
   id: string,
   body: UpdateAnnotation,
-): Reply<AnnotationResponse> {
+): EngineReply<AnnotationResponse> {
   const current = await store.get(project, id);
   if (!current.ok) return current;
   if (!current.value) return missing(id);
@@ -167,7 +158,7 @@ export async function deleteAnnotation(
   store: AnnotationStore,
   project: ProjectID,
   id: string,
-): Reply<null> {
+): EngineReply<null> {
   const removed = await store.remove(project, id);
   if (!removed.ok) return removed;
   return removed.value ? ok(null) : missing(id);

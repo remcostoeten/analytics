@@ -12,6 +12,7 @@ import type {
 import { engineError, prepareQuery, queryViews } from "@spoar/engine";
 import type {
   EngineError,
+  EngineReply,
   QueryActor,
   QueryLog,
   QueryRunner,
@@ -32,8 +33,6 @@ export type QueryOptions = {
   limiter: RateLimiter;
   perMinute: number;
 };
-
-type Reply<Value> = Promise<Result<Value, EngineError>>;
 
 const historyLimit = 100;
 
@@ -78,7 +77,7 @@ export async function runQuery(
   actor: QueryActor,
   projectIds: string[],
   request: QueryRequest,
-): Reply<QueryResult> {
+): EngineReply<QueryResult> {
   const refused = await limited(options, actor);
   if (refused) return err(refused);
   const base = { actor, projectIds, statement: request.sql };
@@ -127,7 +126,7 @@ export async function explainQuery(
   actor: QueryActor,
   projectIds: string[],
   request: QueryRequest,
-): Reply<QueryPlan> {
+): EngineReply<QueryPlan> {
   const refused = await limited(options, actor);
   if (refused) return err(refused);
   const prepared = prepareQuery(request.sql, request.params ?? {});
@@ -147,7 +146,7 @@ export async function queryHistory(
   log: QueryLog,
   actor: QueryActor,
   everyone: boolean,
-): Reply<QueryHistory> {
+): EngineReply<QueryHistory> {
   const runs = await log.history(everyone ? null : actor, historyLimit);
   if (!runs.ok) return runs;
   return ok({
@@ -232,7 +231,7 @@ function missing() {
  * @example
  * await listSaved(options.saved);
  */
-export async function listSaved(store: SavedQueryStore): Reply<SavedQueryList> {
+export async function listSaved(store: SavedQueryStore): EngineReply<SavedQueryList> {
   const found = await store.list();
   return found.ok ? ok({ data: found.value.map(shapeSaved), nextCursor: null }) : found;
 }
@@ -244,7 +243,10 @@ export async function listSaved(store: SavedQueryStore): Reply<SavedQueryList> {
  * @example
  * await getSaved(options.saved, "sq_1");
  */
-export async function getSaved(store: SavedQueryStore, id: string): Reply<SavedQueryResponse> {
+export async function getSaved(
+  store: SavedQueryStore,
+  id: string,
+): EngineReply<SavedQueryResponse> {
   const found = await store.get(id);
   if (!found.ok) return found;
   return found.value ? ok({ data: shapeSaved(found.value) }) : missing();
@@ -262,7 +264,7 @@ export async function createSaved(
   store: SavedQueryStore,
   actor: QueryActor,
   body: CreateSavedQuery,
-): Reply<SavedQueryResponse> {
+): EngineReply<SavedQueryResponse> {
   const checked = checkable(body.sql);
   if (!checked.ok) return checked;
   const created = await store.create({
@@ -289,7 +291,7 @@ export async function changeSaved(
   owner: boolean,
   id: string,
   patch: UpdateSavedQuery | null,
-): Reply<SavedQueryResponse | null> {
+): EngineReply<SavedQueryResponse | null> {
   const found = await store.get(id);
   if (!found.ok) return found;
   if (!found.value) return missing();

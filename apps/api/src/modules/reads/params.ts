@@ -1,38 +1,27 @@
-import { engineError, findDimension } from "@spoar/engine";
-import type {
-  BuiltInMetric,
-  EngineError,
+import {
+  builtInMetrics,
   Environment,
+  ExportFormat,
   Interval,
-  Metric,
-  ReadFilter,
-  Traffic,
-} from "@spoar/engine";
-import { err, ok } from "@spoar/shared/result";
+  isOneOf,
+  TrafficFilter,
+} from "@spoar/contract";
+import type { Choices } from "@spoar/contract";
+import { findDimension, invalid } from "@spoar/engine";
+import type { Counted, EngineError, Metric, Offset, Range, ReadFilter } from "@spoar/engine";
+import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 
 import { exportPageSize } from "./export";
 
-export type Range = { from: Date; to: Date };
+export type { Range };
+
+export type Scoped<Scope, Extra = Record<never, never>> = { scope: Scope; range: Range } & Extra;
 
 const hourMs = 60 * 60 * 1000;
 const dayMs = 24 * hourMs;
 const periods = { "24h": 1, "7d": 7, "30d": 30, "90d": 90 } as const;
-const traffics = new Set<string>(["human", "bots", "internal", "all"]);
-const environments = new Set<string>(["production", "preview", "all"]);
-const intervals = new Set<string>(["hour", "day", "week", "month"]);
-const builtIns: { [name: string]: BuiltInMetric } = {
-  visitors: "visitors",
-  sessions: "sessions",
-  pageviews: "pageviews",
-  events: "events",
-  bounce_rate: "bounce_rate",
-  session_duration: "session_duration",
-  pages_per_session: "pages_per_session",
-  time_on_page: "time_on_page",
-  scroll_depth: "scroll_depth",
-  conversion_rate: "conversion_rate",
-};
+const builtIns = new Set<string>(builtInMetrics);
 // A filter parameter such as filter[country] or filter[prop:plan].
 const filterParameter = /^filter\[([^\]]+)\]$/;
 // A custom metric such as sum:prop.revenue or avg:prop.duration.
@@ -40,10 +29,10 @@ const customMetric = /^(sum|avg):prop\.([\w.-]{1,64})$/;
 const earliest = new Date("2020-01-01T00:00:00.000Z");
 export const maxLimit = 100;
 const defaultLimit = 20;
-const exportFormats = new Set<string>(["csv", "json", "sql"]);
+const isExportFormat = isOneOf(ExportFormat);
 
-function invalid<Value>(message: string): Result<Value, EngineError> {
-  return err(engineError("VALIDATION_FAILED", message));
+function isBuiltIn(name: string): name is (typeof builtInMetrics)[number] {
+  return builtIns.has(name);
 }
 
 function startOfHour(at: Date) {
@@ -103,9 +92,14 @@ export function previousRange(range: Range): Range {
  * @example
  * readTraffic(params); // ok("human")
  */
-export function readTraffic(params: URLSearchParams): Result<Traffic, EngineError> {
-  const traffic = params.get("traffic") ?? "human";
-  return traffics.has(traffic) ? ok(traffic as Traffic) : invalid(`Unknown traffic ${traffic}`);
+export function readTraffic(params: URLSearchParams): Result<TrafficFilter, EngineError> {
+  return readChoice(
+    params,
+    "traffic",
+    TrafficFilter,
+    "human",
+    (traffic) => `Unknown traffic ${traffic}`,
+  );
 }
 
 /**
@@ -117,10 +111,13 @@ export function readTraffic(params: URLSearchParams): Result<Traffic, EngineErro
  * readEnvironment(params); // ok("production")
  */
 export function readEnvironment(params: URLSearchParams): Result<Environment, EngineError> {
-  const environment = params.get("environment") ?? "production";
-  return environments.has(environment)
-    ? ok(environment as Environment)
-    : invalid("environment must be production, preview or all");
+  return readChoice(
+    params,
+    "environment",
+    Environment,
+    "production",
+    () => "environment must be production, preview or all",
+  );
 }
 
 /**
@@ -157,8 +154,7 @@ export function readFilters(
  * readMetric("sum:prop.revenue");
  */
 export function readMetric(name: string): Result<Metric, EngineError> {
-  const builtIn = builtIns[name];
-  if (builtIn) return ok({ kind: "built-in", name: builtIn });
+  if (isBuiltIn(name)) return ok({ kind: "built-in", name });
   const custom = customMetric.exec(name);
   if (custom?.[1] && custom[2]) {
     return ok({ kind: custom[1] === "sum" ? "sum" : "avg", name, key: custom[2] });
@@ -194,11 +190,14 @@ export function readMetrics(
  * readInterval(params, range);
  */
 export function readInterval(params: URLSearchParams, range: Range): Result<Interval, EngineError> {
-  const interval =
-    params.get("interval") ?? (range.to.getTime() - range.from.getTime() <= dayMs ? "hour" : "day");
-  return intervals.has(interval)
-    ? ok(interval as Interval)
-    : invalid(`Unknown interval ${interval}`);
+  const fallback = range.to.getTime() - range.from.getTime() <= dayMs ? "hour" : "day";
+  return readChoice(
+    params,
+    "interval",
+    Interval,
+    fallback,
+    (interval) => `Unknown interval ${interval}`,
+  );
 }
 
 /**
@@ -210,7 +209,7 @@ export function readInterval(params: URLSearchParams, range: Range): Result<Inte
  * limitCap(new URLSearchParams("format=csv")); // 1000
  */
 export function limitCap(params: URLSearchParams): number {
-  return exportFormats.has(params.get("format") ?? "") ? exportPageSize : maxLimit;
+  return isExportFormat(params.get("format") ?? "") ? exportPageSize : maxLimit;
 }
 
 /**
@@ -220,9 +219,7 @@ export function limitCap(params: URLSearchParams): number {
  * @example
  * readPage(params); // ok({ limit: 20, offset: 0 })
  */
-export function readPage(
-  params: URLSearchParams,
-): Result<{ limit: number; offset: number }, EngineError> {
+export function readPage(params: URLSearchParams): Result<Offset, EngineError> {
   const limit = Number(params.get("limit") ?? defaultLimit);
   const cap = limitCap(params);
   if (!Number.isInteger(limit) || limit < 1 || limit > cap) {
@@ -252,4 +249,55 @@ export function readPage(
 export function nextCursor(offset: number, count: number, total: number): string | null {
   const next = offset + count;
   return next < total ? Buffer.from(JSON.stringify({ o: next })).toString("base64url") : null;
+}
+
+/**
+ * @name readChoice
+ * @description One query parameter that must be a value of a finite set built with `oneOf`, or
+ * the fallback when it is missing. Any other value is `VALIDATION_FAILED` with the message built
+ * from the value that was sent.
+ *
+ * @example
+ * readChoice(params, "group", SpeedGroup, "route", (group) => `Unknown group ${group}`);
+ */
+export function readChoice<Value extends string, Fallback extends Value | null>(
+  params: URLSearchParams,
+  name: string,
+  schema: Choices<Value>,
+  fallback: Fallback,
+  message: (value: string) => string,
+): Result<Value | Fallback, EngineError> {
+  const value = params.get(name);
+  if (value === null) return ok(fallback);
+  return isOneOf(schema)(value) ? ok(value) : invalid(message(value));
+}
+
+/**
+ * @name pageOut
+ * @description The `{ data, nextCursor }` answer of a list route: each row of a counted page in
+ * its response shape, and the cursor for the page after it.
+ *
+ * @example
+ * return ok(pageOut(page.value, listed.value, shapeIssue));
+ */
+export function pageOut<Row, Shaped>(
+  page: Offset,
+  found: Counted<Row>,
+  shape: (row: Row) => Shaped,
+): { data: Shaped[]; nextCursor: string | null } {
+  return {
+    data: found.rows.map((row) => shape(row)),
+    nextCursor: nextCursor(page.offset, found.rows.length, found.total),
+  };
+}
+
+/**
+ * @name isoRange
+ * @description A range as ISO timestamps, the way responses echo it.
+ *
+ * @example
+ * isoRange({ from, to }); // { from: "2026-01-01T00:00:00.000Z", to: "2026-01-31T00:00:00.000Z" }
+ */
+export function isoRange(range: Range) {
+  return { from: range.from.toISOString(), to: range.to.toISOString() };
 }

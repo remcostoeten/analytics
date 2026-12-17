@@ -10,6 +10,7 @@ import { experienceScore, markRelease, metricScore } from "@spoar/engine";
 import type {
   AnnotationStore,
   EngineError,
+  EngineReply,
   ReleaseFacts,
   ReleaseScope,
   ReleaseStore,
@@ -20,13 +21,11 @@ import type { Result } from "@spoar/shared/result";
 import type { ProjectID } from "@spoar/shared/semantic";
 
 import { annotationShape } from "../annotations/service";
-import { nextCursor, readPage, readRange } from "../reads/params";
-import type { Range } from "../reads/params";
+import { isoRange, pageOut, readPage, readRange } from "../reads/params";
+import type { Scoped } from "../reads/params";
 import { minSamples } from "../speed/service";
 
-export type ReleasesScoped = { scope: ReleaseScope; range: Range };
-
-type Reply<Value> = Promise<Result<Value, EngineError>>;
+export type ReleasesScoped = Scoped<ReleaseScope>;
 
 type VitalValues = { [Name in VitalName]: number | null };
 
@@ -39,10 +38,6 @@ function round(value: number, digits: number) {
 
 function vitalDigits(metric: VitalName) {
   return metric === "cls" ? 3 : 0;
-}
-
-function iso(range: Range) {
-  return { from: range.from.toISOString(), to: range.to.toISOString() };
 }
 
 function errorRate(facts: ReleaseFacts) {
@@ -152,16 +147,12 @@ export async function releaseList(
   store: ReleaseStore,
   scoped: ReleasesScoped,
   params: URLSearchParams,
-): Reply<ReleaseList> {
+): EngineReply<ReleaseList> {
   const page = readPage(params);
   if (!page.ok) return page;
   const found = await store.list(scoped.scope, page.value);
   if (!found.ok) return found;
-  return ok({
-    data: found.value.rows.map(releaseRow),
-    nextCursor: nextCursor(page.value.offset, found.value.rows.length, found.value.total),
-    range: iso(scoped.range),
-  });
+  return ok({ ...pageOut(page.value, found.value, releaseRow), range: isoRange(scoped.range) });
 }
 
 /**
@@ -178,7 +169,7 @@ export async function releaseComparison(
   store: ReleaseStore,
   scoped: ReleasesScoped,
   params: URLSearchParams,
-): Reply<ReleaseComparison> {
+): EngineReply<ReleaseComparison> {
   const found = await store.compare(scoped.scope, params.get("base"), params.get("head"));
   if (!found.ok) return found;
   const { base, head } = found.value;
@@ -221,7 +212,7 @@ export async function releaseComparison(
         ttfb: vital("ttfb"),
       },
     },
-    range: iso(scoped.range),
+    range: isoRange(scoped.range),
   });
 }
 
@@ -239,7 +230,7 @@ export async function markDeploy(
   project: ProjectID,
   body: MarkRelease,
   now: Date,
-): Promise<Result<{ response: AnnotationResponse; created: boolean }, EngineError>> {
+): EngineReply<{ response: AnnotationResponse; created: boolean }> {
   const marked = await markRelease(store, project, {
     release: body.release.trim(),
     date: body.date === undefined ? now : new Date(body.date),

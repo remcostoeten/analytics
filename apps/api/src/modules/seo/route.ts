@@ -9,7 +9,7 @@ import {
   SeoAudit,
 } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
-import type { EngineError, ProjectRecord, ReadStore } from "@spoar/engine";
+import type { EngineError, EngineReply, ProjectRecord, ReadStore } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable, UserID } from "@spoar/shared/semantic";
@@ -35,7 +35,7 @@ type Read<Value> = (
   store: ReadStore,
   project: ProjectRecord,
   params: URLSearchParams,
-) => Promise<Result<Value, EngineError>>;
+) => EngineReply<Value>;
 
 /**
  * @name seoModule

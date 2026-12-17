@@ -1,9 +1,8 @@
 import type { SearchConsole, SearchIndex, SeoAudit } from "@spoar/contract";
 import { engineError, findDimension } from "@spoar/engine";
-import type { EngineError, ProjectRecord, ReadStore } from "@spoar/engine";
+import type { EngineReply, ProjectRecord, ReadStore } from "@spoar/engine";
 import type { Fetcher } from "@spoar/shared/http";
 import { err, ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 
 import { readRange } from "../reads/params";
@@ -29,8 +28,6 @@ export type SeoDeps = {
   google: GoogleConnection;
 };
 
-type Reply<Value> = Promise<Result<Value, EngineError>>;
-
 type Connection = {
   source: Nullable<GoogleSource>;
   shown: Pick<SearchConsole["data"], "state" | "account" | "property">;
@@ -50,7 +47,7 @@ async function visitedPages(
   project: ProjectRecord,
   now: Date,
   limit: number,
-): Reply<VisitedPage[]> {
+): EngineReply<VisitedPage[]> {
   const dimension = findDimension("page");
   if (!dimension) return err(engineError("INTERNAL", "The page dimension is not registered"));
   const found = await store.breakdown(
@@ -82,7 +79,7 @@ export async function readAudit(
   deps: SeoDeps,
   store: ReadStore,
   project: ProjectRecord,
-): Reply<SeoAudit> {
+): EngineReply<SeoAudit> {
   const host = siteHost(project.domain);
   if (!host.ok) return host;
   const visited = await visitedPages(store, project, deps.clock(), visitedLimit);
@@ -97,7 +94,7 @@ export async function readAudit(
   );
 }
 
-async function connect(google: GoogleConnection, host: string): Reply<Connection> {
+async function connect(google: GoogleConnection, host: string): EngineReply<Connection> {
   const source = await google.source();
   if (!source.ok) return source;
   if (!source.value) {
@@ -147,7 +144,7 @@ export async function readSearchConsole(
   deps: SeoDeps,
   project: ProjectRecord,
   params: URLSearchParams,
-): Reply<SearchConsole> {
+): EngineReply<SearchConsole> {
   const host = siteHost(project.domain);
   if (!host.ok) return host;
   const range = searchRange(params, deps.clock());
@@ -227,7 +224,7 @@ export async function readSearchIndex(
   deps: SeoDeps,
   store: ReadStore,
   project: ProjectRecord,
-): Reply<SearchIndex> {
+): EngineReply<SearchIndex> {
   const host = siteHost(project.domain);
   if (!host.ok) return host;
   const connection = await connect(deps.google, host.value);
