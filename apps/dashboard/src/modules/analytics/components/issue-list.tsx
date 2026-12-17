@@ -14,9 +14,10 @@ import { EmptyState, IconStack } from "@/shared/ui/empty-state";
 import { formatDateTime, formatMetric, formatRelative } from "../format";
 import { splitTitle } from "../issues";
 import { issuesQuery } from "../queries";
-import { issueStatuses, viewQuery } from "../view-state";
+import { clearFiltersHref, issueStatuses, viewQuery } from "../view-state";
 import type { ViewState } from "../view-state";
 import { StatusBadge } from "./status-badge";
+import { NextPage } from "./next-page";
 
 type Props = { scope: ProjectScope; state: ViewState; path: string; cursor: string | undefined };
 
@@ -46,11 +47,7 @@ export function IssueList({ scope, state, path, cursor }: Props) {
   if (read.status === "failed") {
     return (
       <section className="panel-section">
-        <ReadFailure
-          read={read}
-          what="issues"
-          clear={`${path}${viewQuery({ ...state, filters: {} })}`}
-        />
+        <ReadFailure read={read} what="issues" clear={clearFiltersHref(path, state)} />
       </section>
     );
   }
@@ -138,12 +135,7 @@ export function IssueList({ scope, state, path, cursor }: Props) {
       )}
       {read.value.nextCursor ? (
         <div className="flex justify-end">
-          <Link
-            href={`${path}${viewQuery(state)}${viewQuery(state) ? "&" : "?"}cursor=${encodeURIComponent(read.value.nextCursor)}`}
-            className="ghost-button"
-          >
-            Next page
-          </Link>
+          <NextPage path={path} query={viewQuery(state)} cursor={read.value.nextCursor} />
         </div>
       ) : null}
     </section>

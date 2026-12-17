@@ -8,7 +8,7 @@ import { GhostSection } from "@/modules/shell/components/ghost";
 import type { Prefetchable } from "@/shared/query/read";
 
 import { topListQuery } from "../queries";
-import { viewQuery, withFilter } from "../view-state";
+import { clearFiltersHref, viewQuery, withFilter } from "../view-state";
 import type { ViewState } from "../view-state";
 import { useTopList } from "./breakdown-sections";
 import { HeatMap } from "./heat-map";
@@ -54,7 +54,7 @@ export function VisitorMap({ scope, state, path }: Props) {
         <ReadFailure
           read={read}
           what="visitors by country"
-          clear={`${path}${viewQuery({ ...state, filters: {} })}`}
+          clear={clearFiltersHref(path, state)}
           className="min-h-80"
         />
       )}

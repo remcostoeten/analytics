@@ -8,7 +8,6 @@ import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { ProjectHeading } from "@/modules/shell/components/project-heading";
 import { browserClient } from "@/shared/api/browser-client";
 import { useReadOf } from "@/shared/query/read";
-import { Link } from "@/shared/ui/link";
 
 import { readReleasePair, releaseQuery, releasesQuery } from "../releases";
 import { releaseViewScope } from "../scope";
@@ -16,6 +15,7 @@ import { useProjectView } from "../use-view";
 import { PeriodSelect } from "./period-select";
 import { ReleaseComparison } from "./release-comparison";
 import { ReleasesEmpty, ReleaseTable } from "./release-table";
+import { NextPage } from "./next-page";
 
 export function ReleasesView() {
   const { project, state, cursor, base } = useProjectView();
@@ -58,12 +58,11 @@ export function ReleasesView() {
               />
               {releases.value.nextCursor ? (
                 <div className="flex justify-end">
-                  <Link
-                    href={`${path}${releaseQuery(state, pair)}${releaseQuery(state, pair) ? "&" : "?"}cursor=${encodeURIComponent(releases.value.nextCursor)}`}
-                    className="ghost-button"
-                  >
-                    Next page
-                  </Link>
+                  <NextPage
+                    path={path}
+                    query={releaseQuery(state, pair)}
+                    cursor={releases.value.nextCursor}
+                  />
                 </div>
               ) : null}
             </section>

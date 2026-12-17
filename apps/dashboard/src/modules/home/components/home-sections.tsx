@@ -33,7 +33,7 @@ import { FilterIcon } from "@/shared/ui/icons";
 import { Link } from "@/shared/ui/link";
 import { Tabs } from "@/shared/ui/tabs";
 
-import { homeHref, toggleHomeFilter } from "../home-state";
+import { clearHomeFiltersHref, homeHref, toggleHomeFilter } from "../home-state";
 import type { HomeState } from "../home-state";
 import { rankProjects } from "../projects";
 import { OnlineCount } from "./online-count";
@@ -189,7 +189,7 @@ export function TrafficCard({ scope, state, projects }: TrafficProps) {
         <ReadFailure
           read={whole}
           what={`${metric.label.toLowerCase()} over time`}
-          clear={homeHref({ ...state, project: null, view: { ...state.view, filters: {} } })}
+          clear={clearHomeFiltersHref(state)}
           className="min-h-60"
         />
       );
@@ -268,11 +268,7 @@ export function TrafficCard({ scope, state, projects }: TrafficProps) {
             illustration={<ChartIllustration />}
           >
             {filtered ? (
-              <Link
-                href={homeHref({ ...state, project: null, view: { ...state.view, filters: {} } })}
-                scroll={false}
-                className="ghost-button"
-              >
+              <Link href={clearHomeFiltersHref(state)} scroll={false} className="ghost-button">
                 Clear filters
               </Link>
             ) : null}

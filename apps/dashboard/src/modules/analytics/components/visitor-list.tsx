@@ -20,9 +20,10 @@ import {
   formatRelative,
 } from "../format";
 import { visitorsQuery } from "../queries";
-import { hasFilters, viewQuery } from "../view-state";
+import { clearFiltersHref, hasFilters, viewQuery } from "../view-state";
 import type { ViewState } from "../view-state";
 import { countryFlag, groupVisitors, visitorHue } from "../visitor-presentation";
+import { NextPage } from "./next-page";
 
 type Props = { scope: ProjectScope; state: ViewState; path: string; cursor: string | undefined };
 
@@ -106,11 +107,7 @@ export function VisitorList({ scope, state, path, cursor }: Props) {
   if (read.status === "failed") {
     return (
       <section className="panel-section">
-        <ReadFailure
-          read={read}
-          what="visitors"
-          clear={`${path}${viewQuery({ ...state, filters: {} })}`}
-        />
+        <ReadFailure read={read} what="visitors" clear={clearFiltersHref(path, state)} />
       </section>
     );
   }
@@ -127,7 +124,7 @@ export function VisitorList({ scope, state, path, cursor }: Props) {
           illustration={<SearchIllustration />}
         >
           {hasFilters(state) ? (
-            <Link href={`${path}${viewQuery({ ...state, filters: {} })}`} className="ghost-button">
+            <Link href={clearFiltersHref(path, state)} className="ghost-button">
               Clear filters
             </Link>
           ) : null}
@@ -167,12 +164,7 @@ export function VisitorList({ scope, state, path, cursor }: Props) {
       )}
       {read.value.nextCursor ? (
         <div className="flex justify-end">
-          <Link
-            href={`${path}${query}${query ? "&" : "?"}cursor=${encodeURIComponent(read.value.nextCursor)}`}
-            className="ghost-button"
-          >
-            Next page
-          </Link>
+          <NextPage path={path} query={query} cursor={read.value.nextCursor} />
         </div>
       ) : null}
     </section>

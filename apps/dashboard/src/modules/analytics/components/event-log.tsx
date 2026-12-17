@@ -13,9 +13,10 @@ import { useReadOf } from "@/shared/query/read";
 import { formatDevice, formatDimensionValue } from "../format";
 import { eventOutcome } from "../logs";
 import { eventsQuery } from "../queries";
-import { hasFilters, viewQuery } from "../view-state";
+import { clearFiltersHref, hasFilters, viewQuery } from "../view-state";
 import type { ViewState } from "../view-state";
 import { ActivityIllustration, EmptyState, SearchIllustration } from "@/shared/ui/empty-state";
+import { NextPage } from "./next-page";
 
 type Props = {
   scope: ProjectScope;
@@ -104,11 +105,7 @@ export function EventLog({ scope, state, path, base, cursor }: Props) {
   if (read.status === "failed") {
     return (
       <section className="panel-section">
-        <ReadFailure
-          read={read}
-          what="events"
-          clear={`${path}${viewQuery({ ...state, filters: {} })}`}
-        />
+        <ReadFailure read={read} what="events" clear={clearFiltersHref(path, state)} />
       </section>
     );
   }
@@ -124,10 +121,7 @@ export function EventLog({ scope, state, path, base, cursor }: Props) {
             illustration={hasFilters(state) ? <SearchIllustration /> : <ActivityIllustration />}
           >
             {hasFilters(state) ? (
-              <Link
-                href={`${path}${viewQuery({ ...state, filters: {} })}`}
-                className="ghost-button"
-              >
+              <Link href={clearFiltersHref(path, state)} className="ghost-button">
                 Clear filters
               </Link>
             ) : null}
@@ -188,12 +182,12 @@ export function EventLog({ scope, state, path, base, cursor }: Props) {
             </Link>
           ) : null}
           {read.value.nextCursor ? (
-            <Link
-              href={`${path}${query}${query ? "&" : "?"}cursor=${encodeURIComponent(read.value.nextCursor)}`}
-              className="ghost-button"
-            >
-              Older events
-            </Link>
+            <NextPage
+              path={path}
+              query={query}
+              cursor={read.value.nextCursor}
+              label="Older events"
+            />
           ) : null}
         </span>
       </footer>

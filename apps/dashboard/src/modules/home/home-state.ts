@@ -55,6 +55,17 @@ export function homeHref(state: HomeState) {
 }
 
 /**
+ * @name clearHomeFiltersHref
+ * @description The overview URL with every filter and the project narrowing removed.
+ *
+ * @example
+ * clearHomeFiltersHref(readHomeState({ country: "NL", project: "site" })); // "/"
+ */
+export function clearHomeFiltersHref(state: HomeState) {
+  return homeHref({ ...state, project: null, view: { ...state.view, filters: {} } });
+}
+
+/**
  * @name toggleHomeFilter
  * @description The overview filtered on one dimension value, or with that filter cleared when it
  * is already the active one, so clicking a row twice undoes it.

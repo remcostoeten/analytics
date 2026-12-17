@@ -148,6 +148,29 @@ export function viewQuery(state: ViewState) {
 }
 
 /**
+ * @name clearFiltersHref
+ * @description The link to the same view on `path` with every filter removed.
+ *
+ * @example
+ * clearFiltersHref("/projects/site/visitors", state); // "/projects/site/visitors?period=30d"
+ */
+export function clearFiltersHref(path: string, state: ViewState) {
+  return `${path}${viewQuery({ ...state, filters: {} })}`;
+}
+
+/**
+ * @name cursorHref
+ * @description The link to the next page of a list: `path` with its view query and the cursor the
+ * API returned.
+ *
+ * @example
+ * cursorHref("/projects/site/issues", viewQuery(state), page.nextCursor);
+ */
+export function cursorHref(path: string, query: string, cursor: string) {
+  return `${path}${query}${query ? "&" : "?"}cursor=${encodeURIComponent(cursor)}`;
+}
+
+/**
  * @name withFilter
  * @description The same view with one dimension filtered to a value, or cleared with `null`.
  *

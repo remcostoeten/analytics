@@ -25,7 +25,7 @@ import { anomaliesQuery, anomalyMetricOf, withAnomaly } from "../anomalies";
 import { formatDimensionValue, formatMetric } from "../format";
 import type { MetricView } from "../metrics";
 import { annotationsQuery, comparedSeriesQuery, splitSeriesQuery, statsQuery } from "../queries";
-import { hasFilters, viewQuery, withFilter } from "../view-state";
+import { clearFiltersHref, hasFilters, viewQuery, withFilter } from "../view-state";
 import type { FilterDimension, ViewState } from "../view-state";
 import { AddAnnotation } from "./add-annotation";
 import { AnomalyPanel } from "./anomaly-panel";
@@ -253,7 +253,7 @@ export function SummarySection({ scope, view, state, path, project }: Props) {
         <ReadFailure
           read={read}
           what={`${view.label.toLowerCase()} over time`}
-          clear={`${path}${viewQuery({ ...state, filters: {} })}`}
+          clear={clearFiltersHref(path, state)}
           className="min-h-60"
         />
       ) : isQuiet(read.value.series) ? (
@@ -267,7 +267,7 @@ export function SummarySection({ scope, view, state, path, project }: Props) {
           illustration={hasFilters(state) ? <SearchIllustration /> : <ChartIllustration />}
         >
           {hasFilters(state) ? (
-            <Link href={`${path}${viewQuery({ ...state, filters: {} })}`} className="ghost-button">
+            <Link href={clearFiltersHref(path, state)} className="ghost-button">
               Clear filters
             </Link>
           ) : (

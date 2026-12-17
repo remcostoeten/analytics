@@ -11,7 +11,7 @@ import type { Prefetchable } from "@/shared/query/read";
 
 import type { MetricView } from "../metrics";
 import { topListQuery } from "../queries";
-import { dimensionLabel, viewQuery, withFilter } from "../view-state";
+import { clearFiltersHref, dimensionLabel, viewQuery, withFilter } from "../view-state";
 import type { FilterDimension, ViewState } from "../view-state";
 import { HeatMap } from "./heat-map";
 import { ListSizeSelect } from "./list-size-select";
@@ -90,7 +90,7 @@ export function CountrySection({ scope, view, state, path }: Props) {
         <ReadFailure
           read={countries}
           what="countries"
-          clear={`${path}${viewQuery({ ...state, filters: {} })}`}
+          clear={clearFiltersHref(path, state)}
           className="min-h-80"
         />
       ) : (
