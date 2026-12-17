@@ -6,7 +6,7 @@ import type { KeyboardEvent } from "react";
 import { CheckIcon, ChevronDownIcon, SelectorIcon } from "./icons";
 import { useDismiss } from "./use-dismiss";
 
-export type SelectOption<Value extends string> = { value: Value; label: string };
+type SelectOption<Value extends string> = { value: Value; label: string };
 
 type Variant = "field" | "bare" | "switcher";
 

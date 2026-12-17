@@ -19,7 +19,7 @@ export type ChartPoint = { bucket: string; value: number | null };
 
 export type ChartSeries = { label: string; points: ChartPoint[] };
 
-export type ChartThreshold = { value: number; label: string };
+type ChartThreshold = { value: number; label: string };
 
 type Props = {
   series: ChartSeries[];
