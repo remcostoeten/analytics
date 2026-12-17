@@ -77,6 +77,7 @@ export { botScoreStage, scoreBot } from "./stages/bot-score";
 export { enrichStage } from "./stages/enrich";
 export { flagsStage } from "./stages/flags";
 export { parseEvent } from "./stages/parse";
+export { pause } from "./adapters/drizzle-rows";
 export { clientIp } from "./utilities/client-ip";
 export type { HeaderBag } from "./utilities/client-ip";
 export { hashIp, ipSecretProblem } from "./utilities/ip-hash";
