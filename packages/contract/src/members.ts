@@ -15,7 +15,9 @@ const Login = Type.String({
   pattern: "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$",
   description: "A GitHub login, checked against GitHub before it is stored.",
 });
-export const GrantedRole = oneOf(["admin", "analyst", "viewer"], {
+export const grantedRoles = ["admin", "analyst", "viewer"] as const;
+
+export const GrantedRole = oneOf(grantedRoles, {
   description: "The role to grant. The owner is the first account to sign in and is never granted.",
 });
 export type GrantedRole = Static<typeof GrantedRole>;

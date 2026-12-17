@@ -149,7 +149,7 @@ export type KeyUsageResponse = Static<typeof KeyUsageResponse>;
 
 export const ProjectsQuery = Type.Object({
   visibility: Type.Optional(
-    oneOf(["public", "private"], {
+    Type.Union(Visibility.anyOf, {
       description: "Keep only public or only private projects.",
     }),
   ),
@@ -277,15 +277,18 @@ export const RotatedKey = Type.Object(
 );
 export type RotatedKey = Static<typeof RotatedKey>;
 
-const KeyCheckState = oneOf(["connected", "rejected", "waiting"], {
+export const KeyCheckState = oneOf(["connected", "rejected", "waiting"], {
   description:
     "`connected` when events were accepted with the current public key, `rejected` when events arrived but none were accepted, `waiting` when none arrived.",
 });
 
-const SecretKeyCheck = oneOf(["matches", "mismatch", "not-tested"], {
+export type KeyCheckState = Static<typeof KeyCheckState>;
+
+export const SecretKeyCheck = oneOf(["matches", "mismatch", "not-tested"], {
   description:
     "`matches` when the secret key sent with the check hashes to the stored one, `mismatch` when it does not, `not-tested` when no secret key was sent.",
 });
+export type SecretKeyCheck = Static<typeof SecretKeyCheck>;
 
 export const CheckKeys = Type.Object(
   {

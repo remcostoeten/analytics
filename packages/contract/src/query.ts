@@ -18,8 +18,13 @@ const Statement = Type.String({
   description:
     "One `SELECT` or `WITH` statement against the views in `GET /v2/query/schema`. Use `:from`, `:to` and `:project` for bound values.",
 });
+export const queryActorKinds = ["user", "token"] as const;
+
+export const QueryActorKind = oneOf(queryActorKinds);
+export type QueryActorKind = Static<typeof QueryActorKind>;
+
 const Actor = Type.Object(
-  { kind: oneOf(["user", "token"]), id: Id },
+  { kind: QueryActorKind, id: Id },
   { description: "The signed-in user or API token." },
 );
 
@@ -122,7 +127,9 @@ export const QueryHistory = listOf(QueryRun, {
 });
 export type QueryHistory = Static<typeof QueryHistory>;
 
-export const ChartType = oneOf(["table", "line", "bar"], {
+export const chartTypes = ["table", "line", "bar"] as const;
+
+export const ChartType = oneOf(chartTypes, {
   description: "How the query page draws the result.",
 });
 export type ChartType = Static<typeof ChartType>;
