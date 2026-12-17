@@ -1,4 +1,6 @@
 import type {
+  builtInDimensions,
+  builtInMetrics,
   Environment,
   ErrorCode,
   ErrorDetails,
@@ -11,58 +13,13 @@ import type { Fetcher, HttpMethod, JsonBody, Query } from "@spoar/shared/http";
 import type { Result } from "@spoar/shared/result";
 import type { Milliseconds, Nullable, Timestamp } from "@spoar/shared/semantic";
 
-export type BuiltInMetric =
-  | "visitors"
-  | "sessions"
-  | "pageviews"
-  | "events"
-  | "bounce_rate"
-  | "session_duration"
-  | "pages_per_session"
-  | "time_on_page"
-  | "scroll_depth"
-  | "conversion_rate";
+export type BuiltInMetric = (typeof builtInMetrics)[number];
 
 export type PropMetric = `sum:prop.${string}` | `avg:prop.${string}`;
 
 export type Metric = BuiltInMetric | PropMetric;
 
-export type BuiltInDimension =
-  | "host"
-  | "page"
-  | "route"
-  | "entry_page"
-  | "exit_page"
-  | "referrer"
-  | "referrer_domain"
-  | "channel"
-  | "utm_source"
-  | "utm_medium"
-  | "utm_campaign"
-  | "utm_term"
-  | "utm_content"
-  | "country"
-  | "region"
-  | "city"
-  | "continent"
-  | "timezone"
-  | "device"
-  | "browser"
-  | "browser_version"
-  | "os"
-  | "os_version"
-  | "screen"
-  | "viewport"
-  | "language"
-  | "connection"
-  | "visitor_type"
-  | "visit_number"
-  | "days_since_previous_visit"
-  | "event"
-  | "issue"
-  | "bot_reason"
-  | "release"
-  | "project";
+export type BuiltInDimension = (typeof builtInDimensions)[number];
 
 export type CustomDimension = `prop:${string}` | `trait:${string}` | `group:${string}`;
 
