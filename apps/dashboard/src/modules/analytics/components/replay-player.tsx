@@ -3,9 +3,10 @@
 import "@rrweb/replay/dist/style.css";
 
 import type { Replayer } from "@rrweb/replay";
-import type { eventWithTime } from "@rrweb/types";
+import type { eventWithTime, viewportResizeDimension } from "@rrweb/types";
 import type { ProjectScope } from "@spoar/client";
 import type { Replay } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { Ref } from "react";
 
@@ -17,7 +18,7 @@ import { formatClock, loadRecording, offsetOf, recordingSpan, speeds } from "../
 
 export type PlayerHandle = { seek: (ts: string) => void };
 
-type Size = { width: number; height: number };
+type Size = viewportResizeDimension;
 
 type Props = {
   scope: ProjectScope;
@@ -29,12 +30,23 @@ type Props = {
 
 const maxHeight = 520;
 
+function isSize(value: unknown): value is Size {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "width" in value &&
+    "height" in value &&
+    typeof value.width === "number" &&
+    typeof value.height === "number"
+  );
+}
+
 export function ReplayPlayer({ scope, replay, canDelete, onDelete, ref }: Props) {
   const section = useRef<HTMLElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const player = useRef<Replayer | null>(null);
-  const wanted = useRef<string | null>(null);
+  const player = useRef<Nullable<Replayer>>(null);
+  const wanted = useRef<Nullable<string>>(null);
   const [state, setState] = useState<"idle" | "loading" | "ready" | "failed">("idle");
   const [problem, setProblem] = useState("");
   const [playing, setPlaying] = useState(false);
@@ -42,7 +54,7 @@ export function ReplayPlayer({ scope, replay, canDelete, onDelete, ref }: Props)
   const [span, setSpan] = useState({ start: 0, total: 0, first: 0 });
   const [speed, setSpeed] = useState<number>(1);
   const [skip, setSkip] = useState(true);
-  const [size, setSize] = useState<Size | null>(null);
+  const [size, setSize] = useState<Nullable<Size>>(null);
   const [width, setWidth] = useState(0);
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -77,7 +89,9 @@ export function ReplayPlayer({ scope, replay, canDelete, onDelete, ref }: Props)
       mouseTail: false,
       showWarning: false,
     });
-    replayer.on("resize", (next) => setSize(next as Size));
+    replayer.on("resize", (next) => {
+      if (isSize(next)) setSize(next);
+    });
     replayer.on("finish", () => setPlaying(false));
     player.current = replayer;
     const found = recordingSpan(events.value, replayer.getMetaData().totalTime);

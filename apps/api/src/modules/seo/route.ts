@@ -9,7 +9,7 @@ import {
   SeoAudit,
 } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
-import type { EngineError, ProjectRecord, ReadStore } from "@spoar/engine";
+import type { EngineError, EngineReply, ProjectRecord, ReadStore } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable, UserID } from "@spoar/shared/semantic";
@@ -18,24 +18,21 @@ import { Elysia, t } from "elysia";
 import { isOwner } from "../../access/rules";
 import type { AccessDeps, Caller } from "../../access/types";
 import { access } from "../../plugins/access";
-import { errorResponses } from "../../plugins/error-responses";
+import { errorResponses, readResponses } from "../../plugins/error-responses";
 import { readGate } from "../reads/guard";
-import type { ReadsOptions, Set } from "../reads/guard";
+import type { ReadsOptions } from "../reads/guard";
 import type { GoogleConnection } from "./google-connection";
 import { readAudit, readSearchConsole, readSearchIndex } from "./service";
 import type { SeoDeps } from "./service";
 
 const tags = ["SEO"];
-const responses = { ...errorResponses, 429: errorResponses[400] };
-
-type Route = { request: Request; caller: Caller; project: Nullable<ProjectRecord>; set: Set };
 
 type Read<Value> = (
   deps: SeoDeps,
   store: ReadStore,
   project: ProjectRecord,
   params: URLSearchParams,
-) => Promise<Result<Value, EngineError>>;
+) => EngineReply<Value>;
 
 /**
  * @name seoModule
@@ -57,11 +54,11 @@ export function seoModule(
   const gate = readGate(options, docsBase);
 
   function answer<Value>(read: Read<Value>) {
-    return ({ request, caller, project, set }: Route) =>
-      gate.answer(request, caller, project, set, "private", async (params) => {
-        if (!seo || !project) return err(engineError("UNAVAILABLE", "The site check is not set"));
-        return read(seo, options.store, project, params);
-      });
+    return gate.route("private", async (params, project) =>
+      seo
+        ? read(seo, options.store, project, params)
+        : err(engineError("UNAVAILABLE", "The site check is not set")),
+    );
   }
 
   function owned(
@@ -78,8 +75,8 @@ export function seoModule(
     .use(access(deps, docsBase))
     .get("/projects/:project/seo", answer(readAudit), {
       params: ProjectParams,
-      access: "admin",
-      response: { 200: SeoAudit, ...responses },
+      projectAccess: "admin",
+      response: { 200: SeoAudit, ...readResponses },
       detail: {
         summary: "Site check",
         description:
@@ -93,8 +90,8 @@ export function seoModule(
       {
         params: ProjectParams,
         query: RangeQuery,
-        access: "admin",
-        response: { 200: SearchConsole, ...responses },
+        projectAccess: "admin",
+        response: { 200: SearchConsole, ...readResponses },
         detail: {
           summary: "Search Console numbers",
           description:
@@ -105,8 +102,8 @@ export function seoModule(
     )
     .get("/projects/:project/search-console/index", answer(readSearchIndex), {
       params: ProjectParams,
-      access: "admin",
-      response: { 200: SearchIndex, ...responses },
+      projectAccess: "admin",
+      response: { 200: SearchIndex, ...readResponses },
       detail: {
         summary: "Index status per page",
         description:

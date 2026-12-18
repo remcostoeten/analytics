@@ -1,14 +1,15 @@
-import type { Result } from "@spoar/shared/result";
-import type { Nullable, ProjectID } from "@spoar/shared/semantic";
+import type { VitalMetric } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 
-import type { EngineError } from "../errors";
-import type { VitalName } from "../speed/score";
+import type { EngineReply } from "../errors";
+import type { Counted, Offset } from "./paging";
+import type { ReadScope } from "./reads";
 
-export type ReleaseScope = { projectIds: ProjectID[]; from: Date; to: Date };
+export type ReleaseScope = Pick<ReadScope, "projectIds" | "from" | "to">;
 
 export type ReleaseSpan = { name: string; firstSeen: Date; lastSeen: Date };
 
-export type ReleaseVital = { metric: VitalName; samples: number; value: number };
+export type ReleaseVital = { metric: VitalMetric; samples: number; value: number };
 
 export type ReleaseFacts = ReleaseSpan & {
   visitors: number;
@@ -21,16 +22,11 @@ export type ReleaseFacts = ReleaseSpan & {
 
 export type ReleasePair = { base: ReleaseFacts; head: ReleaseFacts };
 
-type Read<Value> = Promise<Result<Value, EngineError>>;
-
 export type ReleaseStore = {
-  list: (
-    scope: ReleaseScope,
-    page: { limit: number; offset: number },
-  ) => Read<{ rows: ReleaseFacts[]; total: number }>;
+  list: (scope: ReleaseScope, page: Offset) => EngineReply<Counted<ReleaseFacts>>;
   compare: (
     scope: ReleaseScope,
     base: Nullable<string>,
     head: Nullable<string>,
-  ) => Read<ReleasePair>;
+  ) => EngineReply<ReleasePair>;
 };

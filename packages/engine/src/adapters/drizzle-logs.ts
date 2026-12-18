@@ -1,6 +1,6 @@
-import type { LineKind, LineLevel, LineSource, LogData, LogValue } from "@spoar/contract";
+import { isOneOf, LineKind, LineLevel, LineSource } from "@spoar/contract";
+import type { LogData, LogValue } from "@spoar/contract";
 import { ok } from "@spoar/shared/result";
-import type { Nullable } from "@spoar/shared/semantic";
 import { and, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
@@ -8,16 +8,20 @@ import { logs } from "../db/schema";
 import type { LogFilter, LogPage, LogQuery, LogRecord, LogStore } from "../ports";
 import { batchCode, rateLimitedCode } from "../logs/lines";
 import type { Database } from "./drizzle";
-import { attempt, numeric, selectRows, textual } from "./drizzle-rows";
+import {
+  attempt,
+  dated,
+  longPoll,
+  nullableText,
+  numeric,
+  selectRows,
+  textual,
+} from "./drizzle-rows";
 import type { Row } from "./drizzle-rows";
 
-const levels = new Set<string>(["info", "ok", "warn", "error"]);
-const kinds = new Set<string>(["ingest", "transport", "pipeline", "signals", "jobs", "auth"]);
-const sources = new Set<string>(["api", "sdk", "engine", "cron"]);
-
-function nullableText(value: unknown): Nullable<string> {
-  return value === null || value === undefined ? null : textual(value);
-}
+const isLevel = isOneOf(LineLevel);
+const isKind = isOneOf(LineKind);
+const isSource = isOneOf(LineSource);
 
 function logValue(value: unknown): LogValue {
   if (value === null || typeof value === "boolean" || typeof value === "number") return value;
@@ -37,10 +41,10 @@ function record(row: Row): LogRecord {
   return {
     id: textual(row.id),
     project: textual(row.project),
-    ts: new Date(textual(row.ts)),
-    level: levels.has(level) ? (level as LineLevel) : "info",
-    kind: kinds.has(kind) ? (kind as LineKind) : "pipeline",
-    source: sources.has(source) ? (source as LineSource) : "engine",
+    ts: dated(row.ts),
+    level: isLevel(level) ? level : "info",
+    kind: isKind(kind) ? kind : "pipeline",
+    source: isSource(source) ? source : "engine",
     message: textual(row.message),
     data: logData(row.data),
     visitor: nullableText(row.visitor),
@@ -58,20 +62,6 @@ function filtered(filter: LogFilter): SQL {
     conditions.push(sql`strpos(lower(l.message), lower(${filter.search})) > 0`);
   }
   return and(...conditions) ?? sql`true`;
-}
-
-function pause(ms: number, signal: Nullable<AbortSignal>) {
-  return new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true },
-    );
-  });
 }
 
 /**
@@ -117,19 +107,14 @@ export function drizzleLogs(db: Database, options: { pollMs: number }): LogStore
       });
     },
     next: (query, wait) =>
-      attempt("Could not read the log lines", async () => {
-        const deadline = Date.now() + wait.ms;
-        async function poll(): Promise<LogPage> {
-          const page = await read(query);
-          const left = deadline - Date.now();
-          if (page.lines.length > 0 || !query.after || left <= 0 || wait.signal?.aborted) {
-            return page;
-          }
-          await pause(Math.min(options.pollMs, left), wait.signal);
-          return poll();
-        }
-        return poll();
-      }),
+      attempt("Could not read the log lines", () =>
+        longPoll(
+          () => read(query),
+          (page) => page.lines.length > 0 || !query.after,
+          wait,
+          options.pollMs,
+        ),
+      ),
     ingestTotals: (project, since) =>
       attempt("Could not read the ingest totals", async () => {
         const [row] = await selectRows(

@@ -6,7 +6,7 @@ import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 
-import { engineError } from "../../errors";
+import { engineError, messageOf } from "../../errors";
 import type { EngineError } from "../../errors";
 import type { MailMessage, MailTransport } from "../types";
 
@@ -284,7 +284,7 @@ export function smtp(url: string | undefined, options: SmtpOptions = {}): MailTr
         await deliver(server.value, message, options);
         return ok(null);
       } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
+        const reason = messageOf(error);
         return err(engineError("UNAVAILABLE", `SMTP ${server.value.host}: ${reason}`));
       }
     },

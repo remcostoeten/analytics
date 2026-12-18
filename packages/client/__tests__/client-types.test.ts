@@ -1,9 +1,43 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 
-import type { BreakdownResponse, ProjectBreakdownResponse, StatsResponse } from "@spoar/contract";
+import type {
+  BreakdownResponse,
+  Environment,
+  ExternalSeverity,
+  Interval,
+  LineKind,
+  LineLevel,
+  MapLevel,
+  Period,
+  ProjectBreakdownResponse,
+  StatsResponse,
+  TrafficFilter,
+} from "@spoar/contract";
+import type { Nullable, ProjectID, Timestamp } from "@spoar/shared/semantic";
 
 import { createClient } from "../src/index";
-import type { ClientResult, ProjectScope } from "../src/index";
+import type {
+  AnnotationDate,
+  AnomaliesOptions,
+  ClientResult,
+  DownloadReads,
+  ExternalAlertInput,
+  Filters,
+  Metric,
+  Page,
+  ProjectScope,
+  ReleaseMark,
+  ScopeState,
+  TimeseriesOptions,
+  WebUrl,
+} from "../src/index";
+import type { LogsOptions } from "../src/reads/project";
+
+type Same<Actual, Expected> = [Actual] extends [Expected]
+  ? [Expected] extends [Actual]
+    ? true
+    : false
+  : false;
 
 const api = createClient({
   endpoint: "https://api.example.test",
@@ -71,8 +105,80 @@ describe("client types", () => {
     const open = createClient({ endpoint: "https://api.example.test" });
     expectTypeOf(open.project("anything")).toEqualTypeOf<ProjectScope>();
     expectTypeOf<keyof typeof open>().toEqualTypeOf<
-      keyof ReturnType<typeof createClient<string>>
+      keyof ReturnType<typeof createClient<ProjectID>>
     >();
     expect(typeof editorCatches).toBe("function");
+  });
+
+  test("option types read from the contract keep their shapes", () => {
+    expectTypeOf<Page>().toEqualTypeOf<{ limit?: number; cursor?: string }>();
+    expectTypeOf<TimeseriesOptions>().toEqualTypeOf<{
+      interval?: Interval;
+      compare?: "previous";
+    }>();
+    expectTypeOf<AnomaliesOptions>().toEqualTypeOf<
+      Page & { status?: "open" | "dismissed" | "all" }
+    >();
+    expectTypeOf<LogsOptions>().toEqualTypeOf<{ level?: LineLevel; kind?: LineKind; q?: string }>();
+    expectTypeOf<
+      Same<
+        ScopeState,
+        {
+          project: Nullable<ProjectID>;
+          from?: Timestamp;
+          to?: Timestamp;
+          period?: Period;
+          traffic?: TrafficFilter;
+          environment?: Environment;
+          filter: Filters;
+        }
+      >
+    >().toEqualTypeOf<true>();
+    expectTypeOf<
+      Same<
+        Parameters<DownloadReads["map"]>[0],
+        {
+          format: "csv" | "sql";
+          limit?: number;
+          level?: MapLevel;
+        }
+      >
+    >().toEqualTypeOf<true>();
+    expectTypeOf<
+      Same<
+        Parameters<DownloadReads["breakdown"]>[1],
+        {
+          format: "csv" | "sql";
+          limit?: number;
+          metrics?: readonly Metric[];
+        }
+      >
+    >().toEqualTypeOf<true>();
+    expectTypeOf<
+      Same<
+        ExternalAlertInput,
+        {
+          source: string;
+          kind: string;
+          severity: ExternalSeverity;
+          title: string;
+          key: string;
+          detail?: Nullable<string>;
+          url?: Nullable<`http://${string}` | `https://${string}`>;
+          occurredAt?: Date | string;
+        }
+      >
+    >().toEqualTypeOf<true>();
+    expectTypeOf<
+      Same<
+        ReleaseMark,
+        {
+          release: string;
+          date?: AnnotationDate;
+          url?: Nullable<WebUrl>;
+          note?: Nullable<string>;
+        }
+      >
+    >().toEqualTypeOf<true>();
   });
 });

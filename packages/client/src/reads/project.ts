@@ -1,16 +1,18 @@
 import type {
   ActiveVisitors,
   AnnotationList,
+  AnomaliesQuery,
   EventCatalog,
   AnomalyList,
+  EventNamesQuery,
   EventNamesResponse,
-  LineKind,
-  LineLevel,
+  LogsQuery,
   LiveSessions,
   LogList,
   Overview,
   PrivacyPage,
   ProjectBreakdownResponse,
+  PropKeysQuery,
   PropKeysResponse,
   QueryParams,
   QueryResult,
@@ -23,17 +25,18 @@ import type { Result } from "@spoar/shared/result";
 
 import { toBody } from "../body";
 import { basePath, toQuery } from "../scope";
-import type { ClientError, ClientResult, Metric, Page, ScopeState, Send } from "../types";
+import type { ClientError, ClientResult, Page, ScopeState, Send } from "../types";
+import type { BreakdownOptions } from "./aggregate";
 
 export type LiveRowsOptions = { limit?: number };
 
-export type AnomaliesOptions = Page & { status?: "open" | "dismissed" | "all" };
+export type AnomaliesOptions = Page & Pick<AnomaliesQuery, "status">;
 
-export type LogsOptions = { level?: LineLevel; kind?: LineKind; q?: string };
+export type LogsOptions = Pick<LogsQuery, "level" | "kind" | "q">;
 
-export type EventNamesOptions = { limit?: number };
+export type EventNamesOptions = EventNamesQuery;
 
-export type PropKeysOptions = EventNamesOptions & { event?: string };
+export type PropKeysOptions = PropKeysQuery;
 
 export type EventCatalogOptions = { builtin?: boolean };
 
@@ -78,9 +81,7 @@ export type ProjectOnlyReads = {
 };
 
 export type AllOnlyReads = {
-  projectBreakdown: (
-    options?: Page & { metrics?: readonly Metric[] },
-  ) => ClientResult<ProjectBreakdownResponse>;
+  projectBreakdown: (options?: BreakdownOptions) => ClientResult<ProjectBreakdownResponse>;
   query: (sql: string, params?: QueryParams) => ClientResult<QueryResult>;
 };
 

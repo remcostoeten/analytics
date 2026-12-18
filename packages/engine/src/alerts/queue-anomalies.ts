@@ -1,11 +1,11 @@
-import type { AnomalyAlert, ChannelName } from "@spoar/contract";
-import { ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
+import type { AnomalyAlert } from "@spoar/contract";
 
-import type { EngineError } from "../errors";
+import type { EngineReply } from "../errors";
 import type { AlertStore, QueuedEvent } from "../ports/alerts";
 import type { SavedAnomaly } from "../ports/anomalies";
 import type { AlertLinks } from "./links";
+import { enqueue } from "./queue";
+import type { QueueOptions, QueueRun } from "./queue";
 
 function anomalyEvent(anomaly: SavedAnomaly, links: AlertLinks): QueuedEvent {
   const event: AnomalyAlert = {
@@ -39,13 +39,10 @@ function anomalyEvent(anomaly: SavedAnomaly, links: AlertLinks): QueuedEvent {
 export async function queueAnomalyAlerts(
   saved: SavedAnomaly[],
   alerts: AlertStore,
-  options: { links: AlertLinks; channels: ChannelName[]; now: Date },
-): Promise<Result<{ queued: number; events: number }, EngineError>> {
+  options: QueueOptions,
+): EngineReply<QueueRun> {
   const events = saved
     .filter((anomaly) => anomaly.created && anomaly.status === "open")
     .map((anomaly) => anomalyEvent(anomaly, options.links));
-  if (events.length === 0) return ok({ queued: 0, events: 0 });
-  const queued = await alerts.queue(events, options.channels, options.now);
-  if (!queued.ok) return queued;
-  return ok({ queued: queued.value.queued, events: events.length });
+  return enqueue(alerts, events, options);
 }

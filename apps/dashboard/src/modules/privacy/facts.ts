@@ -1,4 +1,5 @@
 import type { PrivacyFact, PrivacyFactGroup, PrivacyFactSource } from "@spoar/contract";
+import type { ProjectID } from "@spoar/shared/semantic";
 
 import { basePath, siteUrl } from "@/shared/config/site";
 
@@ -57,7 +58,7 @@ export function sourceLabel(source: PrivacyFactSource): string {
  * @example
  * const href = privacyUrl("example.com");
  */
-export function privacyUrl(project: string): string {
+export function privacyUrl(project: ProjectID): string {
   return `${siteUrl()}${basePath}/privacy/${encodeURIComponent(project)}`;
 }
 
@@ -68,6 +69,6 @@ export function privacyUrl(project: string): string {
  * @example
  * updateTag(privacyTag("example.com"));
  */
-export function privacyTag(project: string): string {
+export function privacyTag(project: ProjectID): string {
   return `privacy:${project}`;
 }

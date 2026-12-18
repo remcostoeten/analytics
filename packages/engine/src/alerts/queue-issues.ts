@@ -1,11 +1,12 @@
-import type { ChannelName, IssueAlert } from "@spoar/contract";
+import type { IssueAlert } from "@spoar/contract";
 import { ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 
-import type { EngineError } from "../errors";
+import type { EngineReply } from "../errors";
 import type { AlertStore, QueuedEvent } from "../ports/alerts";
 import type { IssueStore, PendingAlert } from "../ports/issues";
 import type { AlertLinks } from "./links";
+import { enqueue } from "./queue";
+import type { QueueOptions, QueueRun } from "./queue";
 
 const batchSize = 100;
 
@@ -46,18 +47,18 @@ function issueEvent(pending: PendingAlert, links: AlertLinks): QueuedEvent {
 export async function queueIssueAlerts(
   issues: IssueStore,
   alerts: AlertStore,
-  options: { links: AlertLinks; channels: ChannelName[]; now: Date },
-): Promise<Result<{ queued: number; events: number }, EngineError>> {
+  options: QueueOptions,
+): EngineReply<QueueRun> {
   const pending = await issues.pendingAlerts(batchSize);
   if (!pending.ok) return pending;
   if (pending.value.length === 0) return ok({ queued: 0, events: 0 });
-  const queued = await alerts.queue(
+  const queued = await enqueue(
+    alerts,
     pending.value.map((alert) => issueEvent(alert, options.links)),
-    options.channels,
-    options.now,
+    options,
   );
   if (!queued.ok) return queued;
   const marked = await issues.markAlerted(pending.value.map((alert) => alert.issue));
   if (!marked.ok) return marked;
-  return ok({ queued: queued.value.queued, events: pending.value.length });
+  return queued;
 }

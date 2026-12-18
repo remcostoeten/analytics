@@ -1,4 +1,4 @@
-import type { ChannelName } from "@spoar/contract";
+import type { ChannelName, MailTransportName } from "@spoar/contract";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 
@@ -21,7 +21,7 @@ export type MailMessage = {
   html: string;
 };
 
-export type TransportName = "smtp" | "resend";
+export type TransportName = MailTransportName;
 
 export type MailTransport = {
   name: TransportName;

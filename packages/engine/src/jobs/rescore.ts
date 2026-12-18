@@ -1,3 +1,4 @@
+import type { BotReason } from "@spoar/contract";
 import { and, asc, eq, gt, gte, lt } from "drizzle-orm";
 
 import type { Database } from "../adapters/drizzle";
@@ -34,7 +35,7 @@ type StoredRow = {
   asn: number | null;
   asOrg: string | null;
   botScore: number;
-  botReasons: string[];
+  botReasons: BotReason[];
 };
 
 const pageSize = 1000;
@@ -70,7 +71,7 @@ function replayDraft(row: StoredRow): EventDraft {
     flags: { localhost: false, preview: false, internal: false },
     bot: {
       score: row.botScore,
-      reasons: row.botReasons as EventDraft["bot"]["reasons"],
+      reasons: row.botReasons,
     },
     replay: true,
     issue: null,

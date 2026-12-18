@@ -1,11 +1,22 @@
 import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { botThreshold } from "@spoar/contract";
+import type { VitalMetric } from "@spoar/contract";
 
+import { projectIn } from "../db/sql";
+import { environmentCondition, trafficCondition, vitalTraffic } from "../reads/scope";
 import type { RouteStat, SpeedGroup, SpeedScope, SpeedStore, VitalStat } from "../ports";
-import type { VitalName } from "../speed/score";
+import { dayOf } from "../utilities/days";
 import type { Database } from "./drizzle";
-import { attempt, numeric, selectRows, textual } from "./drizzle-rows";
+import {
+  attempt,
+  countedRows,
+  dated,
+  nullableNumber,
+  numeric,
+  selectRows,
+  textual,
+  vitalMetric,
+} from "./drizzle-rows";
 import type { Row } from "./drizzle-rows";
 
 const rolledColumns: { [percentile: number]: string } = {
@@ -24,15 +35,6 @@ type Gathered = { counts: Counts[]; exact?: Weighed; legacy?: Weighed; histogram
 
 const growth = sql.raw("1.02::double precision");
 
-function projectsIn(column: SQL, scope: SpeedScope) {
-  return scope.projectIds.length > 0
-    ? sql`${column} IN (${sql.join(
-        scope.projectIds.map((id) => sql`${id}`),
-        sql`, `,
-      )})`
-    : sql`false`;
-}
-
 function rawStart(scope: SpeedScope) {
   if (scope.release !== null) return scope.from;
   return new Date(Math.max(scope.from.getTime(), scope.rawFrom.getTime()));
@@ -40,16 +42,13 @@ function rawStart(scope: SpeedScope) {
 
 function where(scope: SpeedScope): SQL {
   const conditions: SQL[] = [
-    projectsIn(sql`w.project_id`, scope),
+    projectIn(sql`w.project_id`, scope.projectIds),
     sql`w.ts >= ${rawStart(scope).toISOString()}::timestamptz`,
     sql`w.ts < ${scope.to.toISOString()}::timestamptz`,
-    sql`w.bot_score < ${botThreshold}`,
-    sql`NOT w.is_internal`,
+    trafficCondition("human", vitalTraffic),
+    environmentCondition(scope.environment, vitalTraffic),
   ];
   if (scope.device !== "all") conditions.push(sql`w.device = ${scope.device}`);
-  if (scope.environment !== "all") {
-    conditions.push(scope.environment === "preview" ? sql`w.is_preview` : sql`NOT w.is_preview`);
-  }
   if (scope.route !== null) conditions.push(sql`w.route = ${scope.route}`);
   if (scope.path !== null) conditions.push(sql`w.path = ${scope.path}`);
   if (scope.country !== null) conditions.push(sql`w.country = ${scope.country}`);
@@ -69,9 +68,9 @@ function rolledWhere(scope: SpeedScope): SQL | null {
   const end = Math.min(scope.to.getTime(), scope.rawFrom.getTime());
   if (scope.from.getTime() >= end) return null;
   const conditions: SQL[] = [
-    projectsIn(sql`r.project_id`, scope),
-    sql`r.day >= ${scope.from.toISOString().slice(0, 10)}::date`,
-    sql`r.day <= ${new Date(end - 1).toISOString().slice(0, 10)}::date`,
+    projectIn(sql`r.project_id`, scope.projectIds),
+    sql`r.day >= ${dayOf(scope.from)}::date`,
+    sql`r.day <= ${dayOf(new Date(end - 1))}::date`,
   ];
   if (scope.device !== "all") conditions.push(sql`r.device = ${scope.device}`);
   if (scope.route !== null) conditions.push(sql`r.route = ${scope.route}`);
@@ -103,10 +102,6 @@ function histogramPercentile(source: SQL, keys: string, percentile: number, unsc
     ) c
     WHERE cum >= total * ${percentile / 100}::double precision
     GROUP BY ${partition}`;
-}
-
-function nullableNumber(value: unknown) {
-  return value === null || value === undefined ? null : numeric(value);
 }
 
 function weighedValue(parts: (Weighed | undefined)[]) {
@@ -183,9 +178,10 @@ export function drizzleSpeed(db: Database): SpeedStore {
               ),
             )
           : [];
-        const stats = new Map<VitalName, Gathered>();
+        const stats = new Map<VitalMetric, Gathered>();
         function gathered(row: Row) {
-          const metric = textual(row.metric) as VitalName;
+          const metric = vitalMetric(row.metric);
+          if (metric === null) return null;
           const found = stats.get(metric) ?? { counts: [] };
           stats.set(metric, found);
           return found;
@@ -200,11 +196,13 @@ export function drizzleSpeed(db: Database): SpeedStore {
         }
         for (const row of raw) {
           const found = gathered(row);
+          if (!found) continue;
           found.counts.push(counts(row));
           found.exact = { samples: numeric(row.samples), value: nullableNumber(row.value) };
         }
         for (const row of old) {
           const found = gathered(row);
+          if (!found) continue;
           found.counts.push(counts(row));
           found.legacy = {
             samples: numeric(row.legacy_samples),
@@ -212,10 +210,9 @@ export function drizzleSpeed(db: Database): SpeedStore {
           };
         }
         for (const row of merged) {
-          gathered(row).histogram = {
-            samples: numeric(row.samples),
-            value: nullableNumber(row.value),
-          };
+          const found = gathered(row);
+          if (!found) continue;
+          found.histogram = { samples: numeric(row.samples), value: nullableNumber(row.value) };
         }
         return [...stats.entries()].map(([metric, found]): VitalStat => {
           function sum(pick: (part: Counts) => number) {
@@ -265,9 +262,9 @@ export function drizzleSpeed(db: Database): SpeedStore {
             ORDER BY 1`,
         );
         return rows.map((row) => ({
-          bucket: new Date(textual(row.bucket)),
+          bucket: dated(row.bucket),
           samples: numeric(row.samples),
-          value: row.value === null || row.value === undefined ? null : numeric(row.value),
+          value: nullableNumber(row.value),
         }));
       }),
     routes: (scope, percentile, group) =>
@@ -304,11 +301,12 @@ export function drizzleSpeed(db: Database): SpeedStore {
           : [];
         const grouped = new Map<
           string,
-          { route: string; metric: VitalName; samples: number } & Omit<Gathered, "counts">
+          { route: string; metric: VitalMetric; samples: number } & Omit<Gathered, "counts">
         >();
         function entryOf(row: Row) {
           const route = textual(row.route);
-          const metric = textual(row.metric) as VitalName;
+          const metric = vitalMetric(row.metric);
+          if (metric === null) return null;
           const key = JSON.stringify([route, metric]);
           const entry = grouped.get(key) ?? { route, metric, samples: 0 };
           grouped.set(key, entry);
@@ -316,19 +314,20 @@ export function drizzleSpeed(db: Database): SpeedStore {
         }
         for (const row of raw) {
           const entry = entryOf(row);
+          if (!entry) continue;
           entry.samples += numeric(row.samples);
           entry.exact = { samples: numeric(row.samples), value: nullableNumber(row.value) };
         }
         for (const row of old) {
           const entry = entryOf(row);
+          if (!entry) continue;
           entry.samples += numeric(row.samples);
           entry.legacy = { samples: numeric(row.legacy_samples), value: nullableNumber(row.value) };
         }
         for (const row of merged) {
-          entryOf(row).histogram = {
-            samples: numeric(row.samples),
-            value: nullableNumber(row.value),
-          };
+          const entry = entryOf(row);
+          if (!entry) continue;
+          entry.histogram = { samples: numeric(row.samples), value: nullableNumber(row.value) };
         }
         return [...grouped.values()].map((entry): RouteStat => ({
           route: entry.route,
@@ -344,21 +343,18 @@ export function drizzleSpeed(db: Database): SpeedStore {
           FROM web_vitals w
           WHERE ${where(scope)} AND w.metric = ${metric} AND w.selector IS NOT NULL AND w.rating <> 'good'
           GROUP BY 1, 2 HAVING count(*) >= ${minSamples}`;
-        const [counts] = await selectRows(db, sql`SELECT count(*) AS total FROM (${grouped}) g`);
-        const rows = await selectRows(
+        return countedRows(
           db,
-          sql`SELECT * FROM (${grouped}) g ORDER BY g.samples DESC, g.value DESC, g.selector
-            LIMIT ${page.limit} OFFSET ${page.offset}`,
-        );
-        return {
-          rows: rows.map((row) => ({
+          sql`SELECT count(*) AS total FROM (${grouped}) g`,
+          sql`SELECT * FROM (${grouped}) g ORDER BY g.samples DESC, g.value DESC, g.selector`,
+          page,
+          (row) => ({
             selector: textual(row.selector),
             route: textual(row.route),
             samples: numeric(row.samples),
             value: numeric(row.value),
-          })),
-          total: numeric(counts?.total),
-        };
+          }),
+        );
       }),
     rollup: (from, to, now) =>
       attempt("Could not roll up speed", async () => {
@@ -369,7 +365,8 @@ export function drizzleSpeed(db: Database): SpeedStore {
                 w.device, w.metric, w.value, w.rating, ${bucketOf(sql`w.value`, sql`w.metric`)} AS bucket
               FROM web_vitals w
               WHERE w.ts >= ${from.toISOString()}::timestamptz AND w.ts < ${to.toISOString()}::timestamptz
-                AND w.bot_score < ${botThreshold} AND NOT w.is_internal AND NOT w.is_preview
+                AND ${trafficCondition("human", vitalTraffic)}
+                AND ${environmentCondition("production", vitalTraffic)}
             ), histograms AS (
               SELECT project_id, day, route, device, metric, jsonb_object_agg(bucket::text, n) AS buckets
               FROM (

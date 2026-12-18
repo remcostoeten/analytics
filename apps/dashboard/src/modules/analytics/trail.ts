@@ -1,17 +1,14 @@
 import type { ClientError } from "@spoar/client";
 import type { SessionEvent, SessionEvents } from "@spoar/contract";
 import type { Result } from "@spoar/shared/result";
+import type { Nullable } from "@spoar/shared/semantic";
 
-export type TrailStep = {
-  id: string;
+export type TrailStep = Pick<SessionEvent, "id" | "name" | "ts" | "props"> & {
   kind: "pageview" | "event";
-  name: string;
-  ts: string;
   offsetMs: number;
   path: string;
-  title: string | null;
-  dwellMs: number | null;
-  props: SessionEvent["props"];
+  title: Nullable<string>;
+  dwellMs: Nullable<number>;
 };
 
 const sideEvents = new Set(["web_vital", "scroll_depth", "engagement"]);
@@ -99,8 +96,8 @@ export async function collectTrail(
   maxPages: number,
 ): Promise<Result<SessionEvents, ClientError>> {
   const data: SessionEvent[] = [];
-  let first: SessionEvents | null = null;
-  let nextCursor: string | null = null;
+  let first: Nullable<SessionEvents> = null;
+  let nextCursor: Nullable<string> = null;
   for (let page = 0; page < maxPages; page += 1) {
     const read = await readPage(nextCursor ?? undefined);
     if (!read.ok) return read;

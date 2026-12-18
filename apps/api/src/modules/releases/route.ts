@@ -6,30 +6,19 @@ import {
   ReleaseComparison,
   ReleaseList,
 } from "@spoar/contract";
-import type { AnnotationStore, EngineError, ProjectRecord, ReleaseStore } from "@spoar/engine";
-import type { Result } from "@spoar/shared/result";
+import type { AnnotationStore, ReleaseStore } from "@spoar/engine";
 import { Elysia } from "elysia";
 
-import type { AccessDeps, Caller } from "../../access/types";
+import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { failure } from "../../plugins/error-handler";
-import { errorResponses } from "../../plugins/error-responses";
+import { rejectWith } from "../../plugins/error-handler";
+import { errorResponses, readResponses } from "../../plugins/error-responses";
 import { readGate } from "../reads/guard";
-import type { ReadsOptions, Set } from "../reads/guard";
+import type { ReadsOptions } from "../reads/guard";
 import { releasesQuery } from "../reads/query";
 import { markDeploy, readReleasesScope, releaseComparison, releaseList } from "./service";
-import type { ReleasesScoped } from "./service";
 
 const tags = ["Releases"];
-const readResponses = { ...errorResponses, 429: errorResponses[400] };
-
-type Route = { request: Request; caller: Caller; project: ProjectRecord | null; set: Set };
-
-type Read<Value> = (
-  store: ReleaseStore,
-  scoped: ReleasesScoped,
-  params: URLSearchParams,
-) => Promise<Result<Value, EngineError>>;
 
 function releaseReads(
   deps: AccessDeps,
@@ -37,22 +26,16 @@ function releaseReads(
   store: ReleaseStore,
   docsBase: string,
 ) {
-  const gate = readGate(options, docsBase);
-
-  function answer<Value>(read: Read<Value>) {
-    return ({ request, caller, project, set }: Route) =>
-      gate.answer(request, caller, project, set, "aggregate", async (params, id) => {
-        const scoped = readReleasesScope(params, id, options.clock());
-        return scoped.ok ? read(store, scoped.value, params) : scoped;
-      });
-  }
+  const { answer } = readGate(options, docsBase).scoped(store, (params, id) =>
+    readReleasesScope(params, id, options.clock()),
+  );
 
   return new Elysia({ name: "release-reads" })
     .use(access(deps, docsBase))
     .get("/projects/:project/releases", answer(releaseList), {
       params: ProjectParams,
       query: releasesQuery,
-      access: "project",
+      projectAccess: "project",
       response: { 200: ReleaseList, ...readResponses },
       detail: {
         summary: "List releases",
@@ -64,7 +47,7 @@ function releaseReads(
     .get("/projects/:project/releases/compare", answer(releaseComparison), {
       params: ProjectParams,
       query: ReleaseCompareQuery,
-      access: "project",
+      projectAccess: "project",
       response: { 200: ReleaseComparison, ...readResponses },
       detail: {
         summary: "Compare two releases",
@@ -93,6 +76,8 @@ export function releasesModule(
   clock: () => Date,
   docsBase: string,
 ) {
+  const reject = rejectWith(docsBase);
+
   return new Elysia({ name: "releases" })
     .use(access(deps, docsBase))
     .use(
@@ -103,19 +88,14 @@ export function releasesModule(
     .post(
       "/projects/:project/releases",
       async ({ project, body, set }) => {
-        if (!project) throw new Error("The deploy level resolves a project");
         const marked = await markDeploy(annotations, project.id, body, clock());
-        if (!marked.ok) {
-          const failed = failure(marked.error, set.headers, docsBase);
-          set.status = failed.status;
-          return failed.body;
-        }
+        if (!marked.ok) return reject(marked.error, set);
         set.status = marked.value.created ? 201 : 200;
         return marked.value.response;
       },
       {
         params: ProjectParams,
-        access: "deploy",
+        projectAccess: "deploy",
         body: MarkRelease,
         response: { 200: AnnotationResponse, 201: AnnotationResponse, ...errorResponses },
         detail: {

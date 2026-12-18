@@ -2,18 +2,15 @@
 
 import { useRouter } from "next/navigation";
 
+import { isOption } from "@/shared/options";
 import { Select } from "@/shared/ui/select";
 
 import { listSizes, viewQuery } from "../view-state";
-import type { ListSize, ViewState } from "../view-state";
+import type { ControlProps } from "../view-state";
 
-type Props = { path: string; state: ViewState };
+const isListSize = isOption(listSizes);
 
-function isListSize(value: number): value is ListSize {
-  return listSizes.some((size) => size === value);
-}
-
-export function ListSizeSelect({ path, state }: Props) {
+export function ListSizeSelect({ path, state }: ControlProps) {
   const router = useRouter();
   return (
     <div className="control-box">

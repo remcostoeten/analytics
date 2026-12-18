@@ -7,12 +7,11 @@ import type {
   SearchTotals,
 } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
-import type { EngineError } from "@spoar/engine";
+import type { EngineReply } from "@spoar/engine";
 import { request } from "@spoar/shared/http";
 import type { Fetcher, HttpError, Json, JsonBody } from "@spoar/shared/http";
 import { noop } from "@spoar/shared/noop";
 import { err, ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 import { Type } from "@sinclair/typebox";
 import type { Static, TSchema } from "@sinclair/typebox";
@@ -20,12 +19,11 @@ import { Value } from "@sinclair/typebox/value";
 
 import type { GoogleToken } from "./google-token";
 import { bareHost, parentHosts } from "./host";
+import { dayMs, isoDay } from "../../lib/days";
 
 export type SearchSource = { token: GoogleToken; send: Fetcher };
 
 export type SearchScope = { property: SearchProperty; host: string; from: string; to: string };
-
-type Reply<Value> = Promise<Result<Value, EngineError>>;
 
 const root = "https://searchconsole.googleapis.com";
 const inspectTimeoutMs = 20_000;
@@ -115,7 +113,7 @@ async function call<Schema extends TSchema>(
   path: string,
   body?: JsonBody,
   timeoutMs?: number,
-): Reply<Static<Schema>> {
+): EngineReply<Static<Schema>> {
   const token = await source.token();
   if (!token.ok) return token;
   const answer = await request<Static<Schema>>({
@@ -182,7 +180,7 @@ export function pickProperty(
 export async function findProperty(
   source: SearchSource,
   host: string,
-): Reply<Nullable<SearchProperty>> {
+): EngineReply<Nullable<SearchProperty>> {
   const listed = await call(source, SiteList, "/webmasters/v3/sites");
   return listed.ok ? ok(pickProperty(listed.value.siteEntry ?? [], host)) : listed;
 }
@@ -201,7 +199,7 @@ async function analytics(
   scope: SearchScope,
   dimension: Nullable<"date" | "query" | "page" | "country" | "device">,
   rowLimit: number,
-): Reply<Row[]> {
+): EngineReply<Row[]> {
   const escaped = bareHost(scope.host).replaceAll(".", "\\.");
   const body: JsonBody = {
     startDate: scope.from,
@@ -239,7 +237,10 @@ async function analytics(
  * @example
  * const totals = await searchTotals(source, scope);
  */
-export async function searchTotals(source: SearchSource, scope: SearchScope): Reply<SearchTotals> {
+export async function searchTotals(
+  source: SearchSource,
+  scope: SearchScope,
+): EngineReply<SearchTotals> {
   const rows = await analytics(source, scope, null, 1);
   if (!rows.ok) return rows;
   const [row] = rows.value;
@@ -253,14 +254,17 @@ export async function searchTotals(source: SearchSource, scope: SearchScope): Re
  * @example
  * const days = await searchDays(source, scope);
  */
-export async function searchDays(source: SearchSource, scope: SearchScope): Reply<SearchDay[]> {
+export async function searchDays(
+  source: SearchSource,
+  scope: SearchScope,
+): EngineReply<SearchDay[]> {
   const rows = await analytics(source, scope, "date", 1000);
   if (!rows.ok) return rows;
   const byDay = new Map(rows.value.map((row) => [row.keys?.[0], totalsOf(row)]));
   const days: SearchDay[] = [];
   const last = Date.parse(scope.to);
-  for (let at = Date.parse(scope.from); at <= last; at += 86_400_000) {
-    const day = new Date(at).toISOString().slice(0, 10);
+  for (let at = Date.parse(scope.from); at <= last; at += dayMs) {
+    const day = isoDay(at);
     const found = byDay.get(day) ?? { clicks: 0, impressions: 0, ctr: 0, position: 0 };
     days.push({ day, ...found });
   }
@@ -279,7 +283,7 @@ export async function searchRows(
   scope: SearchScope,
   dimension: "query" | "page" | "country" | "device",
   limit: number,
-): Reply<SearchRow[]> {
+): EngineReply<SearchRow[]> {
   const rows = await analytics(source, scope, dimension, limit);
   if (!rows.ok) return rows;
   return ok(rows.value.map((row) => ({ value: row.keys?.[0] ?? "", ...totalsOf(row) })));
@@ -295,7 +299,7 @@ export async function searchRows(
 export async function searchSitemaps(
   source: SearchSource,
   scope: SearchScope,
-): Reply<SearchSitemap[]> {
+): EngineReply<SearchSitemap[]> {
   const site = encodeURIComponent(scope.property.id);
   const found = await call(source, Sitemaps, `/webmasters/v3/sites/${site}/sitemaps`);
   if (!found.ok) return found;

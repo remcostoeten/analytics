@@ -5,25 +5,22 @@ import type {
   AlertTargetList,
   DeliveriesQuery,
   ExternalAlertSent,
-  ExternalSeverity,
   RotatedSecret,
+  SendExternalAlert,
   TargetChanges,
   TargetChangesResponse,
   TargetTest,
 } from "@spoar/contract";
 import type { Json } from "@spoar/shared/http";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
-import type { ClientResult, Send } from "../types";
+import { iso } from "../scope";
+import type { ClientResult, DateInput, Send } from "../types";
+import type { WebUrl } from "./annotations";
 
-export type ExternalAlertInput = {
-  source: string;
-  kind: string;
-  severity: ExternalSeverity;
-  title: string;
-  key: string;
-  detail?: string | null;
-  url?: `http://${string}` | `https://${string}` | null;
-  occurredAt?: Date | string;
+export type ExternalAlertInput = Omit<SendExternalAlert, "url" | "occurredAt"> & {
+  url?: Nullable<WebUrl>;
+  occurredAt?: DateInput;
 };
 
 import type {
@@ -36,7 +33,7 @@ import type {
   WebhookTarget,
 } from "./target-types";
 
-export type AlertsAdmin<Projects extends string> = {
+export type AlertsAdmin<Projects extends ProjectID> = {
   sync: <const Targets extends readonly Target[]>(
     project: Projects,
     targets: UniqueNames<Targets>,
@@ -129,14 +126,11 @@ function externalBody(alert: ExternalAlertInput) {
   };
   if (alert.detail !== undefined) body.detail = alert.detail;
   if (alert.url !== undefined) body.url = alert.url;
-  if (alert.occurredAt !== undefined) {
-    body.occurredAt =
-      alert.occurredAt instanceof Date ? alert.occurredAt.toISOString() : alert.occurredAt;
-  }
+  if (alert.occurredAt !== undefined) body.occurredAt = iso(alert.occurredAt);
   return body;
 }
 
-export function alertsAdmin<Projects extends string>(send: Send): AlertsAdmin<Projects> {
+export function alertsAdmin<Projects extends ProjectID>(send: Send): AlertsAdmin<Projects> {
   function targetsPath(project: Projects) {
     return `/v2/projects/${encodeURIComponent(project)}/alerts/targets`;
   }
@@ -145,54 +139,42 @@ export function alertsAdmin<Projects extends string>(send: Send): AlertsAdmin<Pr
     return `${targetsPath(project)}/${encodeURIComponent(name)}`;
   }
 
-  async function data<Value>(answer: ClientResult<{ data: Value }>): ClientResult<Value> {
-    const result = await answer;
-    return result.ok ? { ok: true, value: result.value.data } : result;
-  }
-
   return {
     sync: (project, targets) =>
-      data(
-        send.json<TargetChangesResponse>({
-          method: "PUT",
-          path: targetsPath(project),
-          body: { targets: targets.map((target) => targetBody(target)) },
-        }),
-      ),
+      send.data<TargetChangesResponse["data"]>({
+        method: "PUT",
+        path: targetsPath(project),
+        body: { targets: targets.map((target) => targetBody(target)) },
+      }),
     list: (project) =>
-      data(send.json<AlertTargetList>({ method: "GET", path: targetsPath(project) })),
+      send.data<AlertTargetList["data"]>({ method: "GET", path: targetsPath(project) }),
     set: (project, target) =>
-      data(
-        send.json<TargetChangesResponse>({
-          method: "PUT",
-          path: targetPath(project, target.name ?? target.channel),
-          body: targetBody(target),
-        }),
-      ),
-    remove: async (project, name) => {
-      const result = await send.json<Json>({ method: "DELETE", path: targetPath(project, name) });
-      return result.ok ? { ok: true, value: null } : result;
-    },
+      send.data<TargetChangesResponse["data"]>({
+        method: "PUT",
+        path: targetPath(project, target.name ?? target.channel),
+        body: targetBody(target),
+      }),
+    remove: (project, name) => send.remove(targetPath(project, name)),
     test: (project, name) =>
-      data(send.json<TargetTest>({ method: "POST", path: `${targetPath(project, name)}/test` })),
+      send.data<TargetTest["data"]>({ method: "POST", path: `${targetPath(project, name)}/test` }),
     rotate: (project, name) =>
-      data(
-        send.json<RotatedSecret>({ method: "POST", path: `${targetPath(project, name)}/rotate` }),
-      ),
+      send.data<RotatedSecret["data"]>({
+        method: "POST",
+        path: `${targetPath(project, name)}/rotate`,
+      }),
     deliveries: (project, query = {}) =>
       send.json<AlertDeliveryList>({
         method: "GET",
         path: `/v2/projects/${encodeURIComponent(project)}/alerts/deliveries`,
         query,
       }),
-    status: () => data(send.json<AlertsStatus>({ method: "GET", path: "/v2/admin/alerts/status" })),
+    status: () =>
+      send.data<AlertsStatus["data"]>({ method: "GET", path: "/v2/admin/alerts/status" }),
     send: (project, alert) =>
-      data(
-        send.json<ExternalAlertSent>({
-          method: "POST",
-          path: `/v2/projects/${encodeURIComponent(project)}/alerts/external`,
-          body: externalBody(alert),
-        }),
-      ),
+      send.data<ExternalAlertSent["data"]>({
+        method: "POST",
+        path: `/v2/projects/${encodeURIComponent(project)}/alerts/external`,
+        body: externalBody(alert),
+      }),
   };
 }

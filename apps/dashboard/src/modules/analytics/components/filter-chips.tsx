@@ -4,11 +4,9 @@ import { CloseIcon } from "@/shared/ui/icons";
 
 import { formatDimensionValue } from "../format";
 import { dimensionLabel, dimensions, viewQuery, withFilter } from "../view-state";
-import type { FilterDimension, ViewState } from "../view-state";
+import type { ControlProps, FilterDimension, ViewState } from "../view-state";
 
-type Props = {
-  path: string;
-  state: ViewState;
+type Props = ControlProps & {
   inactive?: FilterDimension[];
   traffic?: boolean;
   query?: (state: ViewState) => string;

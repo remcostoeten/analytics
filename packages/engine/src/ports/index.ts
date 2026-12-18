@@ -56,7 +56,8 @@ export type {
   ValueCounts,
 } from "./anomalies";
 export type { Clock } from "./clock";
-export type { DetailStore, Keyset, MarkedVisitor, Offset, Page } from "./details";
+export type { DetailStore, Keyset, MarkedVisitor, Page } from "./details";
+export type { Counted, LongPoll, Offset, Range, Wait } from "./paging";
 export type {
   BreakdownPage,
   Bucket,
@@ -71,7 +72,6 @@ export type {
   DiscoveryPage,
   DiscoveryScope,
   HeatCell,
-  HeatMetric,
   Headline,
   Interval,
   LifecycleInterval,
@@ -80,6 +80,7 @@ export type {
   Metric,
   PathDirection,
   Paths,
+  RetentionInterval,
   Place,
   PlacesPage,
   Environment,
@@ -89,7 +90,6 @@ export type {
   Realtime,
   StickinessInterval,
   StickinessPeriods,
-  Traffic,
 } from "./reads";
 export type {
   NewReplayChunk,
@@ -142,7 +142,6 @@ export type {
 export type { FeedCursor, FeedPage, FeedQuery, LiveEvent, RealtimeFeed } from "./feed";
 export type {
   Cell,
-  Chart,
   NewSavedQuery,
   QueryActor,
   QueryLog,
@@ -170,7 +169,7 @@ export type { GeoLookup, GeoRecord, Location } from "./geo-lookup";
 export type { Hasher } from "./hasher";
 export type { LogEntry, LogFields, Logger, LogLevel } from "./logger";
 export type { LogFilter, LogPage, LogQuery, LogRecord, LogStore, NewLogLine } from "./logs";
-export type { ActiveVisitorRow, LiveSessionRow, ReleaseRow, WidgetStore } from "./widget";
+export type { ReleaseRow, WidgetStore } from "./widget";
 export type { PrivacyStore } from "./privacy";
 export type { ProjectAccess, ProjectStore } from "./project-store";
 export type { RateDecision, RateLimiter } from "./rate-limiter";

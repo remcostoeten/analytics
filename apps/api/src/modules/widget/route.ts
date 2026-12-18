@@ -12,24 +12,15 @@ import { Elysia } from "elysia";
 
 import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { failure } from "../../plugins/error-handler";
-import { errorResponses } from "../../plugins/error-responses";
+import { replyWith } from "../../plugins/error-handler";
+import { errorResponses, readResponses } from "../../plugins/error-responses";
 import { readGate } from "../reads/guard";
 import type { ReadsOptions } from "../reads/guard";
 import { connectHeaders, connectPage } from "./connect-page";
-import { activeVisitors, liveSessions, overviewCache, startWidget } from "./service";
+import { activeVisitors, liveSessions, originOf, overviewCache, startWidget } from "./service";
 import type { WidgetDeps } from "./service";
 
 const tags = ["Dev widget"];
-const responses = { ...errorResponses, 429: errorResponses[400] };
-
-function originOf(value: string | undefined): Nullable<string> {
-  try {
-    return value ? new URL(value).origin : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * @name widgetModule
@@ -51,6 +42,7 @@ export function widgetModule(
   dashboardOrigin: Nullable<string>,
 ) {
   const gate = readGate(reads, docsBase);
+  const reply = replyWith(docsBase);
   const overview = overviewCache(
     {
       reads: reads.store,
@@ -74,10 +66,7 @@ export function widgetModule(
           request.headers.get("origin"),
           request.headers,
         );
-        if (started.ok) return started.value;
-        const failed = failure(started.error, set.headers, docsBase);
-        set.status = failed.status;
-        return failed.body;
+        return reply(started, set);
       },
       {
         response: { 200: WidgetSession, ...errorResponses },
@@ -127,8 +116,8 @@ export function widgetModule(
       {
         params: ProjectParams,
         query: ActiveVisitorsQuery,
-        access: "detail",
-        response: { 200: ActiveVisitors, ...responses },
+        projectAccess: "detail",
+        response: { 200: ActiveVisitors, ...readResponses },
         detail: {
           summary: "Active visitors",
           description:
@@ -146,8 +135,8 @@ export function widgetModule(
       {
         params: ProjectParams,
         query: ActiveVisitorsQuery,
-        access: "detail",
-        response: { 200: LiveSessions, ...responses },
+        projectAccess: "detail",
+        response: { 200: LiveSessions, ...readResponses },
         detail: {
           summary: "Live sessions",
           description:
@@ -162,8 +151,8 @@ export function widgetModule(
         gate.answer(request, caller, project, set, "private", (_, id) => overview(id)),
       {
         params: ProjectParams,
-        access: "project",
-        response: { 200: Overview, ...responses },
+        projectAccess: "project",
+        response: { 200: Overview, ...readResponses },
         detail: {
           summary: "Overview",
           description:

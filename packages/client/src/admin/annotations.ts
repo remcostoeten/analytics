@@ -6,11 +6,12 @@ import type {
   AnnotationsQuery,
 } from "@spoar/contract";
 import type { Json } from "@spoar/shared/http";
-import type { Nullable } from "@spoar/shared/semantic";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
+import { iso } from "../scope";
 import type { ClientResult, Send } from "../types";
 
-type CalendarDate = `${number}-${number}-${number}`;
+export type CalendarDate = `${number}-${number}-${number}`;
 
 export type AnnotationDate = Date | CalendarDate | `${CalendarDate}T${string}`;
 
@@ -29,23 +30,19 @@ export type AnnotationChanges = {
   [Key in keyof AnnotationInput]-?: Required<Pick<AnnotationInput, Key>> & Partial<AnnotationInput>;
 }[keyof AnnotationInput];
 
-export type AnnotationsAdmin<Projects extends string> = {
+export type AnnotationsAdmin<Projects extends ProjectID> = {
   list: (project: Projects, query?: AnnotationsQuery) => ClientResult<AnnotationList>;
   create: (project: Projects, annotation: AnnotationInput) => ClientResult<Annotation>;
   update: (project: Projects, id: string, changes: AnnotationChanges) => ClientResult<Annotation>;
   remove: (project: Projects, id: string) => ClientResult<null>;
 };
 
-function toWire(value: AnnotationDate) {
-  return value instanceof Date ? value.toISOString() : value;
-}
-
 function annotationBody(fields: Partial<AnnotationInput>) {
   const body: { [key: string]: Json } = {};
   if (fields.title !== undefined) body.title = fields.title;
-  if (fields.date !== undefined) body.date = toWire(fields.date);
+  if (fields.date !== undefined) body.date = iso(fields.date);
   if (fields.endDate !== undefined) {
-    body.endDate = fields.endDate === null ? null : toWire(fields.endDate);
+    body.endDate = fields.endDate === null ? null : iso(fields.endDate);
   }
   if (fields.kind !== undefined) body.kind = fields.kind;
   if (fields.note !== undefined) body.note = fields.note;
@@ -63,7 +60,9 @@ function annotationBody(fields: Partial<AnnotationInput>) {
  * const annotations = annotationsAdmin<"skriuw">(send);
  * await annotations.create("skriuw", { title: "v2.0 released", date: new Date(), kind: "release" });
  */
-export function annotationsAdmin<Projects extends string>(send: Send): AnnotationsAdmin<Projects> {
+export function annotationsAdmin<Projects extends ProjectID>(
+  send: Send,
+): AnnotationsAdmin<Projects> {
   function listPath(project: Projects) {
     return `/v2/projects/${encodeURIComponent(project)}/annotations`;
   }
@@ -72,33 +71,21 @@ export function annotationsAdmin<Projects extends string>(send: Send): Annotatio
     return `${listPath(project)}/${encodeURIComponent(id)}`;
   }
 
-  async function data(answer: ClientResult<AnnotationResponse>): ClientResult<Annotation> {
-    const result = await answer;
-    return result.ok ? { ok: true, value: result.value.data } : result;
-  }
-
   return {
     list: (project, query = {}) =>
       send.json<AnnotationList>({ method: "GET", path: listPath(project), query }),
     create: (project, annotation) =>
-      data(
-        send.json<AnnotationResponse>({
-          method: "POST",
-          path: listPath(project),
-          body: annotationBody(annotation),
-        }),
-      ),
+      send.data<AnnotationResponse["data"]>({
+        method: "POST",
+        path: listPath(project),
+        body: annotationBody(annotation),
+      }),
     update: (project, id, changes) =>
-      data(
-        send.json<AnnotationResponse>({
-          method: "PATCH",
-          path: onePath(project, id),
-          body: annotationBody(changes),
-        }),
-      ),
-    remove: async (project, id) => {
-      const result = await send.json<Json>({ method: "DELETE", path: onePath(project, id) });
-      return result.ok ? { ok: true, value: null } : result;
-    },
+      send.data<AnnotationResponse["data"]>({
+        method: "PATCH",
+        path: onePath(project, id),
+        body: annotationBody(changes),
+      }),
+    remove: (project, id) => send.remove(onePath(project, id)),
   };
 }

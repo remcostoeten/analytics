@@ -1,11 +1,20 @@
 import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
-import type { LifecycleInterval, MapLevel, ReadStore } from "../ports";
+import type { LifecycleInterval, MapLevel, ReadStore, RetentionInterval } from "../ports";
 import { scopedEvents, scopeParts } from "../reads/scope";
 import { countedVisitor } from "../reads/server-visitor";
+import { dayMs } from "../utilities/days";
 import type { Database } from "./drizzle";
-import { attempt, numeric, rounded, selectRows, textual } from "./drizzle-rows";
+import {
+  attempt,
+  dated,
+  nullableText,
+  numeric,
+  rounded,
+  selectRows,
+  textual,
+} from "./drizzle-rows";
 import type { Row } from "./drizzle-rows";
 
 const placeColumns: { [level in MapLevel]: string[] } = {
@@ -14,15 +23,9 @@ const placeColumns: { [level in MapLevel]: string[] } = {
   city: ["country", "region", "city"],
 };
 
-function nullableText(value: unknown) {
-  return value === null || value === undefined ? null : textual(value);
-}
-
 function coordinate(value: unknown) {
   return value === null || value === undefined ? null : rounded(numeric(value), 2);
 }
-
-const dayMs = 86_400_000;
 
 function previousPeriodStart(date: Date, interval: LifecycleInterval) {
   const year = date.getUTCFullYear();
@@ -34,7 +37,7 @@ function previousPeriodStart(date: Date, interval: LifecycleInterval) {
   return new Date(monday - 7 * dayMs);
 }
 
-function periodOffset(interval: "week" | "month", later: SQL, earlier: SQL) {
+function periodOffset(interval: RetentionInterval, later: SQL, earlier: SQL) {
   return interval === "week"
     ? sql`((${later})::date - (${earlier})::date) / 7`
     : sql`((extract(year FROM ${later}) - extract(year FROM ${earlier})) * 12 + extract(month FROM ${later}) - extract(month FROM ${earlier}))::int`;
@@ -165,7 +168,7 @@ export function exploreReads(
             GROUP BY p.period ORDER BY p.period`,
         );
         return rows.map((row) => ({
-          period: new Date(textual(row.period)),
+          period: dated(row.period),
           new: numeric(row.new),
           returning: numeric(row.returning),
           resurrected: numeric(row.resurrected),
@@ -212,7 +215,7 @@ export function exploreReads(
           overall: rows.filter((row) => row.period === null).map(activeDays),
           periods: rows
             .filter((row) => row.period !== null)
-            .map((row) => ({ ...activeDays(row), period: new Date(textual(row.period)) })),
+            .map((row) => ({ ...activeDays(row), period: dated(row.period) })),
         };
       }),
     heatmap: (scope, metric, timezone) =>

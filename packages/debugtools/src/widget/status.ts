@@ -1,8 +1,11 @@
+import type { KeyUsage } from "@spoar/contract";
+import { trimSlash } from "@spoar/shared/http";
 import type { Fetcher } from "@spoar/shared/http";
 import type { Nullable } from "@spoar/shared/semantic";
 
-export type KeyUse = { lastUsedAt: Nullable<string>; lastUsedOrigin: Nullable<string> };
-export type KeyUsage = { public: KeyUse; secret: KeyUse };
+export type { KeyUsage };
+
+export type KeyUse = KeyUsage["public"];
 
 type Options = { endpoint: string; project: string; token: string; fetch?: Fetcher };
 
@@ -21,8 +24,7 @@ function isUse(value: unknown): value is KeyUse {
  */
 export async function fetchKeyUsage(options: Options): Promise<Nullable<KeyUsage>> {
   const send = options.fetch ?? fetch;
-  let base = options.endpoint;
-  while (base.endsWith("/")) base = base.slice(0, -1);
+  const base = trimSlash(options.endpoint);
   try {
     const response = await send(
       `${base}/v2/projects/${encodeURIComponent(options.project)}/key-usage`,

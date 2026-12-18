@@ -1,28 +1,40 @@
 import { engineError } from "@spoar/engine";
-import type { EngineError, ProjectRecord } from "@spoar/engine";
+import type { EngineError, EngineReply, ProjectRecord } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import { bearerToken, resolveCaller, sameSecret } from "./caller";
-import { canAdmin, canAnnotate, canRead, canReadDetail, canReadLogs, canWrite } from "./rules";
-import type { AccessDeps, Caller, Level } from "./types";
+import {
+  canAdmin,
+  canAnnotate,
+  canRead,
+  canReadDetail,
+  canReadLogs,
+  canWrite,
+  projectNotFound,
+  refusal,
+} from "./rules";
+import type { AccessDeps, Caller, Level, ProjectLevel } from "./types";
 
 export type Decision = {
   caller: Caller;
   project: Nullable<ProjectRecord>;
 };
 
+export type ProjectDecision = {
+  caller: Caller;
+  project: ProjectRecord;
+};
+
 const secretPrefix = "sk_";
 
-function notFound(): Result<Decision, EngineError> {
-  return err(engineError("NOT_FOUND", "Project not found"));
+function notFound(): Result<never, EngineError> {
+  return err(projectNotFound());
 }
 
-function refused(caller: Caller, message: string): Result<Decision, EngineError> {
-  return caller.kind === "anonymous"
-    ? err(engineError("UNAUTHORIZED", "Sign in or send an API token"))
-    : err(engineError("FORBIDDEN", message));
+function refused(caller: Caller, message: string): Result<never, EngineError> {
+  return err(refusal(caller, message));
 }
 
 function cron(headers: Headers, secret: Nullable<string>): Result<Decision, EngineError> {
@@ -36,7 +48,7 @@ async function secretKey(
   given: string,
   projectId: ProjectID,
   deps: AccessDeps,
-): Promise<Result<Decision, EngineError>> {
+): EngineReply<ProjectDecision> {
   const project = await deps.projects.find(projectId);
   if (!project.ok) return project;
   if (!project.value) return notFound();
@@ -47,16 +59,12 @@ async function secretKey(
 }
 
 function judge(
-  level: Level,
+  level: ProjectLevel,
   caller: Caller,
-  project: Nullable<ProjectRecord>,
-): Result<Decision, EngineError> {
+  project: ProjectRecord,
+): Result<ProjectDecision, EngineError> {
   const decision = ok({ caller, project });
   if (level === "public") return decision;
-  if (!project) {
-    if (level !== "admin") return notFound();
-    return canAdmin(caller, null) ? decision : refused(caller, "This needs an organization admin");
-  }
   if (!canRead(caller, project)) return notFound();
   if (level === "project") return decision;
   if (level === "detail") {
@@ -90,6 +98,40 @@ function judge(
   return canAdmin(caller, project.id) ? decision : refused(caller, "This needs a project admin");
 }
 
+function judgeOrganization(level: ProjectLevel, caller: Caller): Result<Decision, EngineError> {
+  const decision = ok({ caller, project: null });
+  if (level === "public") return decision;
+  if (level !== "admin") return notFound();
+  return canAdmin(caller, null) ? decision : refused(caller, "This needs an organization admin");
+}
+
+/**
+ * @name decideProject
+ * @description Applies one access level to a request under `/projects/:project`, reading the
+ * caller and the project. Answers like `decide`, and a missing project is always `NOT_FOUND`, so
+ * a passing decision always holds the project.
+ *
+ * @example
+ * const decision = await decideProject("detail", request.headers, "docs", deps);
+ */
+export async function decideProject(
+  level: ProjectLevel,
+  headers: Headers,
+  projectId: ProjectID,
+  deps: AccessDeps,
+): EngineReply<ProjectDecision> {
+  const given = bearerToken(headers);
+  if (level === "deploy" && given?.startsWith(secretPrefix)) {
+    return secretKey(given, projectId, deps);
+  }
+  const caller = await resolveCaller(headers, deps);
+  if (!caller.ok) return caller;
+  const project = await deps.projects.find(projectId);
+  if (!project.ok) return project;
+  if (!project.value) return notFound();
+  return judge(level, caller.value, project.value);
+}
+
 /**
  * @name decide
  * @description Applies one access level to a request, reading the caller and, for routes under
@@ -108,17 +150,10 @@ export async function decide(
   headers: Headers,
   projectId: Nullable<ProjectID>,
   deps: AccessDeps,
-): Promise<Result<Decision, EngineError>> {
+): EngineReply<Decision> {
   if (level === "cron") return cron(headers, deps.cronSecret);
-  const given = bearerToken(headers);
-  if (level === "deploy" && projectId && given?.startsWith(secretPrefix)) {
-    return secretKey(given, projectId, deps);
-  }
+  if (projectId) return decideProject(level, headers, projectId, deps);
   const caller = await resolveCaller(headers, deps);
   if (!caller.ok) return caller;
-  if (!projectId) return judge(level, caller.value, null);
-  const project = await deps.projects.find(projectId);
-  if (!project.ok) return project;
-  if (!project.value) return notFound();
-  return judge(level, caller.value, project.value);
+  return judgeOrganization(level, caller.value);
 }

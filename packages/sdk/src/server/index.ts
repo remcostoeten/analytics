@@ -1,9 +1,12 @@
 export { createServerAnalytics, serverVisitor } from "./client";
 export { visitorDetails } from "./forwarding";
+export type { VisitorDetails } from "./forwarding";
 export type {
   Fetcher,
+  Handler,
   RequestContext,
   ServerAnalytics,
+  ServerArgs,
   ServerConfig,
   ServerError,
   ServerErrorCode,

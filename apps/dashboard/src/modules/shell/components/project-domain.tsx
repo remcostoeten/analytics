@@ -1,10 +1,11 @@
 "use client";
 
 import { notFound } from "next/navigation";
+import type { ProjectID } from "@spoar/shared/semantic";
 
 import { useProject } from "@/modules/analytics/use-projects";
 
-type Props = { project: string };
+type Props = { project: ProjectID };
 
 export function ProjectDomain({ project }: Props) {
   const found = useProject(project);

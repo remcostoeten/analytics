@@ -1,5 +1,7 @@
 "use client";
 
+import type { ProjectID } from "@spoar/shared/semantic";
+
 import { Link } from "@/shared/ui/link";
 
 import { browserClient } from "@/shared/api/browser-client";
@@ -7,7 +9,7 @@ import { livePolling, readyValue, useRead } from "@/shared/query/read";
 
 import { formatMetric } from "../format";
 
-type Props = { project: string; href: string };
+type Props = { project: ProjectID; href: string };
 
 export function LiveBadge({ project, href }: Props) {
   const scope = browserClient().project(project);

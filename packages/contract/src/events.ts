@@ -4,44 +4,47 @@ import type { Static } from "@sinclair/typebox";
 import { ErrorCode } from "./errors";
 import {
   groupTypePattern,
+  longPropKeys,
+  maxEventNameLength,
   maxEventsPerBatch,
   maxGroupId,
   maxGroups,
+  maxLongPropValueLength,
+  maxPropKeyLength,
+  maxPropValueLength,
+  maxProps,
   maxReleaseLength,
+  maxTextLength,
 } from "./limits";
-import { nullable } from "./schema";
+import { nullable, Timestamp } from "./schema";
 import browserBatch from "../fixtures/IngestEnvelope/valid/browser-batch.json";
 import serverEvent from "../fixtures/IngestEnvelope/valid/server-event.json";
 import ingestResult from "../fixtures/IngestResult/valid/partly-rejected.json";
 
-export const maxProps = 25;
-export const maxPropKeyLength = 255;
-export const maxPropValueLength = 255;
-export const maxLongPropValueLength = 2048;
-export const longPropKeys = ["stack", "breadcrumbs"] as const;
-
-const Text = Type.String({ maxLength: 2048 });
+const Text = Type.String({ maxLength: maxTextLength });
 
 export const WirePage = Type.Object(
   {
     path: Type.String({
       minLength: 1,
-      maxLength: 2048,
+      maxLength: maxTextLength,
       description:
         "The page path without the query string, such as `/blog/hello`. Hash routes send the path after `#`.",
     }),
     route: Type.Optional(
       Type.String({
-        maxLength: 2048,
+        maxLength: maxTextLength,
         description:
           "The route template when the framework adapter knows it, such as `/blog/[slug]`.",
       }),
     ),
-    title: Type.Optional(Type.String({ maxLength: 2048, description: "The document title." })),
+    title: Type.Optional(
+      Type.String({ maxLength: maxTextLength, description: "The document title." }),
+    ),
     referrer: Type.Optional(
       nullable(
         Type.String({
-          maxLength: 2048,
+          maxLength: maxTextLength,
           description: "The referring URL. The browser SDK only sends it on the first pageview.",
         }),
       ),
@@ -67,25 +70,31 @@ export const WireContext = Type.Object(
   {
     screen: Type.Optional(
       Type.String({
-        maxLength: 2048,
+        maxLength: maxTextLength,
         description: "Screen size in CSS pixels, as `WIDTHxHEIGHT`.",
       }),
     ),
     viewport: Type.Optional(
       Type.String({
-        maxLength: 2048,
+        maxLength: maxTextLength,
         description: "Window size in CSS pixels, as `WIDTHxHEIGHT`.",
       }),
     ),
     tz: Type.Optional(
-      Type.String({ maxLength: 2048, description: "IANA time zone, such as `Europe/Amsterdam`." }),
+      Type.String({
+        maxLength: maxTextLength,
+        description: "IANA time zone, such as `Europe/Amsterdam`.",
+      }),
     ),
     lang: Type.Optional(
-      Type.String({ maxLength: 2048, description: "`navigator.language`, such as `nl-NL`." }),
+      Type.String({
+        maxLength: maxTextLength,
+        description: "`navigator.language`, such as `nl-NL`.",
+      }),
     ),
     connection: Type.Optional(
       Type.String({
-        maxLength: 2048,
+        maxLength: maxTextLength,
         description: "The browser's effective connection type, such as `4g`.",
       }),
     ),
@@ -98,14 +107,14 @@ export const WireContext = Type.Object(
     ),
     ua: Type.Optional(
       Type.String({
-        maxLength: 2048,
+        maxLength: maxTextLength,
         description:
           "The visitor's user agent, for server-side events. Only read on requests with the secret key; otherwise the request's own header is used.",
       }),
     ),
     ip: Type.Optional(
       Type.String({
-        maxLength: 2048,
+        maxLength: maxTextLength,
         description:
           "The visitor's IP address, for server-side events. Only read on requests with the secret key. It is hashed and looked up for location, never stored.",
       }),
@@ -165,12 +174,12 @@ export const WireEvent = Type.Object(
     }),
     name: Type.String({
       minLength: 1,
-      maxLength: 64,
+      maxLength: maxEventNameLength,
       description:
         "The event name: a built-in such as `pageview`, `click` or `error`, or your own custom name.",
     }),
     ts: Type.String({
-      format: "date-time",
+      ...Timestamp,
       description:
         "When the event happened, by the sender's clock. Ingest shifts it by the gap between `sentAt` and the time the batch arrived, so a wrong clock does not misplace it.",
     }),
@@ -206,7 +215,7 @@ export const IngestEnvelope = Type.Object(
   {
     v: Type.Literal(1, { description: "The envelope version; always `1`." }),
     sentAt: Type.String({
-      format: "date-time",
+      ...Timestamp,
       description: "When the sender sent the batch, by its own clock. Used to correct each `ts`.",
     }),
     events: Type.Array(WireEvent, {

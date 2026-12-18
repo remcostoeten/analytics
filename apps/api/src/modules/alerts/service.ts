@@ -1,19 +1,21 @@
+import { DeliveryStatus, isOneOf } from "@spoar/contract";
 import type {
   AlertDelivery,
+  AlertDeliveryList,
   AlertTarget,
   AlertsStatus,
   ChannelName,
-  DeliveryStatus,
   IssueAlert,
   SendExternalAlert,
   TargetInput,
   TargetState,
 } from "@spoar/contract";
-import { engineError } from "@spoar/engine";
+import { engineError, invalid } from "@spoar/engine";
 import type {
   AlertStore,
   DeliveryRecord,
   EngineError,
+  EngineReply,
   TargetRecord,
   TargetSpec,
 } from "@spoar/engine";
@@ -23,25 +25,11 @@ import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
-import { nextCursor, readPage } from "../reads/params";
+import { pageOut, readPage } from "../reads/params";
 
 export type AlertsDeps = { plugin: AlertsPlugin; store: AlertStore; links: AlertLinks };
 
-type Reply<Value> = Promise<Result<Value, EngineError>>;
-
-const statuses = new Set<string>(["pending", "sent", "failed"]);
-
-function isStatus(value: string): value is DeliveryStatus {
-  return statuses.has(value);
-}
-
-function invalid(path: string, message: string) {
-  return err<EngineError>({
-    code: "VALIDATION_FAILED",
-    message,
-    details: { fields: [{ path, message }] },
-  });
-}
+const isStatus = isOneOf(DeliveryStatus);
 
 function toSpec(input: TargetInput): TargetSpec {
   const base = {
@@ -63,13 +51,13 @@ function checkSpecs(
   for (const [index, input] of inputs.entries()) {
     if (!plugin.channel(input.channel)) {
       return invalid(
-        `${path(index)}/channel`,
         `${input.channel} is not enabled on this deployment`,
+        `${path(index)}/channel`,
       );
     }
     const spec = toSpec(input);
     if (seen.has(spec.name)) {
-      return invalid(`${path(index)}/name`, `two targets are named ${spec.name}`);
+      return invalid(`two targets are named ${spec.name}`, `${path(index)}/name`);
     }
     seen.add(spec.name);
     specs.push(spec);
@@ -121,7 +109,11 @@ function shapeDelivery(delivery: DeliveryRecord): AlertDelivery {
   };
 }
 
-async function found(deps: AlertsDeps, project: ProjectID, name: string): Reply<TargetRecord> {
+async function found(
+  deps: AlertsDeps,
+  project: ProjectID,
+  name: string,
+): EngineReply<TargetRecord> {
   const target = await deps.store.target(project, name);
   if (!target.ok) return target;
   return target.value
@@ -137,7 +129,10 @@ async function found(deps: AlertsDeps, project: ProjectID, name: string): Reply<
  * @example
  * await listTargets(deps, "remcostoeten.nl");
  */
-export async function listTargets(deps: AlertsDeps, project: ProjectID): Reply<AlertTarget[]> {
+export async function listTargets(
+  deps: AlertsDeps,
+  project: ProjectID,
+): EngineReply<AlertTarget[]> {
   const targets = await deps.store.targets(project);
   if (!targets.ok) return targets;
   return ok(targets.value.map((target) => shapeTarget(deps.plugin, target)));
@@ -173,12 +168,12 @@ export async function setTarget(
   input: TargetInput,
 ) {
   if (input.name !== undefined && input.name !== name) {
-    return invalid("/name", `the name in the body must be ${name}`);
+    return invalid(`the name in the body must be ${name}`, "/name");
   }
   const specs = checkSpecs(deps.plugin, [{ ...input, name }], () => "");
   if (!specs.ok) return specs;
   const [spec] = specs.value;
-  if (!spec) return invalid("", "no target given");
+  if (!spec) return invalid("no target given", "");
   return deps.store.saveTarget(project, spec);
 }
 
@@ -193,7 +188,7 @@ export async function removeTarget(
   deps: AlertsDeps,
   project: ProjectID,
   name: string,
-): Reply<null> {
+): EngineReply<null> {
   const removed = await deps.store.removeTarget(project, name);
   if (!removed.ok) return removed;
   return removed.value ? ok(null) : err(engineError("NOT_FOUND", `No alert target named ${name}`));
@@ -210,11 +205,11 @@ export async function rotateTarget(
   deps: AlertsDeps,
   project: ProjectID,
   name: string,
-): Reply<{ name: string; secret: string }> {
+): EngineReply<{ name: string; secret: string }> {
   const target = await found(deps, project, name);
   if (!target.ok) return target;
   if (target.value.channel !== "webhook") {
-    return err(engineError("VALIDATION_FAILED", "Only webhook targets have a signing secret"));
+    return invalid("Only webhook targets have a signing secret");
   }
   const rotated = await deps.store.rotateSecret(project, name);
   if (!rotated.ok) return rotated;
@@ -254,14 +249,12 @@ export async function testTarget(
   project: ProjectID,
   name: string,
   now: Date,
-): Reply<{ name: string; channel: ChannelName; delivered: boolean; message: string }> {
+): EngineReply<{ name: string; channel: ChannelName; delivered: boolean; message: string }> {
   const target = await found(deps, project, name);
   if (!target.ok) return target;
   const driver = deps.plugin.channel(target.value.channel);
   if (!driver) {
-    return err(
-      engineError("VALIDATION_FAILED", `${target.value.channel} is not enabled on this deployment`),
-    );
+    return invalid(`${target.value.channel} is not enabled on this deployment`);
   }
   const event = sampleEvent(deps, project, now);
   const ready = driver.ready();
@@ -309,19 +302,16 @@ export async function listDeliveries(
   deps: AlertsDeps,
   project: ProjectID,
   params: URLSearchParams,
-): Reply<{ data: AlertDelivery[]; nextCursor: Nullable<string> }> {
+): EngineReply<AlertDeliveryList> {
   const status = params.get("status");
   if (status !== null && !isStatus(status)) {
-    return invalid("/status", "status must be pending, sent or failed");
+    return invalid("status must be pending, sent or failed", "/status");
   }
   const page = readPage(params);
   if (!page.ok) return page;
   const rows = await deps.store.deliveries(project, status, page.value);
   if (!rows.ok) return rows;
-  return ok({
-    data: rows.value.rows.map(shapeDelivery),
-    nextCursor: nextCursor(page.value.offset, rows.value.rows.length, rows.value.total),
-  });
+  return ok(pageOut(page.value, rows.value, shapeDelivery));
 }
 
 /**
@@ -332,7 +322,7 @@ export async function listDeliveries(
  * @example
  * await alertsStatus(deps);
  */
-export async function alertsStatus(deps: AlertsDeps): Reply<AlertsStatus["data"]> {
+export async function alertsStatus(deps: AlertsDeps): EngineReply<AlertsStatus["data"]> {
   const pending = await deps.store.pending();
   if (!pending.ok) return pending;
   const failing = await deps.store.failing();
@@ -374,6 +364,6 @@ export async function sendExternal(
   project: ProjectID,
   body: SendExternalAlert,
   now: Date,
-): Reply<ExternalAlertRun> {
+): EngineReply<ExternalAlertRun> {
   return sendExternalAlert(deps.plugin, deps.store, project, body, now);
 }

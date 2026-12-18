@@ -3,9 +3,8 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { PGlite } from "@electric-sql/pglite";
 import { AlertDeliveryList, AnomalyList, JobResult, TargetChangesResponse } from "@spoar/contract";
 import type { AlertDelivery } from "@spoar/contract";
-import { createEngine } from "@spoar/engine";
-import { fixedClock, memoryLogger } from "@spoar/engine/adapters/memory";
-import { pgliteAccess, pgliteAdapters } from "@spoar/engine/adapters/pglite";
+import { fixedClock } from "@spoar/engine/adapters/memory";
+import { pgliteAccess } from "@spoar/engine/adapters/pglite";
 import { webCryptoHasher } from "@spoar/engine/adapters/system";
 import { alerts, apiLinks, webhook } from "@spoar/engine/alerts";
 import { runMigrations } from "@spoar/engine/db/migrate";
@@ -13,8 +12,7 @@ import { migrationsDirectory, readMigrations } from "@spoar/engine/db/migration-
 import type { Static, TSchema } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 
-import { createApp } from "../src/app";
-import { openGeo } from "../src/geo";
+import { testApp } from "./fixtures/app";
 
 type Json = { [key: string]: unknown };
 type Headers = { [name: string]: string };
@@ -24,59 +22,24 @@ const checkedDay = "2026-12-05";
 const clock = fixedClock(now);
 const database = new PGlite();
 const hasher = webCryptoHasher();
-const geo = openGeo([], []);
 const stores = pgliteAccess(database);
-const adapters = pgliteAdapters(database, clock);
 const admin = { authorization: "Bearer at_test_admin" };
 const cron = { authorization: "Bearer cron-secret-for-tests" };
 
-const api = createApp({
-  engine: (logger) =>
-    createEngine(
-      { ...adapters, geo: geo.lookup, hasher, clock, logger },
-      { stages: [], signals: [], enrichers: [], dimensions: [] },
-      { ipSecret: "x".repeat(48), rateLimit: { limit: 1000, windowSeconds: 60 } },
-    ),
-  logger: () => memoryLogger(),
-  clock: () => clock.now(),
-  dashboardOrigin: null,
-  docsBase: "https://api.example.test/v2/openapi",
-  geo: { city: geo.city, asn: geo.asn, loadMs: geo.loadMs },
-  access: {
-    ...stores,
-    sessions: async () => null,
-    hasher,
-    clock: () => clock.now(),
-    cronSecret: "cron-secret-for-tests",
-  },
-  reads: {
-    store: stores.reads,
-    details: stores.details,
-    feed: stores.feed,
-    speed: stores.speed,
-    issues: stores.issues,
-    live: { waitMs: 50, streamMs: 200 },
-    limiter: adapters.limiter,
-    hasher,
-    ipSecret: "x".repeat(48),
-    publicLimit: 1000,
-    clock: () => clock.now(),
-  },
-  query: {
-    runner: stores.queries,
-    log: stores.queryLog,
-    saved: stores.savedQueries,
-    limiter: adapters.limiter,
-    perMinute: 30,
-  },
-  annotations: stores.annotations,
-  anomalies: { store: stores.anomalies, source: stores.anomalySource },
-  authHandler: null,
-  ops: stores.ops,
-  alerts: {
-    plugin: alerts({ channels: [webhook({ fetch: async () => new Response("{}") })] }),
-    store: stores.alerts,
-    links: apiLinks("https://api.example.test"),
+const api = testApp({
+  database,
+  clock,
+  stores,
+  cronSecret: "cron-secret-for-tests",
+  pipeline: "none",
+  app: {
+    anomalies: { store: stores.anomalies, source: stores.anomalySource },
+    ops: stores.ops,
+    alerts: {
+      plugin: alerts({ channels: [webhook({ fetch: async () => new Response("{}") })] }),
+      store: stores.alerts,
+      links: apiLinks("https://api.example.test"),
+    },
   },
 });
 

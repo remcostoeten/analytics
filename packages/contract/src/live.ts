@@ -2,7 +2,7 @@ import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
 import { ErrorCode } from "./errors";
-import { Id, oneOf } from "./schema";
+import { Id, nullable, oneOf } from "./schema";
 import { LiveEvent } from "./stats";
 import { ActiveVisitor, LiveSession, LogLine } from "./widget";
 
@@ -53,7 +53,7 @@ export const LiveReady = Type.Object({
   type: Type.Literal("ready"),
   project: Id,
   channels: Type.Array(LiveChannel),
-  expiresAt: Type.Union([Type.String({ format: "date-time" }), Type.Null()], {
+  expiresAt: nullable(Type.String({ format: "date-time" }), {
     description:
       "When the token expires and the socket closes with 4001; null for a token without expiry.",
   }),

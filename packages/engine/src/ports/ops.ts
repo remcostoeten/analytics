@@ -1,9 +1,9 @@
-import type { Result } from "@spoar/shared/result";
+import type { BotReason, CruxMetric, JobName, JobStatus } from "@spoar/contract";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
-import type { EngineError } from "../errors";
+import type { EngineReply } from "../errors";
 
-export type JobName = "rollup" | "cleanup" | "alerts" | "crux" | "anomalies";
+export type { JobName };
 
 export type IngestCount = {
   requests: number;
@@ -16,7 +16,7 @@ export type IngestCount = {
 export type JobRunRecord = {
   job: JobName;
   startedAt: Date;
-  status: "ok" | "failed";
+  status: JobStatus;
   durationMs: number;
   rowsWritten: Nullable<number>;
   rowsDeleted: Nullable<number>;
@@ -25,7 +25,7 @@ export type JobRunRecord = {
 
 export type SpeedCheck = {
   projectId: ProjectID;
-  metric: "lcp" | "inp" | "cls" | "fcp";
+  metric: CruxMetric;
   checkedAt: Date;
   ours: Nullable<number>;
   crux: Nullable<number>;
@@ -35,21 +35,19 @@ export type SpeedCheck = {
 
 export type OpsMetrics = {
   ingest: IngestCount;
-  bots: { scoredAbove50: number; topReasons: { reason: string; events: number }[] };
+  bots: { scoredAbove50: number; topReasons: { reason: BotReason; events: number }[] };
   jobs: JobRunRecord[];
   speedChecks: SpeedCheck[];
 };
 
 export type CheckTarget = { projectId: ProjectID; domain: string };
 
-type Read<Value> = Promise<Result<Value, EngineError>>;
-
 export type OpsStore = {
-  countIngest: (at: Date, count: IngestCount) => Read<null>;
-  recordJob: (run: JobRunRecord) => Read<null>;
-  metrics: (since: Date) => Read<OpsMetrics>;
-  cleanup: (now: Date, batch: number) => Read<{ rowsDeleted: number }>;
-  scoreSessions: (from: Date, to: Date) => Read<{ velocity: number; fanout: number }>;
-  checkTargets: () => Read<CheckTarget[]>;
-  saveChecks: (checks: SpeedCheck[]) => Read<null>;
+  countIngest: (at: Date, count: IngestCount) => EngineReply<null>;
+  recordJob: (run: JobRunRecord) => EngineReply<null>;
+  metrics: (since: Date) => EngineReply<OpsMetrics>;
+  cleanup: (now: Date, batch: number) => EngineReply<{ rowsDeleted: number }>;
+  scoreSessions: (from: Date, to: Date) => EngineReply<{ velocity: number; fanout: number }>;
+  checkTargets: () => EngineReply<CheckTarget[]>;
+  saveChecks: (checks: SpeedCheck[]) => EngineReply<null>;
 };

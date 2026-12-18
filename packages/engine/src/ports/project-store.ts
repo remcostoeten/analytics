@@ -1,7 +1,6 @@
-import type { Result } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
-import type { EngineError } from "../errors";
+import type { EngineReply } from "../errors";
 import type { KeyKind } from "./access";
 
 export type ProjectAccess = {
@@ -12,15 +11,10 @@ export type ProjectAccess = {
   replayEnabled: boolean;
 };
 
-type Find = (key: string) => Promise<Result<Nullable<ProjectAccess>, EngineError>>;
+type Find = (key: string) => EngineReply<Nullable<ProjectAccess>>;
 
 export type ProjectStore = {
   byPublicKey: Find;
   bySecretHash: Find;
-  markUsed: (
-    id: ProjectID,
-    kind: KeyKind,
-    at: Date,
-    origin: Nullable<string>,
-  ) => Promise<Result<void, EngineError>>;
+  markUsed: (id: ProjectID, kind: KeyKind, at: Date, origin: Nullable<string>) => EngineReply<void>;
 };

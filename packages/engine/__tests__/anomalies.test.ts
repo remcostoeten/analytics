@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import type { Day } from "@spoar/shared/semantic";
 import { drizzle } from "drizzle-orm/pglite";
 
-import { shiftDay } from "../src/anomalies/days";
+import { shiftDay } from "../src/utilities/days";
 import { detectAnomaly } from "../src/anomalies/detect";
 import { explainAnomaly } from "../src/anomalies/explain";
 import { anomalyDimensions, findAnomalies } from "../src/anomalies/run";

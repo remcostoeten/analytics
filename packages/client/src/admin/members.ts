@@ -5,7 +5,6 @@ import type {
   MemberResponse,
   UpdateMember,
 } from "@spoar/contract";
-import type { Json } from "@spoar/shared/http";
 
 import { toBody } from "../body";
 import type { ClientResult, Send } from "../types";
@@ -43,9 +42,6 @@ export function membersAdmin(send: Send): MembersAdmin {
       send.json<MemberResponse>({ method: "POST", path: "/v2/members", body: toBody(member) }),
     update: (login, changes) =>
       send.json<MemberResponse>({ method: "PATCH", path: path(login), body: toBody(changes) }),
-    remove: async (login) => {
-      const result = await send.json<Json>({ method: "DELETE", path: path(login) });
-      return result.ok ? { ok: true, value: null } : result;
-    },
+    remove: (login) => send.remove(path(login)),
   };
 }

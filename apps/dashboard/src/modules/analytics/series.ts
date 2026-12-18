@@ -2,11 +2,25 @@ import type { AllScope, ClientError, ProjectScope } from "@spoar/client";
 import type { BreakdownResponse, TimeseriesResponse } from "@spoar/contract";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
+import type { Nullable } from "@spoar/shared/semantic";
 
+import type { ChartSeries } from "./components/series-chart";
 import type { MetricView } from "./metrics";
 import type { FilterDimension, ViewFilters } from "./view-state";
 
-export type SplitSeries = { value: string; total: number | null; series: TimeseriesResponse };
+export type SplitSeries = { value: string; total: Nullable<number>; series: TimeseriesResponse };
+
+/**
+ * @name isQuiet
+ * @description Whether every point of every chart series is empty or zero, so the chart shows its
+ * empty state instead of a flat line.
+ *
+ * @example
+ * isQuiet([{ label: "Visitors", points: [{ bucket: "2026-10-01", value: 0 }] }]); // true
+ */
+export function isQuiet(series: readonly ChartSeries[]) {
+  return series.every((entry) => entry.points.every((point) => !point.value));
+}
 
 /**
  * @name readSplitSeries

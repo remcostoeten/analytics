@@ -5,7 +5,7 @@ import type { Nullable } from "@spoar/shared/semantic";
 
 import type { DebugtoolsOptions, WidgetGrant } from "../options";
 
-type Mount = (options: DebugtoolsOptions, grant: Nullable<WidgetGrant>) => () => void;
+export type Mount = (options: DebugtoolsOptions, grant: Nullable<WidgetGrant>) => () => void;
 
 export type GrantRequest = Pick<DebugtoolsOptions, "endpoint" | "fetch"> & { project?: string };
 

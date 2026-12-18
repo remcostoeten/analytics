@@ -1,3 +1,5 @@
+import type { builtInDimensions } from "@spoar/contract";
+
 import type { Dimension } from "../define";
 import { botReasonDimension } from "./bot-reason";
 import { browserDimension } from "./browser";
@@ -36,43 +38,47 @@ import { visitNumberDimension } from "./visit-number";
 import { visitorTypeDimension } from "./visitor-type";
 import { groupDimension, propDimension, traitDimension } from "./keyed";
 
-export const defaultDimensions: Dimension[] = [
-  hostDimension,
-  pageDimension,
-  routeDimension,
-  entryPageDimension,
-  exitPageDimension,
-  referrerDimension,
-  referrerDomainDimension,
-  channelDimension,
-  utmSourceDimension,
-  utmMediumDimension,
-  utmCampaignDimension,
-  utmTermDimension,
-  utmContentDimension,
-  countryDimension,
-  regionDimension,
-  cityDimension,
-  continentDimension,
-  timezoneDimension,
-  deviceDimension,
-  browserDimension,
-  browserVersionDimension,
-  osDimension,
-  osVersionDimension,
-  screenDimension,
-  viewportDimension,
-  languageDimension,
-  connectionDimension,
-  visitorTypeDimension,
-  visitNumberDimension,
-  daysSincePreviousVisitDimension,
-  eventDimension,
-  botReasonDimension,
-  releaseDimension,
-  issueDimension,
-  projectDimension,
-];
+type BuiltInDimension = (typeof builtInDimensions)[number];
+
+const builtIns = {
+  host: hostDimension,
+  page: pageDimension,
+  route: routeDimension,
+  entry_page: entryPageDimension,
+  exit_page: exitPageDimension,
+  referrer: referrerDimension,
+  referrer_domain: referrerDomainDimension,
+  channel: channelDimension,
+  utm_source: utmSourceDimension,
+  utm_medium: utmMediumDimension,
+  utm_campaign: utmCampaignDimension,
+  utm_term: utmTermDimension,
+  utm_content: utmContentDimension,
+  country: countryDimension,
+  region: regionDimension,
+  city: cityDimension,
+  continent: continentDimension,
+  timezone: timezoneDimension,
+  device: deviceDimension,
+  browser: browserDimension,
+  browser_version: browserVersionDimension,
+  os: osDimension,
+  os_version: osVersionDimension,
+  screen: screenDimension,
+  viewport: viewportDimension,
+  language: languageDimension,
+  connection: connectionDimension,
+  visitor_type: visitorTypeDimension,
+  visit_number: visitNumberDimension,
+  days_since_previous_visit: daysSincePreviousVisitDimension,
+  event: eventDimension,
+  bot_reason: botReasonDimension,
+  release: releaseDimension,
+  issue: issueDimension,
+  project: projectDimension,
+} satisfies { [Name in BuiltInDimension]: Dimension & { name: Name } };
+
+export const defaultDimensions: Dimension[] = Object.values(builtIns);
 
 const byName = new Map(defaultDimensions.map((dimension) => [dimension.name, dimension]));
 

@@ -1,7 +1,7 @@
 import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
-import { Range } from "./common";
+import { ProjectId, Range } from "./common";
 import { DeviceType } from "./enums";
 import { maxReportsPerBatch } from "./limits";
 import { Count, Id, nullable, oneOf, Ratio, Timestamp } from "./schema";
@@ -36,7 +36,7 @@ export type WidgetFeatures = Static<typeof WidgetFeatures>;
 export const WidgetSession = Type.Object(
   {
     project: Type.String({
-      minLength: 1,
+      ...ProjectId,
       description: "The project whose allowed origins include the request's `Origin`.",
     }),
     access: Type.Literal("admin", { description: "The token's access level; always `admin`." }),
@@ -50,7 +50,7 @@ export const WidgetSession = Type.Object(
         "A `wt_` widget token with the `admin` scope for this project only, sent as a bearer token. Never listed by `GET /v2/tokens`.",
     }),
     expiresAt: Type.String({
-      format: "date-time",
+      ...Timestamp,
       description: "When the token expires, 15 minutes after it was issued.",
     }),
     features: WidgetFeatures,
@@ -66,7 +66,7 @@ export const ActiveVisitor = Type.Object({
     maxLength: 128,
     description: "The visitor's latest session.",
   }),
-  lastSeen: Type.String({ format: "date-time", description: "When their latest event arrived." }),
+  lastSeen: Type.String({ ...Timestamp, description: "When their latest event arrived." }),
   path: nullable(Type.String({ description: "The path of the session's latest pageview." })),
   referrer: nullable(Type.String({ description: "The session's referrer." })),
   country: nullable(CountryCode),
@@ -104,7 +104,7 @@ export const LiveSession = Type.Object({
   id: Id,
   visitor: Id,
   startedAt: Timestamp,
-  lastSeen: Type.String({ format: "date-time", description: "When the latest event arrived." }),
+  lastSeen: Type.String({ ...Timestamp, description: "When the latest event arrived." }),
   trail: Type.Array(Type.String(), {
     maxItems: 20,
     description: "Paths of the last 20 pageviews, oldest first.",
@@ -141,15 +141,21 @@ export const ActiveVisitorsQuery = Type.Object({
 });
 export type ActiveVisitorsQuery = Static<typeof ActiveVisitorsQuery>;
 
-export const LineLevel = oneOf(["info", "ok", "warn", "error"], { description: "Severity." });
+export const lineLevels = ["info", "ok", "warn", "error"] as const;
+
+export const LineLevel = oneOf(lineLevels, { description: "Severity." });
 export type LineLevel = Static<typeof LineLevel>;
 
-export const LineKind = oneOf(["ingest", "transport", "pipeline", "signals", "jobs", "auth"], {
+export const lineKinds = ["ingest", "transport", "pipeline", "signals", "jobs", "auth"] as const;
+
+export const LineKind = oneOf(lineKinds, {
   description: "What the line is about.",
 });
 export type LineKind = Static<typeof LineKind>;
 
-export const LineSource = oneOf(["api", "sdk", "engine", "cron"], {
+export const lineSources = ["api", "sdk", "engine", "cron"] as const;
+
+export const LineSource = oneOf(lineSources, {
   description: "What wrote the line: `sdk` lines are reported by the widget build of the SDK.",
 });
 export type LineSource = Static<typeof LineSource>;
@@ -265,7 +271,7 @@ export type IngestTotals = Static<typeof IngestTotals>;
 export const ReleaseInfo = Type.Object({
   current: Type.String({ minLength: 1, description: "The newest `release` seen on events." }),
   deployedAt: Type.String({
-    format: "date-time",
+    ...Timestamp,
     description: "When that release first appeared on an event in the last 30 days.",
   }),
   newIssuesSince: Type.Integer({ minimum: 0, description: "Issues first seen since then." }),

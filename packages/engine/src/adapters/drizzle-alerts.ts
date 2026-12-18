@@ -1,11 +1,10 @@
-import { AlertEvent } from "@spoar/contract";
-import type { AlertEventName, ChannelName, DeliveryStatus } from "@spoar/contract";
+import { AlertEvent, AlertEventName, ChannelName, DeliveryStatus, isOneOf } from "@spoar/contract";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 import { Value } from "@sinclair/typebox/value";
 import { sql } from "drizzle-orm";
 
-import { alertEventNames } from "../alerts/events";
 import { webhookSecret } from "../alerts/sign-body";
+import { sameSpec } from "../alerts/target-spec";
 import type {
   AlertStore,
   DeliveryBatch,
@@ -14,38 +13,28 @@ import type {
   TargetRecord,
   TargetSpec,
 } from "../ports/alerts";
+import { sqlList } from "../db/sql";
 import type { Database } from "./drizzle";
-import { attempt, numeric, selectRows, textual } from "./drizzle-rows";
+import {
+  attempt,
+  countedRows,
+  dated,
+  nullableDate,
+  nullableText,
+  numeric,
+  selectRows,
+  textual,
+} from "./drizzle-rows";
 import type { Row } from "./drizzle-rows";
 
-const channelNames = new Set<string>(["mail", "webhook", "discord"]);
-const eventNames = new Set<string>(alertEventNames);
-const statuses = new Set<string>(["pending", "sent", "failed"]);
+const isChannel = isOneOf(ChannelName);
+const isEvent = isOneOf(AlertEventName);
+const isStatus = isOneOf(DeliveryStatus);
 
 const latestAttempt = sql`LEFT JOIN LATERAL (
     SELECT d.status, d.last_error FROM alert_deliveries d
     WHERE d.target_id = t.id AND d.attempts > 0 ORDER BY d.id DESC LIMIT 1
   ) f ON true`;
-
-function isChannel(value: string): value is ChannelName {
-  return channelNames.has(value);
-}
-
-function isEvent(value: string): value is AlertEventName {
-  return eventNames.has(value);
-}
-
-function isStatus(value: string): value is DeliveryStatus {
-  return statuses.has(value);
-}
-
-function optionalText(value: unknown) {
-  return value === null || value === undefined ? null : textual(value);
-}
-
-function optionalDate(value: unknown) {
-  return value === null || value === undefined ? null : new Date(textual(value));
-}
 
 function texts(value: unknown): string[] {
   return Array.isArray(value) ? value.map((item) => textual(item)) : [];
@@ -86,10 +75,10 @@ function toTarget(row: Row): Nullable<TargetRecord> {
     ...spec,
     id: textual(row.id),
     projectId: textual(row.project_id),
-    secret: optionalText(row.webhook_secret),
-    failure: failing ? (optionalText(row.failure_error) ?? "The last delivery failed") : null,
-    createdAt: new Date(textual(row.created_at)),
-    updatedAt: new Date(textual(row.updated_at)),
+    secret: nullableText(row.webhook_secret),
+    failure: failing ? (nullableText(row.failure_error) ?? "The last delivery failed") : null,
+    createdAt: dated(row.created_at),
+    updatedAt: dated(row.updated_at),
   };
 }
 
@@ -107,20 +96,11 @@ function toDelivery(row: Row): Nullable<DeliveryRecord> {
     subject: textual(row.subject_id),
     status,
     attempts: numeric(row.attempts),
-    nextAttemptAt: status === "pending" ? optionalDate(row.next_attempt_at) : null,
-    lastError: optionalText(row.last_error),
-    sentAt: optionalDate(row.sent_at),
-    createdAt: new Date(textual(row.delivery_created_at)),
+    nextAttemptAt: status === "pending" ? nullableDate(row.next_attempt_at) : null,
+    lastError: nullableText(row.last_error),
+    sentAt: nullableDate(row.sent_at),
+    createdAt: dated(row.delivery_created_at),
   };
-}
-
-function sameSpec(a: TargetSpec, b: TargetSpec) {
-  return (
-    a.channel === b.channel &&
-    a.enabled === b.enabled &&
-    JSON.stringify([...a.on].sort()) === JSON.stringify([...b.on].sort()) &&
-    JSON.stringify(a.settings) === JSON.stringify(b.settings)
-  );
 }
 
 function targetId() {
@@ -128,10 +108,7 @@ function targetId() {
 }
 
 function eventArray(events: AlertEventName[]) {
-  return sql`ARRAY[${sql.join(
-    events.map((event) => sql`${event}`),
-    sql`, `,
-  )}]::text[]`;
+  return sql`ARRAY[${sqlList(events)}]::text[]`;
 }
 
 const deliveryColumns = sql`d.id AS delivery_id, d.event_name, d.subject_id, d.payload, d.status,
@@ -244,10 +221,7 @@ export function drizzleAlerts(db: Database, newSecret: () => string = webhookSec
         const rows = await selectRows(
           db,
           sql`SELECT DISTINCT project_id FROM alert_targets
-            WHERE enabled AND ${event} = ANY(events) AND channel IN (${sql.join(
-              channels.map((channel) => sql`${channel}`),
-              sql`, `,
-            )})
+            WHERE enabled AND ${event} = ANY(events) AND channel IN (${sqlList(channels)})
             ORDER BY project_id`,
         );
         return rows.map((row) => textual(row.project_id));
@@ -269,10 +243,7 @@ export function drizzleAlerts(db: Database, newSecret: () => string = webhookSec
               ${now.toISOString()}::timestamptz
             FROM (VALUES ${values}) AS e(name, project, subject, payload)
             JOIN alert_targets t ON t.project_id = e.project AND t.enabled AND e.name = ANY(t.events)
-              AND t.channel IN (${sql.join(
-                channels.map((channel) => sql`${channel}`),
-                sql`, `,
-              )})
+              AND t.channel IN (${sqlList(channels)})
             ON CONFLICT (target_id, event_name, subject_id) DO NOTHING
             RETURNING id`,
         );
@@ -321,21 +292,18 @@ export function drizzleAlerts(db: Database, newSecret: () => string = webhookSec
     deliveries: (project, status, page) =>
       attempt("Could not read the alert deliveries", async () => {
         const filter = status ? sql`AND d.status = ${status}` : sql``;
-        const found = await selectRows(
-          db,
-          sql`SELECT ${deliveryColumns} FROM alert_deliveries d JOIN alert_targets t ON t.id = d.target_id
-            WHERE t.project_id = ${project} ${filter}
-            ORDER BY d.id DESC LIMIT ${page.limit} OFFSET ${page.offset}`,
-        );
-        const [count] = await selectRows(
+        const found = await countedRows(
           db,
           sql`SELECT count(*) AS total FROM alert_deliveries d JOIN alert_targets t ON t.id = d.target_id
             WHERE t.project_id = ${project} ${filter}`,
+          sql`SELECT ${deliveryColumns} FROM alert_deliveries d JOIN alert_targets t ON t.id = d.target_id
+            WHERE t.project_id = ${project} ${filter}
+            ORDER BY d.id DESC`,
+          page,
+          toDelivery,
         );
-        return {
-          rows: found.map(toDelivery).filter((delivery) => delivery !== null),
-          total: numeric(count?.total),
-        };
+        const rows = found.rows.filter((delivery) => delivery !== null);
+        return { rows, total: found.total - (found.rows.length - rows.length) };
       }),
     pending: () =>
       attempt("Could not count the pending alerts", async () => {

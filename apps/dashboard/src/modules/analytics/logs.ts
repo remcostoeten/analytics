@@ -2,6 +2,9 @@ import type { ClientError, ProjectScope } from "@spoar/client";
 import type { EventRow, Interval, TimeseriesPoint, TrafficFilter } from "@spoar/contract";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
+import type { Nullable } from "@spoar/shared/semantic";
+
+import { isOption } from "@/shared/options";
 
 import type { FilterDimension } from "./view-state";
 
@@ -34,9 +37,7 @@ export const logPageSize = 50;
 
 const botScore = 50;
 
-function isTraffic(value: string | undefined): value is TrafficFilter {
-  return trafficOptions.some((option) => option.value === value);
-}
+const isTraffic = isOption(trafficOptions);
 
 /**
  * @name logTraffic
@@ -109,6 +110,6 @@ export async function readOutcomes(
  * @example
  * sumPoints([{ bucket: "2026-10-01", value: 3 }, { bucket: "2026-10-02", value: 4 }]); // 7
  */
-export function sumPoints(points: readonly { value: number | null }[]) {
+export function sumPoints(points: readonly { value: Nullable<number> }[]) {
   return points.reduce((sum, point) => sum + (point.value ?? 0), 0);
 }

@@ -2,8 +2,11 @@ import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
 import { oneOf } from "./schema";
+import { percentiles } from "./values";
 
-export const Visibility = oneOf(["public", "private"], {
+export const visibilities = ["public", "private"] as const;
+
+export const Visibility = oneOf(visibilities, {
   description: "`public` projects can be read without signing in; `private` ones need access.",
 });
 export type Visibility = Static<typeof Visibility>;
@@ -36,19 +39,17 @@ export const Period = oneOf(["24h", "7d", "30d", "90d", "12mo", "all"], {
 });
 export type Period = Static<typeof Period>;
 
-export const Percentile = Type.Union([
-  Type.Literal(50),
-  Type.Literal(75),
-  Type.Literal(90),
-  Type.Literal(95),
-  Type.Literal(99),
-]);
+export const Percentile = oneOf(percentiles);
 export type Percentile = Static<typeof Percentile>;
 
-export const VitalMetric = oneOf(["lcp", "inp", "cls", "fcp", "ttfb"]);
+export const vitalMetrics = ["lcp", "inp", "cls", "fcp", "ttfb"] as const;
+
+export const VitalMetric = oneOf(vitalMetrics);
 export type VitalMetric = Static<typeof VitalMetric>;
 
-export const VitalRating = oneOf(["good", "needs-improvement", "poor"], {
+export const vitalRatings = ["good", "needs-improvement", "poor"] as const;
+
+export const VitalRating = oneOf(vitalRatings, {
   description: "The Core Web Vitals rating for the value, by Google's thresholds.",
 });
 export type VitalRating = Static<typeof VitalRating>;
@@ -63,24 +64,32 @@ export const NavigationType = oneOf([
 ]);
 export type NavigationType = Static<typeof NavigationType>;
 
-export const IssueStatus = oneOf(["open", "resolved", "ignored"], {
+export const issueStatuses = ["open", "resolved", "ignored"] as const;
+
+export const IssueStatus = oneOf(issueStatuses, {
   description:
     "`resolved` reopens as a regression on the next occurrence; `ignored` stays muted until its time or occurrence limit runs out, then reopens.",
 });
 export type IssueStatus = Static<typeof IssueStatus>;
 
-export const IssueLevel = oneOf(["error", "warning"], {
+export const issueLevels = ["error", "warning"] as const;
+
+export const IssueLevel = oneOf(issueLevels, {
   description: '`warning` when the error was sent with `level: "warning"`, otherwise `error`.',
 });
 export type IssueLevel = Static<typeof IssueLevel>;
 
-export const TokenScope = oneOf(["read", "write", "sql", "admin"], {
+export const tokenScopes = ["read", "write", "sql", "admin"] as const;
+
+export const TokenScope = oneOf(tokenScopes, {
   description:
     "Every token reads the projects it lists. `write` also marks releases and sends external alerts on them, for deploy tools; `sql` also runs SQL on them where the project allows it; `admin` also changes them and, with no project list, creates projects and tokens.",
 });
 export type TokenScope = Static<typeof TokenScope>;
 
-export const Role = oneOf(["owner", "admin", "analyst", "viewer"], {
+export const roles = ["owner", "admin", "analyst", "viewer"] as const;
+
+export const Role = oneOf(roles, {
   description:
     "Organization role. `viewer` reads aggregates, `analyst` adds visitor-level data and SQL, `admin` also changes the projects it lists, `owner` can do everything.",
 });
@@ -132,6 +141,9 @@ export const builtInEvents = [
 ] as const;
 export const BuiltInEvent = oneOf(builtInEvents);
 export type BuiltInEvent = Static<typeof BuiltInEvent>;
+
+export const ExportFormat = oneOf(["csv", "json", "sql"]);
+export type ExportFormat = Static<typeof ExportFormat>;
 
 export const AutocaptureKind = oneOf(["click", "submit", "change", "rage"]);
 export type AutocaptureKind = Static<typeof AutocaptureKind>;

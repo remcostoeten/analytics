@@ -1,5 +1,6 @@
 import type { ProjectScope } from "@spoar/client";
 import type { LlmTotals } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 
 import { formatMetric } from "./format";
 
@@ -7,7 +8,7 @@ type Fact = { label: string; value: string; note: string };
 
 const missing = "–";
 
-function timing(value: number | null) {
+function timing(value: Nullable<number>) {
   return value === null ? missing : formatMetric(value, "millis");
 }
 

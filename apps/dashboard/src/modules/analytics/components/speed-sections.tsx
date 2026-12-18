@@ -1,6 +1,7 @@
 "use client";
 
 import type { ProjectScope } from "@spoar/client";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 import { Link } from "@/shared/ui/link";
 
 import { useSession } from "@/modules/session/use-session";
@@ -23,21 +24,16 @@ import {
 import { rateScore, rateVital, vitalViews } from "../speed";
 import type { VitalView } from "../speed";
 import { viewQuery, withFilter } from "../view-state";
-import type { ViewState } from "../view-state";
+import type { ViewProps, ViewState } from "../view-state";
 import { AddAnnotation } from "./add-annotation";
 import { RatingBadge } from "./rating-badge";
 import { SeriesChart } from "./series-chart";
 import type { ChartSeries } from "./series-chart";
 import { ShareBar } from "./share-bar";
 
-type Props = {
-  scope: ProjectScope;
-  view: VitalView;
-  state: ViewState;
-  path: string;
-};
+type Props = ViewProps & { view: VitalView };
 
-type SummaryProps = Props & { project: string };
+type SummaryProps = Props & { project: ProjectID };
 
 const routeLimit = 10;
 
@@ -45,7 +41,7 @@ function routeHref(path: string, state: ViewState, route: string) {
   return `${path}${viewQuery(withFilter(state, "route", route))}`;
 }
 
-function vitalCell(view: VitalView, value: number | null) {
+function vitalCell(view: VitalView, value: Nullable<number>) {
   if (value === null) return <span className="text-muted">–</span>;
   return (
     <span className={`tabular-nums vital-${rateVital(view, value)}`}>

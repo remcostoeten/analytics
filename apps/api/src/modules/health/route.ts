@@ -3,11 +3,12 @@ import { Type } from "@sinclair/typebox";
 import { Elysia } from "elysia";
 
 import { ipHeader } from "../../ip-header";
+import type { GeoStatus } from "../../geo";
 
 export type HealthOptions = {
   version: string;
   clock: () => Date;
-  geo: { city: string | null; asn: string | null; loadMs: number };
+  geo: GeoStatus;
   replay: boolean;
 };
 

@@ -1,13 +1,12 @@
 import { LlmUsage, ProjectParams, RangeQuery } from "@spoar/contract";
-import { engineError } from "@spoar/engine";
 import type { LlmStore } from "@spoar/engine";
 import { err } from "@spoar/shared/result";
 import { Elysia } from "elysia";
 
-import { isListed } from "../../access/rules";
+import { isListed, refusal } from "../../access/rules";
 import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { errorResponses } from "../../plugins/error-responses";
+import { readResponses } from "../../plugins/error-responses";
 import { readGate } from "../reads/guard";
 import type { ReadsOptions } from "../reads/guard";
 import { readLlmUsage } from "./service";
@@ -33,17 +32,13 @@ export function llmModule(
     ({ request, caller, project, set }) =>
       gate.answer(request, caller, project, set, "private", async (params, id) => {
         if (isListed(caller, id)) return readLlmUsage(store, id, params, options.clock());
-        return err(
-          caller.kind === "anonymous"
-            ? engineError("UNAUTHORIZED", "Sign in or send an API token")
-            : engineError("FORBIDDEN", "LLM costs need access to this project"),
-        );
+        return err(refusal(caller, "LLM costs need access to this project"));
       }),
     {
       params: ProjectParams,
       query: RangeQuery,
-      access: "project",
-      response: { 200: LlmUsage, ...errorResponses, 429: errorResponses[400] },
+      projectAccess: "project",
+      response: { 200: LlmUsage, ...readResponses },
       detail: {
         summary: "LLM costs",
         description:

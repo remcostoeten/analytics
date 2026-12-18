@@ -1,11 +1,14 @@
-import type { AlertEvent, AlertEventName, ChannelName, DeliveryStatus } from "@spoar/contract";
-import type { Result } from "@spoar/shared/result";
+import type {
+  AlertEvent,
+  AlertEventName,
+  ChannelName,
+  DeliveryStatus,
+  TargetChanges,
+} from "@spoar/contract";
 import type { ID, Nullable, ProjectID } from "@spoar/shared/semantic";
 
-import type { EngineError } from "../errors";
-import type { Offset } from "./details";
-
-type Read<Value> = Promise<Result<Value, EngineError>>;
+import type { EngineReply } from "../errors";
+import type { Counted, Offset } from "./paging";
 
 export type TargetSettings = {
   mail: { to: string[] };
@@ -65,12 +68,7 @@ export type DeliveryOutcome = {
   at: Date;
 };
 
-export type TargetChanges = {
-  created: string[];
-  updated: string[];
-  removed: string[];
-  secrets: { [name: string]: string };
-};
+export type { TargetChanges };
 
 export type FailingTarget = {
   projectId: ProjectID;
@@ -80,21 +78,25 @@ export type FailingTarget = {
 };
 
 export type AlertStore = {
-  targets: (project: ProjectID) => Read<TargetRecord[]>;
-  target: (project: ProjectID, name: string) => Read<Nullable<TargetRecord>>;
-  syncTargets: (project: ProjectID, targets: TargetSpec[]) => Read<TargetChanges>;
-  saveTarget: (project: ProjectID, target: TargetSpec) => Read<TargetChanges>;
-  removeTarget: (project: ProjectID, name: string) => Read<boolean>;
-  rotateSecret: (project: ProjectID, name: string) => Read<Nullable<string>>;
-  subscribed: (event: AlertEventName, channels: ChannelName[]) => Read<ProjectID[]>;
-  queue: (events: QueuedEvent[], channels: ChannelName[], now: Date) => Read<{ queued: number }>;
-  due: (now: Date, limit: number) => Read<DeliveryBatch[]>;
-  settle: (outcomes: DeliveryOutcome[]) => Read<null>;
+  targets: (project: ProjectID) => EngineReply<TargetRecord[]>;
+  target: (project: ProjectID, name: string) => EngineReply<Nullable<TargetRecord>>;
+  syncTargets: (project: ProjectID, targets: TargetSpec[]) => EngineReply<TargetChanges>;
+  saveTarget: (project: ProjectID, target: TargetSpec) => EngineReply<TargetChanges>;
+  removeTarget: (project: ProjectID, name: string) => EngineReply<boolean>;
+  rotateSecret: (project: ProjectID, name: string) => EngineReply<Nullable<string>>;
+  subscribed: (event: AlertEventName, channels: ChannelName[]) => EngineReply<ProjectID[]>;
+  queue: (
+    events: QueuedEvent[],
+    channels: ChannelName[],
+    now: Date,
+  ) => EngineReply<{ queued: number }>;
+  due: (now: Date, limit: number) => EngineReply<DeliveryBatch[]>;
+  settle: (outcomes: DeliveryOutcome[]) => EngineReply<null>;
   deliveries: (
     project: ProjectID,
     status: Nullable<DeliveryStatus>,
     page: Offset,
-  ) => Read<{ rows: DeliveryRecord[]; total: number }>;
-  pending: () => Read<number>;
-  failing: () => Read<FailingTarget[]>;
+  ) => EngineReply<Counted<DeliveryRecord>>;
+  pending: () => EngineReply<number>;
+  failing: () => EngineReply<FailingTarget[]>;
 };

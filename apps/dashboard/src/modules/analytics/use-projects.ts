@@ -1,5 +1,6 @@
 import type { PublicProject } from "@spoar/contract";
 import { ok } from "@spoar/shared/result";
+import type { ProjectID } from "@spoar/shared/semantic";
 
 import { browserClient } from "@/shared/api/browser-client";
 import { useHydrated } from "@/shared/query/hydrated";
@@ -52,7 +53,7 @@ export type ProjectRead =
  * const found = useProject("skriuw");
  * if (found.status === "missing") notFound();
  */
-export function useProject(id: string): ProjectRead {
+export function useProject(id: ProjectID): ProjectRead {
   const projects = useProjects();
   if (projects.status !== "ready") return projects;
   const project = projects.value.find((entry) => entry.id === id);

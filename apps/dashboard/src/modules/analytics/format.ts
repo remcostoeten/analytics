@@ -1,3 +1,5 @@
+import type { Nullable } from "@spoar/shared/semantic";
+
 import type { MetricFormat } from "./metrics";
 
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
@@ -59,7 +61,7 @@ export function formatDuration(ms: number) {
  * formatChange(1.5); // "150%"
  * formatChange(-0.061); // "6.1%"
  */
-export function formatChange(change: number | null) {
+export function formatChange(change: Nullable<number>) {
   if (change === null || !Number.isFinite(change)) return null;
   const percent = Math.abs(change * 100);
   return `${percent >= 100 ? Math.round(percent) : percent.toFixed(1)}%`;

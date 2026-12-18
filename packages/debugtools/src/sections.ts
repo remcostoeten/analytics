@@ -1,17 +1,6 @@
-export type ConsoleSection =
-  | "nav"
-  | "toolbar"
-  | "editor"
-  | "results"
-  | "library"
-  | "recent"
-  | "agent";
-
 export type ConsoleSections = { [Section in ConsoleSection]?: boolean };
 
-export type ResolvedSections = { [Section in ConsoleSection]: boolean };
-
-export const defaultSections: ResolvedSections = {
+export const defaultSections = {
   nav: true,
   toolbar: true,
   editor: true,
@@ -20,6 +9,10 @@ export const defaultSections: ResolvedSections = {
   recent: true,
   agent: false,
 };
+
+export type ConsoleSection = keyof typeof defaultSections;
+
+export type ResolvedSections = { [Section in ConsoleSection]: boolean };
 
 /**
  * @name resolveSections

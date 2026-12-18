@@ -14,11 +14,11 @@ import { CopyButton } from "@/shared/ui/copy-button";
 import { ChoiceCards } from "@/shared/ui/choice-cards";
 import { Field } from "@/shared/ui/field";
 import { SwitchRow } from "@/shared/ui/switch-row";
-import { TagInput } from "@/shared/ui/tag-input";
 import { updateProject } from "../actions";
 import { changesOf, draftOf } from "../settings-draft";
-import { fieldErrors, isOrigin, originOf, visibilityChoices } from "../form";
+import { fieldErrors, visibilityChoices } from "../form";
 import type { FieldErrors } from "../form";
+import { OriginsInput } from "./origins-input";
 import { failureMessage } from "@/shared/api/failure";
 
 type Props = { project: Project; canReplay: boolean };
@@ -71,8 +71,8 @@ export function ProjectSettingsForm({ project, canReplay }: Props) {
           value={draft.visibility}
           choices={visibilityChoices}
           onChange={(visibility) => setDraft({ ...draft, visibility })}
+          error={errors.visibility}
         />
-        {errors.visibility ? <p className="text-err text-xs">{errors.visibility}</p> : null}
       </section>
       <section className="grid gap-4">
         <h3 className="text-sm font-medium">Ingest</h3>
@@ -83,12 +83,10 @@ export function ProjectSettingsForm({ project, canReplay }: Props) {
           error={errors.allowedOrigins}
           hint="Press Enter after each origin, matched exactly. None accepts events from every origin."
         >
-          <TagInput
+          <OriginsInput
             id="allowedOrigins"
             values={draft.allowedOrigins}
             placeholder="Every origin is accepted"
-            normalize={originOf}
-            isValid={isOrigin}
             invalid={Boolean(errors.allowedOrigins)}
             onChange={(allowedOrigins) => setDraft({ ...draft, allowedOrigins })}
           />
@@ -116,7 +114,7 @@ export function ProjectSettingsForm({ project, canReplay }: Props) {
             <div className="flex items-center gap-2">
               <input
                 id="retentionDays"
-                className="control max-w-28 font-mono [--control-focus-background:color-mix(in_srgb,var(--accent)_10%,var(--surface))] [--control-focus-shadow:0_1px_2px_rgb(60_30_10/0.04)]"
+                className="control max-w-28 font-mono [--control-focus-background:color-mix(in_srgb,var(--accent)_10%,var(--surface))]"
                 type="number"
                 min={1}
                 max={3650}

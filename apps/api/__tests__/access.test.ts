@@ -3,17 +3,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { PGlite } from "@electric-sql/pglite";
-import { createEngine, defaultEnrichers, defaultSignals, defaultStages } from "@spoar/engine";
 import { fixedClock, memoryLogger } from "@spoar/engine/adapters/memory";
-import { pgliteAccess, pgliteAdapters } from "@spoar/engine/adapters/pglite";
+import { pgliteAccess } from "@spoar/engine/adapters/pglite";
 import { webCryptoHasher } from "@spoar/engine/adapters/system";
 import { runMigrations } from "@spoar/engine/db/migrate";
 import { migrationsDirectory, readMigrations } from "@spoar/engine/db/migration-files";
 import { Elysia } from "elysia";
 
 import type { AccessDeps, SignedIn } from "../src/access/types";
-import { createApp } from "../src/app";
-import { openGeo } from "../src/geo";
+import { testApp } from "./fixtures/app";
 import { access } from "../src/plugins/access";
 import { errorHandler } from "../src/plugins/error-handler";
 
@@ -24,7 +22,6 @@ const clock = fixedClock(now);
 const database = new PGlite();
 const hasher = webCryptoHasher();
 const docsBase = "https://api.example.test/v2/openapi";
-const geo = openGeo([], []);
 const cronSecret = "cron-secret-for-tests";
 
 const users: { [id: string]: SignedIn } = {};
@@ -51,46 +48,13 @@ const deps: AccessDeps = {
   cronSecret,
 };
 
-const api = createApp({
-  engine: (logger) =>
-    createEngine(
-      { ...pgliteAdapters(database, clock), geo: geo.lookup, hasher, clock, logger },
-      {
-        stages: defaultStages,
-        signals: defaultSignals,
-        enrichers: defaultEnrichers,
-        dimensions: [],
-      },
-      { ipSecret: "x".repeat(48), rateLimit: { limit: 1000, windowSeconds: 60 } },
-    ),
-  logger: () => memoryLogger(),
-  clock: () => clock.now(),
-  dashboardOrigin: "https://dashboard.example.test",
-  docsBase,
-  geo: { city: geo.city, asn: geo.asn, loadMs: geo.loadMs },
-  access: deps,
-  reads: {
-    store: pgliteAccess(database).reads,
-    details: pgliteAccess(database).details,
-    feed: pgliteAccess(database).feed,
-    speed: pgliteAccess(database).speed,
-    issues: pgliteAccess(database).issues,
-    live: { waitMs: 50, streamMs: 200 },
-    limiter: pgliteAdapters(database, clock).limiter,
-    hasher: webCryptoHasher(),
-    ipSecret: "x".repeat(48),
-    publicLimit: 1000,
-    clock: () => clock.now(),
-  },
-  query: {
-    runner: pgliteAccess(database).queries,
-    log: pgliteAccess(database).queryLog,
-    saved: pgliteAccess(database).savedQueries,
-    limiter: pgliteAdapters(database, clock).limiter,
-    perMinute: 30,
-  },
-  annotations: pgliteAccess(database).annotations,
-  authHandler: null,
+const api = testApp({
+  database,
+  clock,
+  stores: pgliteAccess(database),
+  sessions,
+  cronSecret,
+  app: { dashboardOrigin: "https://dashboard.example.test", docsBase },
 });
 
 const probe = new Elysia({ prefix: "/v2" })

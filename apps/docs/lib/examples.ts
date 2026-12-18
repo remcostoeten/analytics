@@ -1,6 +1,6 @@
 type ExampleStack = "next" | "react" | "vanilla" | "node";
 
-export type Example = {
+type Example = {
   slug: string;
   title: string;
   stack: ExampleStack;

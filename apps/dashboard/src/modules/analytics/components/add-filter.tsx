@@ -1,15 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 
+import { isOption } from "@/shared/options";
 import { PlusCircleIcon } from "@/shared/ui/icons";
 import { Select } from "@/shared/ui/select";
+import { useDismiss } from "@/shared/ui/use-dismiss";
 
 import { dimensions, viewQuery, withFilter } from "../view-state";
-import type { FilterDimension, ViewState } from "../view-state";
+import type { ControlProps, FilterDimension } from "../view-state";
 
-type Props = { path: string; state: ViewState; dimensions?: readonly FilterDimension[] };
+type Props = ControlProps & { dimensions?: readonly FilterDimension[] };
 
 const operators = [
   { value: "is", label: "equals" },
@@ -18,35 +20,16 @@ const operators = [
 
 const allDimensions = dimensions.map((entry) => entry.value);
 
-function isDimension(value: string): value is FilterDimension {
-  return dimensions.some((dimension) => dimension.value === value);
-}
+const isDimension = isOption(dimensions);
 
 export function AddFilter({ path, state, dimensions: offered = allDimensions }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const root = useDismiss(open, () => setOpen(false));
   const [dimension, setDimension] = useState<FilterDimension>(offered[0] ?? "page");
   const [negate, setNegate] = useState(false);
   const [value, setValue] = useState("");
-  const root = useRef<HTMLDivElement>(null);
   const id = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    function closeOutside(event: PointerEvent) {
-      if (event.target instanceof Node && root.current?.contains(event.target)) return;
-      setOpen(false);
-    }
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [open]);
 
   return (
     <div ref={root} className="relative">

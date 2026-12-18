@@ -1,4 +1,5 @@
 import type { SessionEvents } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 
 import { ActivityIllustration, EmptyState } from "@/shared/ui/empty-state";
 
@@ -9,7 +10,7 @@ import type { TrailStep } from "../trail";
 
 type Seek = (ts: string) => void;
 
-type Props = { events: SessionEvents; domain: string | null };
+type Props = { events: SessionEvents; domain: Nullable<string> };
 
 function EventStep({ step }: { step: TrailStep }) {
   const { title, detail } = describeEvent(step.name, step.props);
@@ -37,7 +38,7 @@ export function VisitStory({ events, domain }: Props) {
   );
 }
 
-function StepTime({ step, onSeek }: { step: TrailStep; onSeek: Seek | null }) {
+function StepTime({ step, onSeek }: { step: TrailStep; onSeek: Nullable<Seek> }) {
   const time = (
     <>
       {formatTime(step.ts)}
@@ -62,7 +63,10 @@ function StepTime({ step, onSeek }: { step: TrailStep; onSeek: Seek | null }) {
   );
 }
 
-export function SessionTrail({ events, onSeek }: Pick<Props, "events"> & { onSeek: Seek | null }) {
+export function SessionTrail({
+  events,
+  onSeek,
+}: Pick<Props, "events"> & { onSeek: Nullable<Seek> }) {
   const steps = trailSteps(events.data);
   const counts = countSteps(steps);
   return (

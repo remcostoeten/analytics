@@ -1,17 +1,15 @@
+import type { AnomalyDirection, TrafficAnomaly } from "@spoar/contract";
 import type { Day, Nullable } from "@spoar/shared/semantic";
 
-import { median, shiftDay } from "./days";
+import { shiftDay } from "../utilities/days";
+import { median } from "../utilities/median";
 
-export type AnomalyDirection = "up" | "down";
+export type { AnomalyDirection };
 
-export type Detection = {
-  observed: number;
-  expected: number;
-  low: number;
-  high: number;
-  score: number;
-  direction: AnomalyDirection;
-};
+export type Detection = Pick<
+  TrafficAnomaly,
+  "observed" | "expected" | "low" | "high" | "score" | "direction"
+>;
 
 export type DetectOptions = { minChange: number };
 

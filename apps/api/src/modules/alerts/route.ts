@@ -18,7 +18,8 @@ import { Elysia, t } from "elysia";
 
 import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { failure } from "../../plugins/error-handler";
+import { rejectWith, replyWith } from "../../plugins/error-handler";
+import type { ReplySet } from "../../plugins/error-handler";
 import { errorResponses } from "../../plugins/error-responses";
 import {
   alertsStatus,
@@ -32,8 +33,6 @@ import {
   testTarget,
 } from "./service";
 import type { AlertsDeps } from "./service";
-
-type Set = { status?: unknown; headers: { [name: string]: unknown } };
 
 const tags = ["Alerts"];
 const named = t.Composite([ProjectParams, t.Object({ name: TargetName })]);
@@ -53,16 +52,11 @@ export function alertsModule(
   clock: () => Date,
   docsBase: string,
 ) {
-  function answer<Value>(result: Result<Value, EngineError>, set: Set) {
-    if (result.ok) return { ok: true as const, value: result.value };
-    const failed = failure(result.error, set.headers, docsBase);
-    set.status = failed.status;
-    return { ok: false as const, body: failed.body };
-  }
+  const reject = rejectWith(docsBase);
+  const reply = replyWith(docsBase);
 
-  function data<Value>(result: Result<Value, EngineError>, set: Set) {
-    const answered = answer(result, set);
-    return answered.ok ? { data: answered.value } : answered.body;
+  function data<Value>(result: Result<Value, EngineError>, set: ReplySet) {
+    return result.ok ? { data: result.value } : reject(result.error, set);
   }
 
   return new Elysia({ name: "alerts" })
@@ -70,12 +64,12 @@ export function alertsModule(
     .get(
       "/projects/:project/alerts/targets",
       async ({ project, set }) => {
-        const answered = answer(await listTargets(alerts, project?.id ?? ""), set);
-        return answered.ok ? { data: answered.value, nextCursor: null } : answered.body;
+        const listed = await listTargets(alerts, project.id);
+        return listed.ok ? { data: listed.value, nextCursor: null } : reject(listed.error, set);
       },
       {
         params: ProjectParams,
-        access: "admin",
+        projectAccess: "admin",
         response: { 200: AlertTargetList, ...errorResponses },
         detail: {
           summary: "Alert targets",
@@ -88,10 +82,10 @@ export function alertsModule(
     .put(
       "/projects/:project/alerts/targets",
       async ({ project, body, set }) =>
-        data(await syncTargets(alerts, project?.id ?? "", body.targets), set),
+        data(await syncTargets(alerts, project.id, body.targets), set),
       {
         params: ProjectParams,
-        access: "admin",
+        projectAccess: "admin",
         body: SyncTargets,
         response: { 200: TargetChangesResponse, ...errorResponses },
         detail: {
@@ -105,9 +99,9 @@ export function alertsModule(
     .put(
       "/projects/:project/alerts/targets/:name",
       async ({ project, params, body, set }) =>
-        data(await setTarget(alerts, project?.id ?? "", params.name, body), set),
+        data(await setTarget(alerts, project.id, params.name, body), set),
       {
-        access: "admin",
+        projectAccess: "admin",
         params: named,
         body: TargetInput,
         response: { 200: TargetChangesResponse, ...errorResponses },
@@ -121,11 +115,11 @@ export function alertsModule(
     .delete(
       "/projects/:project/alerts/targets/:name",
       async ({ project, params, set, status }) => {
-        const answered = answer(await removeTarget(alerts, project?.id ?? "", params.name), set);
-        return answered.ok ? status(204, undefined) : answered.body;
+        const removed = await removeTarget(alerts, project.id, params.name);
+        return removed.ok ? status(204, undefined) : reject(removed.error, set);
       },
       {
-        access: "admin",
+        projectAccess: "admin",
         params: named,
         response: { 204: t.Void(), ...errorResponses },
         detail: {
@@ -138,9 +132,9 @@ export function alertsModule(
     .post(
       "/projects/:project/alerts/targets/:name/test",
       async ({ project, params, set }) =>
-        data(await testTarget(alerts, project?.id ?? "", params.name, clock()), set),
+        data(await testTarget(alerts, project.id, params.name, clock()), set),
       {
-        access: "admin",
+        projectAccess: "admin",
         params: named,
         response: { 200: TargetTest, ...errorResponses },
         detail: {
@@ -154,9 +148,9 @@ export function alertsModule(
     .post(
       "/projects/:project/alerts/external",
       async ({ project, body, set }) =>
-        data(await sendExternal(alerts, project?.id ?? "", body, clock()), set),
+        data(await sendExternal(alerts, project.id, body, clock()), set),
       {
-        access: "alert",
+        projectAccess: "alert",
         params: ProjectParams,
         body: SendExternalAlert,
         response: { 200: ExternalAlertSent, ...errorResponses },
@@ -171,9 +165,9 @@ export function alertsModule(
     .post(
       "/projects/:project/alerts/targets/:name/rotate",
       async ({ project, params, set }) =>
-        data(await rotateTarget(alerts, project?.id ?? "", params.name), set),
+        data(await rotateTarget(alerts, project.id, params.name), set),
       {
-        access: "admin",
+        projectAccess: "admin",
         params: named,
         response: { 200: RotatedSecret, ...errorResponses },
         detail: {
@@ -187,15 +181,14 @@ export function alertsModule(
     .get(
       "/projects/:project/alerts/deliveries",
       async ({ project, request, set }) => {
-        const answered = answer(
-          await listDeliveries(alerts, project?.id ?? "", new URL(request.url).searchParams),
+        return reply(
+          await listDeliveries(alerts, project.id, new URL(request.url).searchParams),
           set,
         );
-        return answered.ok ? answered.value : answered.body;
       },
       {
         params: ProjectParams,
-        access: "admin",
+        projectAccess: "admin",
         response: { 200: AlertDeliveryList, ...errorResponses },
         detail: {
           summary: "Alert deliveries",

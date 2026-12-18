@@ -4,12 +4,13 @@ import type {
   StatsResponse,
   TimeseriesResponse,
 } from "@spoar/contract";
-import { engineError, findDimension } from "@spoar/engine";
-import type { EngineError, Metric, ReadScope, ReadStore } from "@spoar/engine";
-import { err, ok } from "@spoar/shared/result";
+import { findDimension, invalid } from "@spoar/engine";
+import type { EngineError, EngineReply, Metric, ReadScope, ReadStore } from "@spoar/engine";
+import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 
 import {
+  isoRange,
   nextCursor,
   previousRange,
   readFilters,
@@ -21,13 +22,10 @@ import {
   readEnvironment,
   readTraffic,
 } from "./params";
-import type { Range } from "./params";
+import type { Scoped } from "./params";
+import { round } from "../../lib/numbers";
 
-export type Scoped = {
-  scope: ReadScope;
-  range: Range;
-  echo: { [name: string]: string };
-};
+export type ReadScoped = Scoped<ReadScope, { echo: { [name: string]: string } }>;
 
 const realtimeMs = 5 * 60 * 1000;
 const responseKeys: { [name: string]: string } = {
@@ -41,15 +39,6 @@ const responseKeys: { [name: string]: string } = {
 const defaultMetrics: { [dimension: string]: string[] } = {
   page: ["visitors", "pageviews", "bounce_rate", "time_on_page"],
 };
-
-function iso(range: Range) {
-  return { from: range.from.toISOString(), to: range.to.toISOString() };
-}
-
-function round(value: number, digits: number) {
-  const factor = 10 ** digits;
-  return Math.round(value * factor) / factor;
-}
 
 function compared(value: number, previous: number) {
   return {
@@ -67,9 +56,7 @@ function convertible(metrics: Metric[], scope: ReadScope): Result<null, EngineEr
     (filter) => filter.dimension.name === "event" && !filter.exclude,
   );
   return wanted && !defined
-    ? err(
-        engineError("VALIDATION_FAILED", "conversion_rate needs filter[event] for the conversion"),
-      )
+    ? invalid("conversion_rate needs filter[event] for the conversion")
     : ok(null);
 }
 
@@ -97,7 +84,7 @@ export function readScope(
   params: URLSearchParams,
   projectIds: string[],
   now: Date,
-): Result<Scoped, EngineError> {
+): Result<ReadScoped, EngineError> {
   const range = readRange(params, now);
   if (!range.ok) return range;
   const traffic = readTraffic(params);
@@ -127,10 +114,7 @@ export function readScope(
  * @example
  * await stats(store, scoped);
  */
-export async function stats(
-  store: ReadStore,
-  scoped: Scoped,
-): Promise<Result<StatsResponse, EngineError>> {
+export async function stats(store: ReadStore, scoped: ReadScoped): EngineReply<StatsResponse> {
   const before = previousRange(scoped.range);
   const [current, previous] = await Promise.all([
     store.headline(scoped.scope),
@@ -149,8 +133,8 @@ export async function stats(
       bounceRate: compared(now.bounceRate, then.bounceRate),
       sessionDurationMs: compared(now.sessionDurationMs, then.sessionDurationMs),
     },
-    range: iso(scoped.range),
-    previousRange: iso(before),
+    range: isoRange(scoped.range),
+    previousRange: isoRange(before),
     traffic: scoped.scope.traffic,
     environment: scoped.scope.environment,
     filters: scoped.echo,
@@ -167,11 +151,11 @@ export async function stats(
  */
 export async function timeseries(
   store: ReadStore,
-  scoped: Scoped,
+  scoped: ReadScoped,
   params: URLSearchParams,
-): Promise<Result<TimeseriesResponse, EngineError>> {
+): EngineReply<TimeseriesResponse> {
   const name = params.get("metric");
-  if (!name) return err(engineError("VALIDATION_FAILED", "metric is required"));
+  if (!name) return invalid("metric is required");
   const metric = readMetric(name);
   if (!metric.ok) return metric;
   const ready = convertible([metric.value], scoped.scope);
@@ -183,7 +167,7 @@ export async function timeseries(
   const shared = {
     metric: name,
     interval: interval.value,
-    range: iso(scoped.range),
+    range: isoRange(scoped.range),
     traffic: scoped.scope.traffic,
     environment: scoped.scope.environment,
     filters: scoped.echo,
@@ -202,7 +186,7 @@ export async function timeseries(
   if (!previous.ok) return previous;
   return ok({
     data: points.map((point, index) => ({ ...point, previous: previous.value[index]?.value ?? 0 })),
-    previousRange: iso(before),
+    previousRange: isoRange(before),
     ...shared,
   });
 }
@@ -218,12 +202,12 @@ export async function timeseries(
  */
 export async function breakdown(
   store: ReadStore,
-  scoped: Scoped,
+  scoped: ReadScoped,
   name: string,
   params: URLSearchParams,
-): Promise<Result<BreakdownResponse, EngineError>> {
+): EngineReply<BreakdownResponse> {
   const dimension = findDimension(name);
-  if (!dimension) return err(engineError("VALIDATION_FAILED", `Unknown dimension ${name}`));
+  if (!dimension) return invalid(`Unknown dimension ${name}`);
   const metrics = readMetrics(
     params.get("metrics"),
     defaultMetrics[name] ?? ["visitors", "pageviews"],
@@ -250,7 +234,7 @@ export async function breakdown(
     dimension: name,
     total,
     nextCursor: nextCursor(page.value.offset, rows.length, total),
-    range: iso(scoped.range),
+    range: isoRange(scoped.range),
     traffic: scoped.scope.traffic,
     environment: scoped.scope.environment,
     filters: scoped.echo,
@@ -269,7 +253,7 @@ export async function realtime(
   store: ReadStore,
   projectIds: string[],
   now: Date,
-): Promise<Result<RealtimeResponse, EngineError>> {
+): EngineReply<RealtimeResponse> {
   const from = new Date(now.getTime() - realtimeMs);
   const found = await store.realtime(projectIds, from, now);
   if (!found.ok) return found;

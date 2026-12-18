@@ -1,13 +1,14 @@
-import type { EngineError } from "@spoar/engine";
+import { ExportFormat, isOneOf } from "@spoar/contract";
+import type { List } from "@spoar/contract";
+import type { EngineError, EngineReply } from "@spoar/engine";
 import { ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import { t } from "elysia";
 
 import { csvLines } from "./csv";
 
-export type ExportFormat = "csv" | "json" | "sql";
+export type { ExportFormat };
 
-export type Listing = { data: unknown[]; nextCursor: string | null };
+export type Listing = List<unknown>;
 
 type Cell = string | number | boolean | null;
 
@@ -21,7 +22,7 @@ export const download = t.Unsafe<Response>(
   t.Any({ description: "text/csv, application/json or application/sql download" }),
 );
 
-const formats = new Set<string>(["csv", "json", "sql"]);
+const isExportFormat = isOneOf(ExportFormat);
 const contentTypes: { [format in ExportFormat]: string } = {
   csv: "text/csv; charset=utf-8",
   json: "application/json; charset=utf-8",
@@ -39,7 +40,7 @@ const insertBatch = 500;
  */
 export function exportFormat(request: Request): ExportFormat | null {
   const format = new URL(request.url).searchParams.get("format");
-  if (format && formats.has(format)) return format as ExportFormat;
+  if (format && isExportFormat(format)) return format;
   return request.headers.get("accept")?.includes("text/csv") ? "csv" : null;
 }
 
@@ -179,8 +180,8 @@ export async function exportList(
   name: string,
   format: ExportFormat,
   params: URLSearchParams,
-  read: (params: URLSearchParams) => Promise<Result<Listing, EngineError>>,
-): Promise<Result<Response, EngineError>> {
+  read: (params: URLSearchParams) => EngineReply<Listing>,
+): EngineReply<Response> {
   const first = await read(pageParams(params, format, null));
   if (!first.ok) return first;
   const encoder = new TextEncoder();

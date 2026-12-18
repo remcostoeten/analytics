@@ -5,7 +5,7 @@ import type { EngineError } from "@spoar/engine";
 import type { Nullable } from "@spoar/shared/semantic";
 import { Value } from "@sinclair/typebox/value";
 
-import { decide } from "../../access/decide";
+import { decideProject } from "../../access/decide";
 import { canReadDetail, canReadLogs } from "../../access/rules";
 import type { AccessDeps } from "../../access/types";
 import type { createHub } from "./hub";
@@ -79,11 +79,10 @@ export function openLive(connection: Connection, deps: LiveDeps) {
 
   async function authenticate(token: string) {
     const headers = new Headers({ authorization: `Bearer ${token}` });
-    const decision = await decide("project", headers, connection.project, deps.access);
-    if (!decision.ok || !decision.value.project) {
-      const error = decision.ok ? engineError("NOT_FOUND", "Project not found") : decision.error;
-      connection.send(problem(error, null));
-      connection.close(closeCodes.unauthorized, error.message);
+    const decision = await decideProject("project", headers, connection.project, deps.access);
+    if (!decision.ok) {
+      connection.send(problem(decision.error, null));
+      connection.close(closeCodes.unauthorized, decision.error.message);
       return;
     }
     const { caller, project } = decision.value;

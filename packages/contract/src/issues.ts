@@ -20,7 +20,7 @@ const IssueId = Type.String({
 
 export const IssuesQuery = Type.Object({
   status: Type.Optional(
-    oneOf(["open", "resolved", "ignored"], {
+    Type.Union(IssueStatus.anyOf, {
       description: "Keep only issues with this status.",
     }),
   ),
@@ -157,7 +157,9 @@ export const ErrorRuleKind = oneOf(["ignore", "mute"], {
 });
 export type ErrorRuleKind = Static<typeof ErrorRuleKind>;
 
-export const ErrorRuleField = oneOf(["message", "stack"], {
+export const errorRuleFields = ["message", "stack"] as const;
+
+export const ErrorRuleField = oneOf(errorRuleFields, {
   description: "Which part of the error `pattern` is matched against.",
 });
 export type ErrorRuleField = Static<typeof ErrorRuleField>;
@@ -178,9 +180,7 @@ export const ErrorRule = Type.Object(
       }),
     ),
     issue: nullable(Type.String({ description: "The muted issue; null on ignore rules." })),
-    until: nullable(
-      Type.String({ format: "date-time", description: "The mute ends at this time." }),
-    ),
+    until: nullable(Type.String({ ...Timestamp, description: "The mute ends at this time." })),
     remaining: nullable(
       Type.Integer({
         minimum: 0,
@@ -217,9 +217,7 @@ export const CreateErrorRule = Type.Union(
     Type.Object({
       kind: Type.Literal("mute"),
       issue: Type.String({ minLength: 1, maxLength: 128, description: "The issue to mute." }),
-      until: Type.Optional(
-        Type.String({ format: "date-time", description: "Unmute at this time." }),
-      ),
+      until: Type.Optional(Type.String({ ...Timestamp, description: "Unmute at this time." })),
       count: Type.Optional(
         Type.Integer({
           minimum: 1,

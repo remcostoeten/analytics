@@ -1,7 +1,7 @@
 import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
-import { Compared, Filters, Range, ValueCount } from "./common";
+import { Compared, Filters, ProjectId, Range, ValueCount } from "./common";
 import { ActiveVisitor } from "./widget";
 import {
   DeviceType,
@@ -13,7 +13,7 @@ import {
   Visibility,
   VitalRating,
 } from "./enums";
-import { Count, Id, nullable, oneOf, Ratio, Timestamp } from "./schema";
+import { Count, Id, NextCursor, nullable, oneOf, Ratio, Timestamp } from "./schema";
 import breakdownPages from "../fixtures/BreakdownResponse/valid/pages.json";
 import heatmapAmsterdam from "../fixtures/HeatmapResponse/valid/amsterdam.json";
 import liveDetail from "../fixtures/LiveEvents/valid/detail.json";
@@ -24,6 +24,57 @@ import retentionWeekly from "../fixtures/RetentionResponse/valid/weekly.json";
 import statsWeek from "../fixtures/StatsResponse/valid/week.json";
 import timeseriesByDay from "../fixtures/TimeseriesResponse/valid/visitors-by-day.json";
 import vitalsPages from "../fixtures/VitalsBreakdownResponse/valid/pages.json";
+
+export const builtInMetrics = [
+  "visitors",
+  "sessions",
+  "pageviews",
+  "events",
+  "bounce_rate",
+  "session_duration",
+  "pages_per_session",
+  "time_on_page",
+  "scroll_depth",
+  "conversion_rate",
+] as const;
+
+export const builtInDimensions = [
+  "host",
+  "page",
+  "route",
+  "entry_page",
+  "exit_page",
+  "referrer",
+  "referrer_domain",
+  "channel",
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_term",
+  "utm_content",
+  "country",
+  "region",
+  "city",
+  "continent",
+  "timezone",
+  "device",
+  "browser",
+  "browser_version",
+  "os",
+  "os_version",
+  "screen",
+  "viewport",
+  "language",
+  "connection",
+  "visitor_type",
+  "visit_number",
+  "days_since_previous_visit",
+  "event",
+  "issue",
+  "bot_reason",
+  "release",
+  "project",
+] as const;
 
 const Scope = {
   range: Range,
@@ -40,12 +91,6 @@ const Total = Type.Integer({
   minimum: 0,
   description: "How many rows there are across all pages.",
 });
-
-const NextCursor = nullable(
-  Type.String({
-    description: "Pass as `cursor` for the next page; null on the last page.",
-  }),
-);
 
 function described(description: string) {
   return Type.Object(Compared.properties, { description });
@@ -93,7 +138,7 @@ export const TimeseriesQuery = Type.Object({
 export type TimeseriesQuery = Static<typeof TimeseriesQuery>;
 
 export const TimeseriesPoint = Type.Object({
-  bucket: Type.String({ format: "date-time", description: "Start of the bucket, in UTC." }),
+  bucket: Type.String({ ...Timestamp, description: "Start of the bucket, in UTC." }),
   value: Type.Number({ description: "The metric in the bucket; 0 for an empty bucket." }),
   previous: Type.Optional(
     Type.Number({
@@ -310,6 +355,14 @@ export const PathDirection = oneOf(["next", "previous"], {
 });
 export type PathDirection = Static<typeof PathDirection>;
 
+export const PathsQuery = Type.Object({
+  page: Type.Optional(
+    Type.String({ minLength: 1, description: "The page path to start from; required." }),
+  ),
+  direction: Type.Optional(PathDirection),
+});
+export type PathsQuery = Static<typeof PathsQuery>;
+
 export const PathStep = Type.Object({
   path: Type.String({ description: "The page viewed next to `page`." }),
   count: Type.Integer({
@@ -354,9 +407,12 @@ export const RetentionInterval = oneOf(["week", "month"], {
 });
 export type RetentionInterval = Static<typeof RetentionInterval>;
 
+export const RetentionQuery = Type.Object({ interval: Type.Optional(RetentionInterval) });
+export type RetentionQuery = Static<typeof RetentionQuery>;
+
 export const RetentionCohort = Type.Object({
   cohort: Type.String({
-    format: "date-time",
+    ...Timestamp,
     description: "Start of the week or month of these visitors' first visit in the range.",
   }),
   visitors: Type.Integer({ minimum: 0, description: "Visitors in the cohort." }),
@@ -393,8 +449,11 @@ export const LifecycleInterval = oneOf(["day", "week", "month"], {
 });
 export type LifecycleInterval = Static<typeof LifecycleInterval>;
 
+export const LifecycleQuery = Type.Object({ interval: Type.Optional(LifecycleInterval) });
+export type LifecycleQuery = Static<typeof LifecycleQuery>;
+
 export const LifecyclePeriod = Type.Object({
-  period: Type.String({ format: "date-time", description: "Start of the period." }),
+  period: Type.String({ ...Timestamp, description: "Start of the period." }),
   new: Type.Integer({ minimum: 0, description: "Visitors first seen in this period." }),
   returning: Type.Integer({
     minimum: 0,
@@ -435,8 +494,11 @@ export const StickinessInterval = oneOf(["week", "month"], {
 });
 export type StickinessInterval = Static<typeof StickinessInterval>;
 
+export const StickinessQuery = Type.Object({ interval: Type.Optional(StickinessInterval) });
+export type StickinessQuery = Static<typeof StickinessQuery>;
+
 export const StickinessPeriod = Type.Object({
-  period: Type.String({ format: "date-time", description: "Start of the period." }),
+  period: Type.String({ ...Timestamp, description: "Start of the period." }),
   data: Type.Array(StickinessRow, {
     description: "One row per day count, from 1 to the days of the period inside the range.",
   }),
@@ -477,6 +539,23 @@ const DiscoveryFields = {
   range: Range,
 };
 
+const discoveryLimit = Type.Integer({
+  minimum: 1,
+  maximum: 500,
+  description: "Values to return, 1 to 500; default 100.",
+});
+
+export const EventNamesQuery = Type.Object({ limit: Type.Optional(discoveryLimit) });
+export type EventNamesQuery = Static<typeof EventNamesQuery>;
+
+export const PropKeysQuery = Type.Object({
+  limit: Type.Optional(discoveryLimit),
+  event: Type.Optional(
+    Type.String({ minLength: 1, maxLength: 200, description: "Keep one event name." }),
+  ),
+});
+export type PropKeysQuery = Static<typeof PropKeysQuery>;
+
 export const EventNamesResponse = Type.Object({
   data: Type.Array(
     Type.Object({
@@ -509,6 +588,14 @@ export const HeatmapMetric = oneOf(["visitors", "pageviews"], {
 });
 export type HeatmapMetric = Static<typeof HeatmapMetric>;
 
+export const HeatmapQuery = Type.Object({
+  metric: Type.Optional(HeatmapMetric),
+  timezone: Type.Optional(
+    Type.String({ minLength: 1, description: "An IANA timezone; default UTC." }),
+  ),
+});
+export type HeatmapQuery = Static<typeof HeatmapQuery>;
+
 export const HeatmapCell = Type.Object({
   weekday: Type.Integer({ minimum: 1, maximum: 7, description: "1 is Monday, 7 is Sunday." }),
   hour: Type.Integer({ minimum: 0, maximum: 23, description: "Hour of the day in `timezone`." }),
@@ -536,6 +623,9 @@ export const MapLevel = oneOf(["country", "region", "city"], {
   description: "What a place is: `country` (the default), `region` or `city`.",
 });
 export type MapLevel = Static<typeof MapLevel>;
+
+export const MapQuery = Type.Object({ level: Type.Optional(MapLevel) });
+export type MapQuery = Static<typeof MapQuery>;
 
 export const MapPlace = Type.Object({
   country: Type.String({
@@ -582,7 +672,7 @@ export type MapResponse = Static<typeof MapResponse>;
 
 export const LiveEvent = Type.Object({
   id: Id,
-  project: Type.String({ minLength: 1, description: "The project id." }),
+  project: ProjectId,
   name: EventName,
   ts: Timestamp,
   path: nullable(Type.String()),
@@ -606,3 +696,21 @@ export const LiveEvents = Type.Object(
   { examples: [liveDetail] },
 );
 export type LiveEvents = Static<typeof LiveEvents>;
+
+export const LiveEventsQuery = Type.Object({
+  limit: Type.Optional(
+    Type.Integer({
+      minimum: 1,
+      maximum: 100,
+      description: "Events per poll, 1 to 100; default 50.",
+    }),
+  ),
+  after: Type.Optional(
+    Type.String({
+      minLength: 1,
+      description:
+        "The `nextCursor` of the previous poll; without it the last five minutes come at once. A reconnecting event stream sends `Last-Event-ID` instead.",
+    }),
+  ),
+});
+export type LiveEventsQuery = Static<typeof LiveEventsQuery>;

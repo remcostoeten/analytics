@@ -2,14 +2,15 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
+import type { Nullable } from "@spoar/shared/semantic";
 
 type Props = { label: string; children: ReactNode };
 
-function tabOf(target: EventTarget | null) {
+function tabOf(target: Nullable<EventTarget>) {
   return target instanceof Element ? target.closest<HTMLElement>(".tab") : null;
 }
 
-function place(nav: HTMLElement, tab: HTMLElement | null) {
+function place(nav: HTMLElement, tab: Nullable<HTMLElement>) {
   if (!tab) {
     nav.removeAttribute("data-shown");
     return;

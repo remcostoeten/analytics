@@ -2,6 +2,7 @@
 
 import type { AllScope, ProjectScope } from "@spoar/client";
 import type { Period, PublicProject } from "@spoar/contract";
+import type { ProjectID } from "@spoar/shared/semantic";
 import { useRouter } from "next/navigation";
 
 import {
@@ -10,17 +11,18 @@ import {
   formatAnomalyDay,
   recentAnomaly,
 } from "@/modules/analytics/anomalies";
-import { AnimatedNumber } from "@/modules/analytics/components/animated-number";
 import { ChangeBadge } from "@/modules/analytics/components/change-badge";
 import { HeatMap } from "@/modules/analytics/components/heat-map";
+import { MetricCard } from "@/modules/analytics/components/metric-card";
 import { RatingBadge } from "@/modules/analytics/components/rating-badge";
 import { SeriesChart } from "@/modules/analytics/components/series-chart";
-import { Sparkline } from "@/modules/analytics/components/sparkline";
-import type { ChartPoint, ChartSeries } from "@/modules/analytics/components/series-chart";
+import type { ChartSeries } from "@/modules/analytics/components/series-chart";
 import { ShareBar } from "@/modules/analytics/components/share-bar";
 import { formatMetric } from "@/modules/analytics/format";
 import { metricViews } from "@/modules/analytics/metrics";
-import { readTopList } from "@/modules/analytics/series";
+import type { CountMetric } from "@/modules/analytics/metrics";
+import { sumPoints } from "@/modules/analytics/logs";
+import { isQuiet, readTopList } from "@/modules/analytics/series";
 import { speedDevice, vitalSummary, vitalViews } from "@/modules/analytics/speed";
 import { hasFilters, periods, viewQuery } from "@/modules/analytics/view-state";
 import type { FilterDimension } from "@/modules/analytics/view-state";
@@ -28,12 +30,13 @@ import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostCard, GhostChart } from "@/modules/shell/components/ghost";
 import { ReadFailure } from "@/modules/session/components/read-failure";
 import { readyValue, useRead, useReads } from "@/shared/query/read";
+import { labelOf } from "@/shared/options";
 import { ChartIllustration, EmptyState } from "@/shared/ui/empty-state";
 import { FilterIcon } from "@/shared/ui/icons";
 import { Link } from "@/shared/ui/link";
 import { Tabs } from "@/shared/ui/tabs";
 
-import { homeHref, toggleHomeFilter } from "../home-state";
+import { clearHomeFiltersHref, homeHref, toggleHomeFilter } from "../home-state";
 import type { HomeState } from "../home-state";
 import { rankProjects } from "../projects";
 import { OnlineCount } from "./online-count";
@@ -45,12 +48,12 @@ type TrafficProps = ScopeProps & { projects: PublicProject[] };
 
 type VitalsProps = ScopeProps & {
   projects: PublicProject[];
-  projectScope: (id: string) => ProjectScope;
+  projectScope: (id: ProjectID) => ProjectScope;
 };
 
 type ProjectsProps = ScopeProps & {
   projects: PublicProject[];
-  anomalyScope: (id: string) => ProjectScope;
+  anomalyScope: (id: ProjectID) => ProjectScope;
 };
 
 type RankCardProps = ScopeProps & {
@@ -81,8 +84,7 @@ const trafficOptions = { metrics: ["visitors", "pageviews"], limit: 100 } as con
 const compareOptions = { compare: "previous" } as const;
 
 function periodPhrase(period: Period) {
-  const label = periods.find((entry) => entry.value === period)?.label ?? period;
-  return label.toLowerCase();
+  return labelOf(periods, period).toLowerCase();
 }
 
 function sampleNote(samples: number) {
@@ -93,7 +95,7 @@ function sampleNote(samples: number) {
 function useAllTopList(
   scope: AllScope,
   dimension: FilterDimension,
-  count: "visitors" | "pageviews" | "sessions",
+  count: CountMetric,
   limit: number,
 ) {
   return useRead(scope.key("breakdown", dimension, { limit, metrics: [count] }), () =>
@@ -114,14 +116,6 @@ function useProjectTraffic(scope: AllScope) {
   return useRead(scope.key("projectBreakdown", trafficOptions), () =>
     scope.projectBreakdown(trafficOptions),
   );
-}
-
-function isQuiet(series: ChartSeries[]) {
-  return series.every((entry) => entry.points.every((point) => !point.value));
-}
-
-function seriesTotal(points: ChartPoint[]) {
-  return points.reduce((sum, point) => sum + (point.value ?? 0), 0);
 }
 
 export function TrafficCard({ scope, state, projects }: TrafficProps) {
@@ -189,7 +183,7 @@ export function TrafficCard({ scope, state, projects }: TrafficProps) {
         <ReadFailure
           read={whole}
           what={`${metric.label.toLowerCase()} over time`}
-          clear={homeHref({ ...state, project: null, view: { ...state.view, filters: {} } })}
+          clear={clearHomeFiltersHref(state)}
           className="min-h-60"
         />
       );
@@ -206,30 +200,17 @@ export function TrafficCard({ scope, state, projects }: TrafficProps) {
   return (
     <section className="card card-section">
       <nav aria-label="Metric" className="home-metrics">
-        {metricViews.map((view, index) => {
-          const stat = data?.[view.stat];
-          const sparkline = readyValue(sparklines[index]);
-          return (
-            <Link
-              key={view.slug}
-              href={homeHref({ ...state, metric: view })}
-              scroll={false}
-              aria-current={view.slug === metric.slug ? "page" : undefined}
-              className="metric-card"
-            >
-              <span className="metric-head">
-                <span className="metric-label text-sm">{view.label}</span>
-                <ChangeBadge change={stat?.change ?? null} lowerIsBetter={view.lowerIsBetter} />
-              </span>
-              {stat ? (
-                <AnimatedNumber value={stat.value} format={view.format} className="metric-value" />
-              ) : (
-                <span className="metric-value">–</span>
-              )}
-              <Sparkline points={sparkline?.data ?? []} />
-            </Link>
-          );
-        })}
+        {metricViews.map((view, index) => (
+          <MetricCard
+            key={view.slug}
+            view={view}
+            stats={data}
+            points={readyValue(sparklines[index])?.data ?? []}
+            href={homeHref({ ...state, metric: view })}
+            selected={view.slug === metric.slug}
+            scroll={false}
+          />
+        ))}
       </nav>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-muted">
@@ -268,11 +249,7 @@ export function TrafficCard({ scope, state, projects }: TrafficProps) {
             illustration={<ChartIllustration />}
           >
             {filtered ? (
-              <Link
-                href={homeHref({ ...state, project: null, view: { ...state.view, filters: {} } })}
-                scroll={false}
-                className="ghost-button"
-              >
+              <Link href={clearHomeFiltersHref(state)} scroll={false} className="ghost-button">
                 Clear filters
               </Link>
             ) : null}
@@ -308,7 +285,7 @@ export function TrafficCard({ scope, state, projects }: TrafficProps) {
                   <span className="truncate">{project.name}</span>
                   {metric.format === "count" ? (
                     <span className="text-muted tabular-nums">
-                      {formatMetric(seriesTotal(points), "count")}
+                      {formatMetric(sumPoints(points), "count")}
                     </span>
                   ) : null}
                 </Link>

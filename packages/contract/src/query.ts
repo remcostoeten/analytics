@@ -1,6 +1,7 @@
 import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
+import { ProjectRef } from "./common";
 import { Count, dataOf, Id, listOf, Milliseconds, nullable, oneOf, Timestamp } from "./schema";
 import createSavedQuery from "../fixtures/CreateSavedQuery/valid/minimal.json";
 import queryHistory from "../fixtures/QueryHistory/valid/runs.json";
@@ -18,18 +19,21 @@ const Statement = Type.String({
   description:
     "One `SELECT` or `WITH` statement against the views in `GET /v2/query/schema`. Use `:from`, `:to` and `:project` for bound values.",
 });
+export const queryActorKinds = ["user", "token"] as const;
+
+export const QueryActorKind = oneOf(queryActorKinds);
+export type QueryActorKind = Static<typeof QueryActorKind>;
+
 const Actor = Type.Object(
-  { kind: oneOf(["user", "token"]), id: Id },
+  { kind: QueryActorKind, id: Id },
   { description: "The signed-in user or API token." },
 );
 
 export const QueryParams = Type.Object(
   {
-    from: Type.Optional(Type.String({ format: "date-time", description: "Bound as `:from`." })),
-    to: Type.Optional(Type.String({ format: "date-time", description: "Bound as `:to`." })),
-    project: Type.Optional(
-      Type.String({ minLength: 1, maxLength: 64, description: "Bound as `:project`." }),
-    ),
+    from: Type.Optional(Type.String({ ...Timestamp, description: "Bound as `:from`." })),
+    to: Type.Optional(Type.String({ ...Timestamp, description: "Bound as `:to`." })),
+    project: Type.Optional(Type.String({ ...ProjectRef, description: "Bound as `:project`." })),
   },
   { description: "Values for the named parameters in `sql`." },
 );
@@ -122,7 +126,9 @@ export const QueryHistory = listOf(QueryRun, {
 });
 export type QueryHistory = Static<typeof QueryHistory>;
 
-export const ChartType = oneOf(["table", "line", "bar"], {
+export const chartTypes = ["table", "line", "bar"] as const;
+
+export const ChartType = oneOf(chartTypes, {
   description: "How the query page draws the result.",
 });
 export type ChartType = Static<typeof ChartType>;

@@ -2,6 +2,7 @@
 
 import type { ActiveVisitor, LiveEvent, LiveEvents, LiveSession } from "@spoar/contract";
 import { ok } from "@spoar/shared/result";
+import type { ProjectID } from "@spoar/shared/semantic";
 import { focusManager, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@/shared/ui/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -24,7 +25,7 @@ import {
 import { feedKeep, feedLimit, mergeEvents } from "../realtime";
 
 type Props = {
-  project: string;
+  project: ProjectID;
   base: string;
   canFollow: boolean;
 };

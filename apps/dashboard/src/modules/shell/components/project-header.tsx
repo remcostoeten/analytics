@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { LiveBadge } from "@/modules/analytics/components/live-badge";
 
 type Props = {
   title: string;
   domain: string;
-  live?: { project: string; href: string };
+  live?: ComponentProps<typeof LiveBadge>;
   children: ReactNode;
 };
 

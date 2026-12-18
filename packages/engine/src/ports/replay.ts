@@ -1,9 +1,7 @@
-import type { Result } from "@spoar/shared/result";
 import type { Nullable, ProjectID, SessionID, VisitorID } from "@spoar/shared/semantic";
 
-import type { EngineError } from "../errors";
-
-type Answer<Value> = Promise<Result<Value, EngineError>>;
+import type { EngineReply } from "../errors";
+import type { Counted, Offset } from "./paging";
 
 export type ReplayChunk = { projectId: ProjectID; session: SessionID; seq: number };
 
@@ -20,21 +18,21 @@ export type ReplayRecord = {
   bytes: number;
 };
 
-export type ReplayPage = { visitor: Nullable<VisitorID>; limit: number; offset: number };
+export type ReplayPage = Offset & { visitor: Nullable<VisitorID> };
 
 export type ReplayBucket = {
-  put: (key: string, body: Uint8Array<ArrayBuffer>) => Answer<null>;
-  get: (key: string) => Answer<Nullable<Uint8Array<ArrayBuffer>>>;
-  remove: (keys: string[]) => Answer<null>;
+  put: (key: string, body: Uint8Array<ArrayBuffer>) => EngineReply<null>;
+  get: (key: string) => EngineReply<Nullable<Uint8Array<ArrayBuffer>>>;
+  remove: (keys: string[]) => EngineReply<null>;
 };
 
 export type ReplayIndex = {
-  add: (chunk: NewReplayChunk, at: Date, dailyBytes: number) => Answer<ReplayAdded>;
-  list: (project: ProjectID, page: ReplayPage) => Answer<{ rows: ReplayRecord[]; total: number }>;
+  add: (chunk: NewReplayChunk, at: Date, dailyBytes: number) => EngineReply<ReplayAdded>;
+  list: (project: ProjectID, page: ReplayPage) => EngineReply<Counted<ReplayRecord>>;
   find: (
     project: ProjectID,
     session: SessionID,
-  ) => Answer<Nullable<ReplayRecord & { seqs: number[] }>>;
-  due: (now: Date, batch: number) => Answer<ReplayChunk[]>;
-  remove: (chunks: ReplayChunk[]) => Answer<number>;
+  ) => EngineReply<Nullable<ReplayRecord & { seqs: number[] }>>;
+  due: (now: Date, batch: number) => EngineReply<ReplayChunk[]>;
+  remove: (chunks: ReplayChunk[]) => EngineReply<number>;
 };

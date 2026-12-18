@@ -9,28 +9,23 @@ import type {
   VisitorDetail,
   VisitorList,
 } from "@spoar/contract";
-import { engineError } from "@spoar/engine";
-import type { DetailStore, EngineError, Keyset } from "@spoar/engine";
+import { engineError, invalid } from "@spoar/engine";
+import type { DetailStore, EngineError, EngineReply, Keyset } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 
-import { limitCap, nextCursor, readPage } from "../reads/params";
+import {
+  decodeCursor,
+  encodeCursor,
+  limitCap,
+  nextCursor,
+  readLimit,
+  readPage,
+} from "../reads/params";
 import { readScope } from "../reads/service";
 
 const defaultLimit = 20;
-
-function invalid<Value>(message: string): Result<Value, EngineError> {
-  return err(engineError("VALIDATION_FAILED", message));
-}
-
-function readLimit(params: URLSearchParams): Result<number, EngineError> {
-  const limit = Number(params.get("limit") ?? defaultLimit);
-  const cap = limitCap(params);
-  return Number.isInteger(limit) && limit >= 1 && limit <= cap
-    ? ok(limit)
-    : invalid(`limit must be a whole number from 1 to ${cap}`);
-}
 
 /**
  * @name readKeyset
@@ -42,27 +37,23 @@ function readLimit(params: URLSearchParams): Result<number, EngineError> {
 function readKeyset(params: URLSearchParams): Result<Nullable<Keyset>, EngineError> {
   const cursor = params.get("cursor");
   if (!cursor) return ok(null);
-  try {
-    const decoded: unknown = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
-    if (typeof decoded === "object" && decoded !== null && "ts" in decoded && "id" in decoded) {
-      const { ts, id } = decoded;
-      if (
-        typeof ts === "string" &&
-        typeof id === "string" &&
-        !Number.isNaN(Date.parse(ts)) &&
-        /^\d+$/.test(id)
-      ) {
-        return ok({ ts, id });
-      }
+  const decoded = decodeCursor(cursor);
+  if (typeof decoded === "object" && decoded !== null && "ts" in decoded && "id" in decoded) {
+    const { ts, id } = decoded;
+    if (
+      typeof ts === "string" &&
+      typeof id === "string" &&
+      !Number.isNaN(Date.parse(ts)) &&
+      /^\d+$/.test(id)
+    ) {
+      return ok({ ts, id });
     }
-  } catch {
-    return invalid("cursor is not valid");
   }
   return invalid("cursor is not valid");
 }
 
 function keysetCursor(next: Nullable<Keyset>) {
-  return next ? Buffer.from(JSON.stringify(next)).toString("base64url") : null;
+  return next ? encodeCursor(next) : null;
 }
 
 /**
@@ -77,10 +68,10 @@ export async function listEvents(
   params: URLSearchParams,
   projects: string[],
   now: Date,
-): Promise<Result<EventList, EngineError>> {
+): EngineReply<EventList> {
   const scoped = readScope(params, projects, now);
   if (!scoped.ok) return scoped;
-  const limit = readLimit(params);
+  const limit = readLimit(params, { fallback: defaultLimit, max: limitCap(params) });
   if (!limit.ok) return limit;
   const after = readKeyset(params);
   if (!after.ok) return after;
@@ -101,7 +92,7 @@ export async function listVisitors(
   params: URLSearchParams,
   projects: string[],
   now: Date,
-): Promise<Result<VisitorList, EngineError>> {
+): EngineReply<VisitorList> {
   const scoped = readScope(params, projects, now);
   if (!scoped.ok) return scoped;
   const page = readPage(params);
@@ -124,7 +115,7 @@ export async function listSessions(
   params: URLSearchParams,
   projects: string[],
   now: Date,
-): Promise<Result<SessionList, EngineError>> {
+): EngineReply<SessionList> {
   const scoped = readScope(params, projects, now);
   if (!scoped.ok) return scoped;
   const page = readPage(params);
@@ -147,7 +138,7 @@ export async function visitorDetail(
   project: string,
   visitor: string,
   now: Date,
-): Promise<Result<VisitorDetail, EngineError>> {
+): EngineReply<VisitorDetail> {
   const found = await store.visitor(project, visitor, now);
   if (!found.ok) return found;
   return found.value
@@ -168,7 +159,7 @@ export async function markVisitor(
   project: string,
   visitor: string,
   internal: boolean,
-): Promise<Result<UpdatedVisitor, EngineError>> {
+): EngineReply<UpdatedVisitor> {
   const marked = await store.markVisitor(project, visitor, internal);
   if (!marked.ok) return marked;
   if (!marked.value) return err(engineError("NOT_FOUND", "Visitor not found"));
@@ -187,8 +178,8 @@ export async function sessionTrail(
   params: URLSearchParams,
   project: string,
   session: string,
-): Promise<Result<SessionEvents, EngineError>> {
-  const limit = readLimit(params);
+): EngineReply<SessionEvents> {
+  const limit = readLimit(params, { fallback: defaultLimit, max: limitCap(params) });
   if (!limit.ok) return limit;
   const after = readKeyset(params);
   if (!after.ok) return after;
@@ -214,7 +205,7 @@ export async function visitorVisits(
   params: URLSearchParams,
   project: string,
   visitor: string,
-): Promise<Result<VisitList, EngineError>> {
+): EngineReply<VisitList> {
   const page = readPage(params);
   if (!page.ok) return page;
   const found = await store.visits(project, visitor, page.value);
@@ -235,7 +226,7 @@ export async function listPeople(
   store: DetailStore,
   params: URLSearchParams,
   projects: string[],
-): Promise<Result<PeopleList, EngineError>> {
+): EngineReply<PeopleList> {
   const page = readPage(params);
   if (!page.ok) return page;
   const found = await store.people(projects, page.value);
@@ -256,7 +247,7 @@ export async function personDetail(
   store: DetailStore,
   projects: string[],
   userId: string,
-): Promise<Result<PersonResponse, EngineError>> {
+): EngineReply<PersonResponse> {
   const found = await store.person(projects, userId);
   if (!found.ok) return found;
   return found.value

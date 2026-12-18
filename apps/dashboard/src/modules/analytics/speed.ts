@@ -1,4 +1,10 @@
-import type { SpeedDevice, SpeedResponse, VitalMetric, VitalRating } from "@spoar/contract";
+import type {
+  SpeedDevice,
+  SpeedInterval,
+  SpeedResponse,
+  VitalMetric,
+  VitalRating,
+} from "@spoar/contract";
 
 import type { MetricFormat } from "./metrics";
 import { dimensions } from "./view-state";
@@ -164,7 +170,7 @@ export function unsupportedSpeedFilters(state: ViewState): FilterDimension[] {
  * @example
  * speedInterval("24h"); // "hour"
  */
-export function speedInterval(period: ViewState["period"]): "hour" | "day" {
+export function speedInterval(period: ViewState["period"]): SpeedInterval {
   return period === "24h" ? "hour" : "day";
 }
 

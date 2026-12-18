@@ -2,6 +2,7 @@
 
 import { notify } from "@remcostoeten/notifier";
 import type { KeyKind, Project, RotatedKey } from "@spoar/contract";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 import { useEffect, useState } from "react";
 
 import { apiEndpoint } from "@/shared/api/endpoint";
@@ -16,7 +17,7 @@ import { KeyReveal } from "./key-reveal";
 import { failureMessage } from "@/shared/api/failure";
 
 type Props = {
-  project: string;
+  project: ProjectID;
   publicKey: string;
   usage: Project["keyUsage"];
 };
@@ -29,11 +30,11 @@ const notes = {
 const unused = { lastUsedAt: null, lastUsedOrigin: null };
 
 export function KeysPanel({ project, publicKey, usage }: Props) {
-  const [now, setNow] = useState<Date | null>(null);
+  const [now, setNow] = useState<Nullable<Date>>(null);
   useEffect(() => setNow(new Date()), []);
   const [rotatedKinds, setRotatedKinds] = useState<KeyKind[]>([]);
-  const [rotated, setRotated] = useState<RotatedKey | null>(null);
-  const [busy, setBusy] = useState<KeyKind | null>(null);
+  const [rotated, setRotated] = useState<Nullable<RotatedKey>>(null);
+  const [busy, setBusy] = useState<Nullable<KeyKind>>(null);
   const currentPublic = rotated?.data.kind === "public" ? rotated.data.key : publicKey;
   const env = envBlock({
     project,

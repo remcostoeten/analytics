@@ -1,18 +1,16 @@
 "use client";
 
-import type { Period } from "@spoar/contract";
 import { useRouter } from "next/navigation";
 
+import { isOption } from "@/shared/options";
 import { Select } from "@/shared/ui/select";
 
 import { periods, viewQuery } from "../view-state";
-import type { ViewState } from "../view-state";
+import type { ControlProps, ViewState } from "../view-state";
 
-type Props = { path: string; state: ViewState; query?: (state: ViewState) => string };
+type Props = ControlProps & { query?: (state: ViewState) => string };
 
-function isPeriod(value: string): value is Period {
-  return periods.some((period) => period.value === value);
-}
+const isPeriod = isOption(periods);
 
 export function PeriodSelect({ path, state, query = viewQuery }: Props) {
   const router = useRouter();

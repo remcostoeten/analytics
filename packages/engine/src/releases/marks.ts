@@ -1,8 +1,8 @@
-import { ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
+import { err, ok } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
-import type { EngineError } from "../errors";
+import { engineError } from "../errors";
+import type { EngineReply } from "../errors";
 import type { AnnotationRecord, AnnotationStore } from "../ports/annotations";
 import { releaseTitle } from "./title";
 
@@ -12,8 +12,6 @@ export type ReleaseMark = {
   url: Nullable<string>;
   note: Nullable<string>;
 };
-
-type Reply<Value> = Promise<Result<Value, EngineError>>;
 
 /**
  * @name markRelease
@@ -28,7 +26,7 @@ export async function markRelease(
   store: AnnotationStore,
   project: ProjectID,
   mark: ReleaseMark,
-): Reply<{ annotation: AnnotationRecord; created: boolean }> {
+): EngineReply<{ annotation: AnnotationRecord; created: boolean }> {
   const title = releaseTitle(mark.release);
   const existing = await store.findRelease(project, title);
   if (!existing.ok) return existing;
@@ -45,7 +43,11 @@ export async function markRelease(
   if (created.value) return ok({ annotation: created.value, created: true });
   const raced = await store.findRelease(project, title);
   if (!raced.ok) return raced;
-  if (!raced.value) throw new Error(`The release annotation ${title} vanished after a conflict`);
+  if (!raced.value) {
+    return err(
+      engineError("UNAVAILABLE", `The release annotation ${title} vanished after a conflict`),
+    );
+  }
   return ok({ annotation: raced.value, created: false });
 }
 
@@ -59,7 +61,11 @@ export async function markRelease(
  * @example
  * await markNewReleases(store, from, now); // 2
  */
-export async function markNewReleases(store: AnnotationStore, from: Date, to: Date): Reply<number> {
+export async function markNewReleases(
+  store: AnnotationStore,
+  from: Date,
+  to: Date,
+): EngineReply<number> {
   const sightings = await store.releaseSightings(from, to);
   if (!sightings.ok) return sightings;
   let added = 0;

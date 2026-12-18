@@ -1,6 +1,6 @@
+import { AlertEventName, valuesOf } from "@spoar/contract";
 import type {
   AlertEvent,
-  AlertEventName,
   AnomalyAlert,
   ExternalAlert,
   IssueAlert,
@@ -8,6 +8,8 @@ import type {
   SpeedAlert,
 } from "@spoar/contract";
 import type { Nullable } from "@spoar/shared/semantic";
+
+import { dayMs, dayStart } from "../utilities/days";
 
 export type AlertEvents = {
   "issue.new": IssueAlert;
@@ -20,14 +22,7 @@ export type AlertEvents = {
 
 export type AlertOf<Name extends AlertEventName> = AlertEvents[Name] & { name: Name };
 
-export const alertEventNames = [
-  "issue.new",
-  "issue.regression",
-  "speed.drop",
-  "release.regression",
-  "traffic.anomaly",
-  "external",
-] as const satisfies readonly AlertEventName[];
+export const alertEventNames = valuesOf(AlertEventName);
 
 /**
  * @name defaultAlertEvents
@@ -108,7 +103,7 @@ function dayLabel(day: string) {
 }
 
 function nextDay(day: string) {
-  return new Date(Date.parse(`${day}T00:00:00.000Z`) + 86_400_000).toISOString();
+  return new Date(dayStart(day).getTime() + dayMs).toISOString();
 }
 
 function anomalyChange({ observed, expected, direction }: AnomalyAlert["anomaly"]) {

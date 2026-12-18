@@ -2,8 +2,9 @@ import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
 import type { ReplayChunk, ReplayIndex, ReplayRecord } from "../ports/replay";
+import { startOfDay } from "../utilities/days";
 import type { Database } from "./drizzle";
-import { attempt, numeric, selectRows, textual } from "./drizzle-rows";
+import { attempt, dated, numeric, selectRows, textual } from "./drizzle-rows";
 import type { Row } from "./drizzle-rows";
 
 const recording = sql`c.session_id, min(c.visitor_id) AS visitor_id, min(c.created_at) AS started_at,
@@ -13,8 +14,8 @@ function recordOf(row: Row): ReplayRecord {
   return {
     session: textual(row.session_id),
     visitor: textual(row.visitor_id),
-    startedAt: new Date(textual(row.started_at)),
-    endedAt: new Date(textual(row.ended_at)),
+    startedAt: dated(row.started_at),
+    endedAt: dated(row.ended_at),
     chunks: numeric(row.chunks),
     bytes: numeric(row.bytes),
   };
@@ -47,7 +48,7 @@ export function drizzleReplays(db: Database): ReplayIndex {
   return {
     add: (chunk, at, dailyBytes) =>
       attempt("Could not store the replay chunk", async () => {
-        const day = `${at.toISOString().slice(0, 10)}T00:00:00.000Z`;
+        const day = startOfDay(at).toISOString();
         const [state] = await selectRows(
           db,
           sql`SELECT

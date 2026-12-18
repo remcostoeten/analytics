@@ -1,3 +1,5 @@
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
+
 import { scope } from "../scope";
 import type { Scope } from "../scope";
 import type { ScopeState, Send } from "../types";
@@ -42,7 +44,7 @@ export type ProjectScope = Scope<ProjectReads>;
 
 export type AllScope = Scope<AllReads>;
 
-function emptyState(project: string | null): ScopeState {
+function emptyState(project: Nullable<ProjectID>): ScopeState {
   return { project, filter: {} };
 }
 
@@ -55,7 +57,7 @@ function emptyState(project: string | null): ScopeState {
  * const skriuw = projectScope(send, "skriuw");
  * await skriuw.period("7d").where({ country: "NL" }).stats();
  */
-export function projectScope(send: Send, project: string): ProjectScope {
+export function projectScope(send: Send, project: ProjectID): ProjectScope {
   return scope(emptyState(project), (state) => ({
     ...aggregateReads(send, state),
     ...exploreReads(send, state),

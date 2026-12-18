@@ -5,13 +5,11 @@ import type { SQL } from "drizzle-orm";
 import type { Database } from "../adapters/drizzle";
 import { events, sessions } from "../db/schema";
 import type { Signal } from "../define";
+import type { Range } from "../ports/paging";
 import { serverVisitor } from "../reads/server-visitor";
 import { ipFanout, sessionVelocity } from "../signals";
 
-export type Range = {
-  from: Date;
-  to: Date;
-};
+export type { Range };
 
 export type SessionReport = {
   velocity: number;

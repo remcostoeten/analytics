@@ -1,68 +1,24 @@
 import type {
-  Environment,
+  builtInDimensions,
+  builtInMetrics,
   ErrorCode,
   ErrorDetails,
+  ExportFormat,
   FilterQuery,
-  Period,
+  PageQuery,
   RangeQuery,
-  TrafficFilter,
 } from "@spoar/contract";
 import type { Fetcher, HttpMethod, JsonBody, Query } from "@spoar/shared/http";
 import type { Result } from "@spoar/shared/result";
-import type { Milliseconds, Nullable, Timestamp } from "@spoar/shared/semantic";
+import type { Milliseconds, Nullable, ProjectID, Timestamp } from "@spoar/shared/semantic";
 
-export type BuiltInMetric =
-  | "visitors"
-  | "sessions"
-  | "pageviews"
-  | "events"
-  | "bounce_rate"
-  | "session_duration"
-  | "pages_per_session"
-  | "time_on_page"
-  | "scroll_depth"
-  | "conversion_rate";
+export type BuiltInMetric = (typeof builtInMetrics)[number];
 
 export type PropMetric = `sum:prop.${string}` | `avg:prop.${string}`;
 
 export type Metric = BuiltInMetric | PropMetric;
 
-export type BuiltInDimension =
-  | "host"
-  | "page"
-  | "route"
-  | "entry_page"
-  | "exit_page"
-  | "referrer"
-  | "referrer_domain"
-  | "channel"
-  | "utm_source"
-  | "utm_medium"
-  | "utm_campaign"
-  | "utm_term"
-  | "utm_content"
-  | "country"
-  | "region"
-  | "city"
-  | "continent"
-  | "timezone"
-  | "device"
-  | "browser"
-  | "browser_version"
-  | "os"
-  | "os_version"
-  | "screen"
-  | "viewport"
-  | "language"
-  | "connection"
-  | "visitor_type"
-  | "visit_number"
-  | "days_since_previous_visit"
-  | "event"
-  | "issue"
-  | "bot_reason"
-  | "release"
-  | "project";
+export type BuiltInDimension = (typeof builtInDimensions)[number];
 
 export type CustomDimension = `prop:${string}` | `trait:${string}` | `group:${string}`;
 
@@ -74,19 +30,14 @@ export type DateInput = Date | Timestamp;
 
 export type ReadOptions = RangeQuery & Omit<FilterQuery, "filter"> & { filter?: Filters };
 
-export type ScopeState = {
-  project: Nullable<string>;
-  from?: Timestamp;
-  to?: Timestamp;
-  period?: Period;
-  traffic?: TrafficFilter;
-  environment?: Environment;
+export type ScopeState = Omit<ReadOptions, "filter"> & {
+  project: Nullable<ProjectID>;
   filter: Filters;
 };
 
-export type Page = { limit?: number; cursor?: string };
+export type Page = PageQuery;
 
-export type DownloadFormat = "csv" | "sql";
+export type DownloadFormat = Exclude<ExportFormat, "json">;
 
 export type Download = { format: DownloadFormat };
 
@@ -111,7 +62,7 @@ export type ClientResult<Value> = Promise<Result<Value, ClientError>>;
 
 export type Credentials = "include" | "same-origin" | "omit";
 
-export type ClientOptions<Projects extends string = string> = {
+export type ClientOptions<Projects extends ProjectID = ProjectID> = {
   endpoint: string;
   token?: string;
   credentials?: Credentials;
@@ -131,6 +82,8 @@ export type Call = {
 
 export type Send = {
   json: <Body>(call: Call) => ClientResult<Body>;
+  data: <Value>(call: Call) => ClientResult<Value>;
+  remove: (path: string) => ClientResult<null>;
   text: (call: Call) => ClientResult<string>;
   bytes: (call: Call) => ClientResult<ArrayBuffer>;
 };

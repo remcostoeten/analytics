@@ -3,14 +3,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { PGlite } from "@electric-sql/pglite";
-import { createEngine, defaultEnrichers, defaultSignals, defaultStages } from "@spoar/engine";
 import { fixedClock, memoryLogger } from "@spoar/engine/adapters/memory";
-import { pgliteAccess, pgliteAdapters } from "@spoar/engine/adapters/pglite";
+import { pgliteAccess } from "@spoar/engine/adapters/pglite";
 import { webCryptoHasher } from "@spoar/engine/adapters/system";
 import { runMigrations } from "@spoar/engine/db/migrate";
 import { migrationsDirectory, readMigrations } from "@spoar/engine/db/migration-files";
 
-import { createApp } from "../src/app";
+import { testApp } from "./fixtures/app";
 import { dashboardOrigins } from "../src/build";
 import { openGeo } from "../src/geo";
 
@@ -35,63 +34,19 @@ const envelope = JSON.parse(
 ) as { v: 1; sentAt: string; events: { [key: string]: unknown }[] };
 
 function app(limit = 1000) {
-  return createApp({
-    engine: (logger) =>
-      createEngine(
-        {
-          ...pgliteAdapters(database, clock),
-          geo: geo.lookup,
-          hasher: webCryptoHasher(),
-          clock,
-          logger,
-        },
-        {
-          stages: defaultStages,
-          signals: defaultSignals,
-          enrichers: defaultEnrichers,
-          dimensions: [],
-        },
-        {
-          ipSecret: "test-secret-that-is-at-least-32-characters",
-          rateLimit: { limit, windowSeconds: 60 },
-        },
-      ),
-    logger: () => logs,
-    clock: () => clock.now(),
-    dashboardOrigin: "https://dashboard.example.test",
-    dashboardAliases: ["https://alias.example.test"],
-    docsBase,
-    geo: { city: geo.city, asn: geo.asn, loadMs: geo.loadMs },
-    access: {
-      ...pgliteAccess(database),
-      sessions: async () => null,
-      hasher: webCryptoHasher(),
-      clock: () => clock.now(),
-      cronSecret: null,
+  return testApp({
+    database,
+    clock,
+    stores: pgliteAccess(database),
+    ingestLimit: limit,
+    geo,
+    reads: { releases: pgliteAccess(database).releases },
+    app: {
+      logger: () => logs,
+      dashboardOrigin: "https://dashboard.example.test",
+      dashboardAliases: ["https://alias.example.test"],
+      docsBase,
     },
-    reads: {
-      store: pgliteAccess(database).reads,
-      details: pgliteAccess(database).details,
-      feed: pgliteAccess(database).feed,
-      speed: pgliteAccess(database).speed,
-      releases: pgliteAccess(database).releases,
-      issues: pgliteAccess(database).issues,
-      live: { waitMs: 50, streamMs: 200 },
-      limiter: pgliteAdapters(database, clock).limiter,
-      hasher: webCryptoHasher(),
-      ipSecret: "x".repeat(48),
-      publicLimit: 1000,
-      clock: () => clock.now(),
-    },
-    query: {
-      runner: pgliteAccess(database).queries,
-      log: pgliteAccess(database).queryLog,
-      saved: pgliteAccess(database).savedQueries,
-      limiter: pgliteAdapters(database, clock).limiter,
-      perMinute: 30,
-    },
-    annotations: pgliteAccess(database).annotations,
-    authHandler: null,
   });
 }
 

@@ -1,40 +1,9 @@
+import type { BuiltInDimension, ProjectScope } from "@spoar/client";
+import { percentiles } from "@spoar/contract/values";
 import type { IssueStatus, Percentile, Period } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 
-export type FilterDimension =
-  | "page"
-  | "route"
-  | "referrer_domain"
-  | "host"
-  | "country"
-  | "browser"
-  | "os"
-  | "device"
-  | "channel"
-  | "release";
-
-export type ViewFilters = { [Name in FilterDimension]?: string };
-
-export type ViewState = {
-  period: Period;
-  bots: boolean;
-  split: FilterDimension | null;
-  filters: ViewFilters;
-  percentile: Percentile;
-  status: IssueStatus;
-  items: ListSize;
-};
-
-export type ListSize = 5 | 10 | 15;
-
-export type SearchParams = { [key: string]: string | string[] | undefined };
-
-export const periods = [
-  { value: "24h", label: "Last 24 hours" },
-  { value: "7d", label: "Last 7 days" },
-  { value: "30d", label: "Last 30 days" },
-  { value: "90d", label: "Last 90 days" },
-  { value: "12mo", label: "Last 12 months" },
-] as const satisfies readonly { value: Period; label: string }[];
+import { isOption, labelOf } from "../../shared/options";
 
 export const dimensions = [
   { value: "referrer_domain", label: "Referrer" },
@@ -47,9 +16,37 @@ export const dimensions = [
   { value: "device", label: "Device type" },
   { value: "channel", label: "Channel" },
   { value: "release", label: "Release" },
-] as const satisfies readonly { value: FilterDimension; label: string }[];
+] as const satisfies readonly { value: BuiltInDimension; label: string }[];
 
-export const percentiles = [50, 75, 90, 95, 99] as const satisfies readonly Percentile[];
+export type FilterDimension = (typeof dimensions)[number]["value"];
+
+export type ViewFilters = { [Name in FilterDimension]?: string };
+
+export type ViewState = {
+  period: Period;
+  bots: boolean;
+  split: Nullable<FilterDimension>;
+  filters: ViewFilters;
+  percentile: Percentile;
+  status: IssueStatus;
+  items: ListSize;
+};
+
+export type ListSize = 5 | 10 | 15;
+
+export type SearchParams = { [key: string]: string | string[] | undefined };
+
+export type ControlProps = { path: string; state: ViewState };
+
+export type ViewProps = ControlProps & { scope: ProjectScope };
+
+export const periods = [
+  { value: "24h", label: "Last 24 hours" },
+  { value: "7d", label: "Last 7 days" },
+  { value: "30d", label: "Last 30 days" },
+  { value: "90d", label: "Last 90 days" },
+  { value: "12mo", label: "Last 12 months" },
+] as const satisfies readonly { value: Period; label: string }[];
 
 export const listSizes = [5, 10, 15] as const satisfies readonly ListSize[];
 
@@ -70,25 +67,15 @@ function single(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function isPeriod(value: string | undefined): value is Period {
-  return periods.some((period) => period.value === value);
-}
+const isPeriod = isOption(periods);
 
-function isDimension(value: string | undefined): value is FilterDimension {
-  return dimensions.some((dimension) => dimension.value === value);
-}
+const isDimension = isOption(dimensions);
 
-function isPercentile(value: number): value is Percentile {
-  return percentiles.some((percentile) => percentile === value);
-}
+const isPercentile = isOption(percentiles);
 
-function isListSize(value: number): value is ListSize {
-  return listSizes.some((size) => size === value);
-}
+const isListSize = isOption(listSizes);
 
-function isIssueStatus(value: string | undefined): value is IssueStatus {
-  return issueStatuses.some((status) => status.value === value);
-}
+const isIssueStatus = isOption(issueStatuses);
 
 /**
  * @name readViewState
@@ -148,6 +135,29 @@ export function viewQuery(state: ViewState) {
 }
 
 /**
+ * @name clearFiltersHref
+ * @description The link to the same view on `path` with every filter removed.
+ *
+ * @example
+ * clearFiltersHref("/projects/site/visitors", state); // "/projects/site/visitors?period=30d"
+ */
+export function clearFiltersHref(path: string, state: ViewState) {
+  return `${path}${viewQuery({ ...state, filters: {} })}`;
+}
+
+/**
+ * @name cursorHref
+ * @description The link to the next page of a list: `path` with its view query and the cursor the
+ * API returned.
+ *
+ * @example
+ * cursorHref("/projects/site/issues", viewQuery(state), page.nextCursor);
+ */
+export function cursorHref(path: string, query: string, cursor: string) {
+  return `${path}${query}${query ? "&" : "?"}cursor=${encodeURIComponent(cursor)}`;
+}
+
+/**
  * @name withFilter
  * @description The same view with one dimension filtered to a value, or cleared with `null`.
  *
@@ -158,7 +168,7 @@ export function viewQuery(state: ViewState) {
 export function withFilter(
   state: ViewState,
   dimension: FilterDimension,
-  value: string | null,
+  value: Nullable<string>,
 ): ViewState {
   const filters = { ...state.filters };
   if (value === null) delete filters[dimension];
@@ -185,5 +195,5 @@ export function hasFilters(state: ViewState) {
  * dimensionLabel("referrer_domain"); // "Referrer"
  */
 export function dimensionLabel(dimension: FilterDimension) {
-  return dimensions.find((entry) => entry.value === dimension)?.label ?? dimension;
+  return labelOf(dimensions, dimension);
 }

@@ -1,16 +1,16 @@
 import type { Nullable } from "@spoar/shared/semantic";
-import { botThreshold, maxReleaseLength } from "@spoar/contract";
+import { botThreshold, isOneOf, maxReleaseLength, VitalMetric, VitalRating } from "@spoar/contract";
 
+import { filledText } from "../utilities/text";
 import type { EventDraft } from "../draft";
 import { vitalRating } from "./score";
-import type { VitalName, VitalRating } from "./score";
 
 export type VitalRow = {
   id: string;
   projectId: string;
   sessionId: Nullable<string>;
   ts: Date;
-  metric: VitalName;
+  metric: VitalMetric;
   value: number;
   rating: VitalRating;
   route: Nullable<string>;
@@ -26,15 +26,11 @@ export type VitalRow = {
   release: Nullable<string>;
 };
 
-const metrics = new Set<string>(["lcp", "inp", "cls", "fcp", "ttfb"]);
-const ratings = new Set<string>(["good", "needs-improvement", "poor"]);
+const isMetric = isOneOf(VitalMetric);
+const isRating = isOneOf(VitalRating);
 const maxTimingMs = 120_000;
 const maxShift = 10;
 const pathSuffix = /[?#].*$/;
-
-function text(value: unknown): Nullable<string> {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
 
 function release(value: string | undefined): Nullable<string> {
   const trimmed = value?.trim().slice(0, maxReleaseLength) ?? "";
@@ -68,8 +64,8 @@ export function vitalRow(draft: EventDraft): VitalRow | null {
   }
   const props = event.props;
   const { metric, value, rating, id } = props;
-  if (typeof metric !== "string" || !metrics.has(metric)) return null;
-  if (typeof rating !== "string" || !ratings.has(rating)) return null;
+  if (typeof metric !== "string" || !isMetric(metric)) return null;
+  if (typeof rating !== "string" || !isRating(rating)) return null;
   if (typeof id !== "string" || id.length === 0) return null;
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return null;
   if (metric === "cls" ? value > maxShift : value > maxTimingMs) return null;
@@ -79,17 +75,17 @@ export function vitalRow(draft: EventDraft): VitalRow | null {
     projectId: draft.projectId,
     sessionId: event.session,
     ts: new Date(draft.ts),
-    metric: metric as VitalName,
+    metric,
     value,
-    rating: vitalRating(metric as VitalName, value),
-    route: text(props.route) ?? event.page.route ?? null,
+    rating: vitalRating(metric, value),
+    route: filledText(props.route) ?? event.page.route ?? null,
     path: event.page.path.replace(pathSuffix, "") || "/",
     device: device(draft),
     country: draft.enrichment.geo?.country ?? null,
-    connection: text(props.connection),
-    selector: text(props.selector),
+    connection: filledText(props.connection),
+    selector: filledText(props.selector),
     sampleRate: sampleRate > 0 && sampleRate <= 1 ? sampleRate : 1,
-    navigationType: text(props.navigationType),
+    navigationType: filledText(props.navigationType),
     botScore: draft.bot.score,
     isPreview: flags.preview,
     release: release(event.context?.release),

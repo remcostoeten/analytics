@@ -45,7 +45,7 @@ export function cors(options: CorsOptions) {
       }
     }
     if (request.method !== "OPTIONS") return;
-    set.headers["access-control-allow-methods"] = "GET, POST, PATCH, DELETE, OPTIONS";
+    set.headers["access-control-allow-methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS";
     set.headers["access-control-allow-headers"] = allowedHeaders;
     set.headers["access-control-max-age"] = "86400";
     const headers = new Headers();

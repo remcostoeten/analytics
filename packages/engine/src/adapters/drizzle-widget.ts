@@ -1,26 +1,15 @@
-import { botThreshold } from "@spoar/contract";
-import type { DeviceType } from "@spoar/contract";
 import type { Nullable } from "@spoar/shared/semantic";
 import { sql } from "drizzle-orm";
 
 import type { WidgetStore } from "../ports";
+import { trafficCondition } from "../reads/scope";
 import { serverVisitor } from "../reads/server-visitor";
 import { sessionSignal } from "../signals/verdict";
 import type { Database } from "./drizzle";
-import { attempt, numeric, selectRows, textual } from "./drizzle-rows";
+import { attempt, dated, device, nullableText, numeric, selectRows, textual } from "./drizzle-rows";
 
-const deviceTypes = new Set<string>(["desktop", "mobile", "tablet", "bot", "unknown"]);
 const releaseWindowDays = 30;
 const trailLength = 20;
-
-function nullableText(value: unknown): Nullable<string> {
-  return value === null || value === undefined ? null : textual(value);
-}
-
-function device(value: unknown): DeviceType {
-  const name = nullableText(value);
-  return name && deviceTypes.has(name) ? (name as DeviceType) : "unknown";
-}
 
 function country(value: unknown): Nullable<string> {
   const code = nullableText(value);
@@ -70,7 +59,7 @@ export function drizzleWidget(db: Database): WidgetStore {
         return rows.map((row) => ({
           visitor: textual(row.visitor_id),
           session: textual(row.session_id),
-          lastSeen: new Date(textual(row.received_at)).toISOString(),
+          lastSeen: dated(row.received_at).toISOString(),
           path: nullableText(row.path),
           referrer: nullableText(row.referrer),
           country: country(row.country),
@@ -114,11 +103,8 @@ export function drizzleWidget(db: Database): WidgetStore {
             ORDER BY r.last_seen DESC, r.session_id ASC`,
         );
         return rows.map((row) => {
-          const startedAt = new Date(textual(row.started_at));
-          const durationMs = Math.max(
-            0,
-            new Date(textual(row.ended_at)).getTime() - startedAt.getTime(),
-          );
+          const startedAt = dated(row.started_at);
+          const durationMs = Math.max(0, dated(row.ended_at).getTime() - startedAt.getTime());
           const pages = numeric(row.pages);
           const score = Math.min(100, Math.max(0, numeric(row.bot_score)));
           const trail = Array.isArray(row.trail) ? row.trail.map((path) => textual(path)) : [];
@@ -126,7 +112,7 @@ export function drizzleWidget(db: Database): WidgetStore {
             id: textual(row.session_id),
             visitor: textual(row.visitor_id ?? "unknown"),
             startedAt: startedAt.toISOString(),
-            lastSeen: new Date(textual(row.last_seen)).toISOString(),
+            lastSeen: dated(row.last_seen).toISOString(),
             trail: trail.slice(-trailLength),
             pages,
             events: numeric(row.events),
@@ -149,8 +135,7 @@ export function drizzleWidget(db: Database): WidgetStore {
             WHERE e.project_id = ${project} AND e.type = 'pageview'
               AND e.ts > ${end}::timestamptz - make_interval(mins => ${minutes})
               AND e.ts <= ${end}::timestamptz
-              AND e.bot_score < ${botThreshold}
-              AND NOT COALESCE(e.is_internal, false) AND NOT COALESCE(e.is_localhost, false)
+              AND ${trafficCondition("human")}
             GROUP BY 1`,
         );
         const counts = new Map(rows.map((row) => [numeric(row.ago), numeric(row.views)]));
@@ -172,7 +157,7 @@ export function drizzleWidget(db: Database): WidgetStore {
             WHERE e.project_id = ${project} AND e.meta->>'release' = ${current}
               AND e.ts >= ${textual(latest.ts)}::timestamptz - make_interval(days => ${releaseWindowDays})`,
         );
-        const deployedAt = new Date(textual(first?.deployed_at ?? latest.ts));
+        const deployedAt = dated(first?.deployed_at ?? latest.ts);
         const [issues] = await selectRows(
           db,
           sql`SELECT count(*) AS issues FROM issues

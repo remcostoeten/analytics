@@ -1,6 +1,7 @@
 import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
+import { ProjectId } from "./common";
 import { BotReason, Role } from "./enums";
 import { Count, Id, nullable, oneOf, Timestamp, Url } from "./schema";
 import adminMetrics from "../fixtures/AdminMetrics/valid/last-day.json";
@@ -12,7 +13,7 @@ export const Health = Type.Object(
   {
     ok: Type.Boolean({ description: "Always true when the API answers." }),
     version: Type.String({ minLength: 1, description: "The API version." }),
-    time: Type.String({ format: "date-time", description: "The server's current time." }),
+    time: Type.String({ ...Timestamp, description: "The server's current time." }),
     replay: Type.Optional(
       Type.Boolean({ description: "Whether this install has a bucket for session replay." }),
     ),
@@ -41,7 +42,7 @@ export const AuthSession = Type.Object(
     session: Type.Union(
       [
         Type.Object({
-          expiresAt: Type.String({ format: "date-time", description: "When the session ends." }),
+          expiresAt: Type.String({ ...Timestamp, description: "When the session ends." }),
         }),
         Type.Null(),
       ],
@@ -63,12 +64,14 @@ export const JobName = oneOf(["rollup", "cleanup", "alerts", "crux", "anomalies"
 });
 export type JobName = Static<typeof JobName>;
 
-export const JobStatus = oneOf(["ok", "failed"]);
+export const jobStatuses = ["ok", "failed"] as const;
+
+export const JobStatus = oneOf(jobStatuses);
 export type JobStatus = Static<typeof JobStatus>;
 
 export const JobRun = Type.Object({
   job: JobName,
-  lastRunAt: Type.String({ format: "date-time", description: "When the latest run started." }),
+  lastRunAt: Type.String({ ...Timestamp, description: "When the latest run started." }),
   status: JobStatus,
   durationMs: Type.Number({ minimum: 0, description: "How long the run took." }),
   rowsWritten: Type.Optional(Count),
@@ -82,9 +85,12 @@ export const JobRun = Type.Object({
 });
 export type JobRun = Static<typeof JobRun>;
 
+export const CruxMetric = oneOf(["lcp", "inp", "cls", "fcp"]);
+export type CruxMetric = Static<typeof CruxMetric>;
+
 export const SpeedCheck = Type.Object({
-  project: Type.String({ minLength: 1 }),
-  metric: oneOf(["lcp", "inp", "cls", "fcp"]),
+  project: ProjectId,
+  metric: CruxMetric,
   checkedAt: Timestamp,
   ours: nullable(
     Type.Number({

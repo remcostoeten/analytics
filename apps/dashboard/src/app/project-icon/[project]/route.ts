@@ -1,10 +1,12 @@
+import { maxProjectIdLength, projectIdPattern } from "@spoar/contract/limits";
+import type { ProjectID } from "@spoar/shared/semantic";
+
 import { iconHost, projectFavicon } from "@/modules/shell/favicon";
 import { serverClient } from "@/shared/api/server-client";
 
-type Context = { params: Promise<{ project: string }> };
+type Context = { params: Promise<{ project: ProjectID }> };
 
-// A project id as the contract allows it: lowercase letters, digits, dots and dashes.
-const projectId = /^[a-z0-9][a-z0-9.-]{0,63}$/;
+const projectId = new RegExp(projectIdPattern);
 
 function answer(icon: string, cacheControl: string) {
   return new Response(icon, {
@@ -32,7 +34,8 @@ function answer(icon: string, cacheControl: string) {
  */
 export async function GET(_request: Request, context: Context) {
   const { project } = await context.params;
-  if (!projectId.test(project)) return answer("", "private, max-age=86400");
+  if (project.length > maxProjectIdLength || !projectId.test(project))
+    return answer("", "private, max-age=86400");
   const api = await serverClient();
   const read = await api.projects.get(project);
   if (!read.ok) return answer("", "private, max-age=60");

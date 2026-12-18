@@ -5,21 +5,27 @@ import { registerFormats } from "./formats";
 
 registerFormats();
 
-type Literals<Values extends readonly string[]> = {
+type Literals<Values extends readonly (string | number)[]> = {
   -readonly [Key in keyof Values]: TLiteral<Values[Key]>;
 };
 
 /**
  * @name nullable
  * @description Accepts the given schema or `null`, for fields that are always present but may be
- * empty.
+ * empty; `options` carries annotations such as `description` onto the union.
  *
  * @example
  * const Geo = Type.Object({ city: nullable(Type.String()) });
  */
-export function nullable<Schema extends TSchema>(schema: Schema) {
-  return Type.Union([schema, Type.Null()]);
+export function nullable<Schema extends TSchema>(schema: Schema, options?: SchemaOptions) {
+  return Type.Union([schema, Type.Null()], options);
 }
+
+export const NextCursor = nullable(
+  Type.String({ description: "Pass as `cursor` for the next page; null on the last page." }),
+);
+
+export type List<Item> = { data: Item[]; nextCursor: string | null };
 
 /**
  * @name listOf
@@ -33,9 +39,7 @@ export function listOf<Item extends TSchema>(item: Item, options?: ObjectOptions
   return Type.Object(
     {
       data: Type.Array(item),
-      nextCursor: nullable(
-        Type.String({ description: "Send as `cursor` for the next page; null on the last page." }),
-      ),
+      nextCursor: NextCursor,
     },
     options,
   );
@@ -54,14 +58,14 @@ export function dataOf<Value extends TSchema>(value: Value) {
 
 /**
  * @name oneOf
- * @description A union of string literals, the TypeBox 0.34 form of a finite set such as
+ * @description A union of string or number literals, the TypeBox 0.34 form of a finite set such as
  * `"public" | "private"`. Its static type is the union of the given values; `options` carries
  * annotations such as `description` into the OpenAPI document.
  *
  * @example
  * const Visibility = oneOf(["public", "private"]);
  */
-export function oneOf<const Values extends readonly [string, ...string[]]>(
+export function oneOf<const Values extends readonly [string | number, ...(string | number)[]]>(
   values: Values,
   options?: SchemaOptions,
 ): TUnion<Literals<Values>> {
@@ -70,6 +74,34 @@ export function oneOf<const Values extends readonly [string, ...string[]]>(
     values.map((value) => Type.Literal(value)),
     options,
   ) as TUnion<Literals<Values>>;
+}
+
+export type Choices<Value extends string> = TUnion<TLiteral<Value>[]>;
+
+/**
+ * @name valuesOf
+ * @description Reads the values of a finite set built with `oneOf`, or of a union of its
+ * literals, in their declared order.
+ *
+ * @example
+ * valuesOf(Visibility); // ["public", "private"]
+ */
+export function valuesOf<Value extends string>(schema: Choices<Value>): readonly Value[] {
+  return schema.anyOf.map((literal) => literal.const);
+}
+
+/**
+ * @name isOneOf
+ * @description Builds a type guard that tells whether a string is one of the values of a finite
+ * set built with `oneOf`.
+ *
+ * @example
+ * const isVisibility = isOneOf(Visibility);
+ * if (isVisibility(raw)) return raw;
+ */
+export function isOneOf<Value extends string>(schema: Choices<Value>) {
+  const values = new Set<string>(valuesOf(schema));
+  return (value: string): value is Value => values.has(value);
 }
 
 export const Timestamp = Type.String({

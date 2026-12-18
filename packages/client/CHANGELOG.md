@@ -1,5 +1,19 @@
 # @spoar/client
 
+## 2.4.2
+
+### Patch Changes
+
+- 025d314: Export the `CalendarDate` type, the `YYYY-MM-DD` form an annotation date accepts.
+- 025d314: Read option types such as `PathsOptions`, `HeatmapOptions` and `PropKeysOptions` now come from the API's own query schemas, so they cannot drift from what the API accepts; their shapes are unchanged.
+
+## 2.4.1
+
+### Patch Changes
+
+- 8fa038a: `BuiltInMetric` and `BuiltInDimension` now come from the same lists the API checks, so the client types always match the metrics and dimensions the API accepts. The accepted names are unchanged.
+- 53458a0: Option types such as `Page`, `ScopeState`, `TimeseriesOptions`, `ExternalAlertInput` and `ReleaseMark` now come from the API contract, with the same shapes as before. `LogsOptions` and the new `AsDownload` helper type are exported.
+
 ## 2.4.0
 
 ### Minor Changes

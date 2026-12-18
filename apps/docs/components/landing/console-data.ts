@@ -4,7 +4,7 @@ export type QueryId = "pages" | "sources" | "trend";
 
 export type ConsoleQuery = { id: QueryId; label: string; lines: Token[][] };
 
-export type FieldKind = "s" | "n" | "t" | "b" | "j";
+type FieldKind = "s" | "n" | "t" | "b" | "j";
 
 export type ConsoleView = { name: string; fields: [kind: FieldKind, name: string][] };
 

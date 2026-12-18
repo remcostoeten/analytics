@@ -1,8 +1,8 @@
 import type { ClientError, ClientErrorCode } from "@spoar/client";
 
-export type FailureAction = "retry" | "sign-in" | "none";
+type FailureAction = "retry" | "sign-in" | "none";
 
-export type FailureTone = "error" | "access";
+type FailureTone = "error" | "access";
 
 export type FailureCopy = {
   title: string;

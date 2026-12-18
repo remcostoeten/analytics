@@ -1,11 +1,12 @@
 import type { MetricSummary, SpeedResponse } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 import { Fragment } from "react";
 import { Link } from "@/shared/ui/link";
 
 import { formatMetric } from "../format";
 import { rateScore, ratingLabels, vitalSummary, vitalViews } from "../speed";
 
-type Props = { data: SpeedResponse["data"] | null; href: string };
+type Props = { data: Nullable<SpeedResponse["data"]>; href: string };
 
 type Shares = MetricSummary["shares"];
 
@@ -35,7 +36,7 @@ function columnPath(from: number, to: number) {
   return path;
 }
 
-function DotMeter({ shares }: { shares: Shares | null }) {
+function DotMeter({ shares }: { shares: Nullable<Shares> }) {
   const counts = shares ? dotCounts(shares) : null;
   let start = 0;
   return (

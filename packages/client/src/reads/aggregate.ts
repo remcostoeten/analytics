@@ -1,10 +1,11 @@
 import type {
   BreakdownResponse,
-  Interval,
   LiveEvent,
   LiveEvents,
+  LiveEventsQuery,
   RealtimeResponse,
   StatsResponse,
+  TimeseriesQuery,
   TimeseriesResponse,
 } from "@spoar/contract";
 import type { Result } from "@spoar/shared/result";
@@ -20,13 +21,13 @@ import type {
   Send,
 } from "../types";
 
-export type TimeseriesOptions = { interval?: Interval; compare?: "previous" };
+export type TimeseriesOptions = Pick<TimeseriesQuery, "interval" | "compare">;
 
 export type BreakdownOptions = Page & { metrics?: readonly Metric[] };
 
 export type RealtimeOptions = { include?: "visitors"; limit?: number };
 
-export type LiveEventsOptions = { limit?: number; after?: string; signal?: AbortSignal };
+export type LiveEventsOptions = LiveEventsQuery & { signal?: AbortSignal };
 
 export type AggregateReads = {
   stats: () => ClientResult<StatsResponse>;

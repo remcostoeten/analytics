@@ -2,6 +2,7 @@
 
 import { notify } from "@remcostoeten/notifier";
 import type { CreatedToken, TokenScope } from "@spoar/contract";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 import { useState } from "react";
 
 import { Button } from "@/shared/ui/button";
@@ -15,9 +16,9 @@ import { expiresAtOf, projectIdsOf } from "../token-form";
 import { KeyReveal } from "./key-reveal";
 import { failureMessage } from "@/shared/api/failure";
 
-type Props = { projects: string[] };
+type Props = { projects: ProjectID[] };
 
-type Draft = { name: string; scope: TokenScope; projectIds: string[]; expiresOn: string };
+type Draft = { name: string; scope: TokenScope; projectIds: ProjectID[]; expiresOn: string };
 
 const empty: Draft = { name: "", scope: "read", projectIds: [], expiresOn: "" };
 
@@ -40,7 +41,7 @@ export function CreateTokenForm({ projects }: Props) {
   const [draft, setDraft] = useState(empty);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
-  const [created, setCreated] = useState<CreatedToken | null>(null);
+  const [created, setCreated] = useState<Nullable<CreatedToken>>(null);
 
   if (created) {
     return (
@@ -104,8 +105,8 @@ export function CreateTokenForm({ projects }: Props) {
         value={draft.scope}
         choices={scopes}
         onChange={(scope) => setDraft({ ...draft, scope })}
+        error={errors.scope}
       />
-      {errors.scope ? <p className="text-err text-xs">{errors.scope}</p> : null}
       <Field
         label="Projects"
         htmlFor="token-projects"

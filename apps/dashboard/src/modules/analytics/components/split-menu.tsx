@@ -1,7 +1,8 @@
 "use client";
 
 import { Link } from "@/shared/ui/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useDismiss } from "@/shared/ui/use-dismiss";
+import { useId, useState } from "react";
 
 type Option = { label: string; href: string; active: boolean };
 
@@ -9,26 +10,9 @@ type Props = { options: Option[] };
 
 export function SplitMenu({ options }: Props) {
   const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
+  const root = useDismiss(open, () => setOpen(false));
   const id = useId();
   const active = options.find((option) => option.active);
-
-  useEffect(() => {
-    if (!open) return;
-    function closeOutside(event: PointerEvent) {
-      if (event.target instanceof Node && root.current?.contains(event.target)) return;
-      setOpen(false);
-    }
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [open]);
 
   return (
     <div ref={root} className="relative">

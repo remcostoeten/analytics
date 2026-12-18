@@ -1,8 +1,8 @@
 import type { IngestTotals, LineKind, LineLevel, LineSource, LogData } from "@spoar/contract";
-import type { Result } from "@spoar/shared/result";
 import type { Nullable, ProjectID, SessionID, VisitorID } from "@spoar/shared/semantic";
 
-import type { EngineError } from "../errors";
+import type { EngineReply } from "../errors";
+import type { LongPoll } from "./paging";
 
 export type NewLogLine = {
   project: ProjectID;
@@ -35,10 +35,7 @@ export type LogQuery = {
 
 export type LogPage = { lines: LogRecord[]; cursor: string };
 
-type Stored<Value> = Promise<Result<Value, EngineError>>;
-
-export type LogStore = {
-  write: (lines: NewLogLine[]) => Stored<null>;
-  next: (query: LogQuery, wait: { ms: number; signal: Nullable<AbortSignal> }) => Stored<LogPage>;
-  ingestTotals: (project: ProjectID, since: Date) => Stored<IngestTotals>;
+export type LogStore = LongPoll<LogQuery, LogPage> & {
+  write: (lines: NewLogLine[]) => EngineReply<null>;
+  ingestTotals: (project: ProjectID, since: Date) => EngineReply<IngestTotals>;
 };

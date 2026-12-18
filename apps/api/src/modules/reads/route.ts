@@ -17,21 +17,19 @@ import {
   TimeseriesResponse,
 } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
-import type { EngineError, ProjectRecord } from "@spoar/engine";
+import type { EngineReply, ProjectRecord } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import { Elysia, t } from "elysia";
 
-import { canReadDetail, isListed } from "../../access/rules";
+import { canReadDetail, isListed, refusal } from "../../access/rules";
 import type { AccessDeps, Caller } from "../../access/types";
 import { access } from "../../plugins/access";
-import { errorResponses } from "../../plugins/error-responses";
+import { readResponses } from "../../plugins/error-responses";
 import { eventCatalog, eventNames, propKeys } from "./discovery";
 import { heatmap, lifecycle, paths, places, retention, stickiness } from "./explore";
 import { download } from "./export";
-import type { Listing } from "./export";
 import { readGate } from "./guard";
-import type { ReadsOptions, Set } from "./guard";
+import type { ReadsOptions } from "./guard";
 import { eventStream, liveEvents, liveQuery, liveStream } from "./live";
 import { activeVisitors } from "../widget/service";
 import { breakdown, readScope, realtime, stats, timeseries } from "./service";
@@ -54,16 +52,13 @@ import {
 
 const tags = ["Reads"];
 
-function readsSamples(caller: Caller, project: ProjectRecord | null) {
-  if (!project || caller.kind !== "token") return false;
+function readsSamples(caller: Caller, project: ProjectRecord) {
+  if (caller.kind !== "token") return false;
   return (
     (caller.scope === "read" || caller.scope === "write" || caller.scope === "admin") &&
     isListed(caller, project.id)
   );
 }
-
-type Route = { request: Request; caller: Caller; project: ProjectRecord | null; set: Set };
-const readResponses = { ...errorResponses, 429: errorResponses[400] };
 
 /**
  * @name readsModule
@@ -82,61 +77,20 @@ const readResponses = { ...errorResponses, 429: errorResponses[400] };
 export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: string) {
   const gate = readGate(options, docsBase);
 
-  function answer<Value>(
-    request: Request,
-    caller: Caller,
-    project: ProjectRecord | null,
-    set: Set,
-    run: (params: URLSearchParams, projectId: string) => Promise<Result<Value, EngineError>>,
-  ) {
-    return gate.answer(request, caller, project, set, "aggregate", run);
-  }
-
   function scoped(params: URLSearchParams, projectId: string) {
     return readScope(params, [projectId], options.clock());
   }
 
-  function explore<Value>(
-    read: (
-      store: ReadsOptions["store"],
-      scope: Parameters<typeof paths>[1],
-      params: URLSearchParams,
-    ) => Promise<Result<Value, EngineError>>,
-  ) {
-    return ({ request, caller, project, set }: Route) =>
-      answer(request, caller, project, set, async (params, id) => {
-        const scope = scoped(params, id);
-        return scope.ok ? read(options.store, scope.value, params) : scope;
-      });
-  }
-
-  function exploreList<Page extends Listing>(
-    name: string,
-    read: (
-      store: ReadsOptions["store"],
-      scope: Parameters<typeof paths>[1],
-      params: URLSearchParams,
-    ) => Promise<Result<Page, EngineError>>,
-  ) {
-    return ({ request, caller, project, set }: Route) =>
-      gate.list(request, caller, project, set, "aggregate", name, async (params, id) => {
-        const scope = scoped(params, id);
-        return scope.ok ? read(options.store, scope.value, params) : scope;
-      });
-  }
+  const explore = gate.scoped(options.store, scoped);
 
   async function withVisitors(
     caller: Caller,
-    project: ProjectRecord | null,
+    project: ProjectRecord,
     params: URLSearchParams,
     id: string,
-  ): Promise<Result<RealtimeResponse, EngineError>> {
-    if (!project || !canReadDetail(caller, project)) {
-      return err(
-        caller.kind === "anonymous"
-          ? engineError("UNAUTHORIZED", "Sign in or send an API token")
-          : engineError("FORBIDDEN", "Visitor-level data needs an analyst, admin or API token"),
-      );
+  ): EngineReply<RealtimeResponse> {
+    if (!canReadDetail(caller, project)) {
+      return err(refusal(caller, "Visitor-level data needs an analyst, admin or API token"));
     }
     if (!options.widget) return err(engineError("UNAVAILABLE", "The widget store is not set"));
     const now = options.clock();
@@ -151,46 +105,30 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
 
   return new Elysia({ name: "reads" })
     .use(access(deps, docsBase))
-    .get(
-      "/projects/:project/stats",
-      ({ request, caller, project, set }) =>
-        answer(request, caller, project, set, async (params, id) => {
-          const scope = scoped(params, id);
-          return scope.ok ? stats(options.store, scope.value) : scope;
-        }),
-      {
-        params: ProjectParams,
-        query: scopeQuery,
-        access: "project",
-        response: { 200: StatsResponse, ...readResponses },
-        detail: {
-          summary: "Headline numbers",
-          description:
-            "Visitors, sessions, pageviews, pages per session, bounce rate and session duration, each with the previous period.",
-          tags,
-        },
+    .get("/projects/:project/stats", explore.answer(stats), {
+      params: ProjectParams,
+      query: scopeQuery,
+      projectAccess: "project",
+      response: { 200: StatsResponse, ...readResponses },
+      detail: {
+        summary: "Headline numbers",
+        description:
+          "Visitors, sessions, pageviews, pages per session, bounce rate and session duration, each with the previous period.",
+        tags,
       },
-    )
-    .get(
-      "/projects/:project/timeseries",
-      ({ request, caller, project, set }) =>
-        answer(request, caller, project, set, async (params, id) => {
-          const scope = scoped(params, id);
-          return scope.ok ? timeseries(options.store, scope.value, params) : scope;
-        }),
-      {
-        params: ProjectParams,
-        query: timeseriesQuery,
-        access: "project",
-        response: { 200: TimeseriesResponse, ...readResponses },
-        detail: {
-          summary: "One metric over time",
-          description:
-            "Buckets by `interval` (hour, day, week, month) in UTC; `compare=previous` adds the previous period.",
-          tags,
-        },
+    })
+    .get("/projects/:project/timeseries", explore.answer(timeseries), {
+      params: ProjectParams,
+      query: timeseriesQuery,
+      projectAccess: "project",
+      response: { 200: TimeseriesResponse, ...readResponses },
+      detail: {
+        summary: "One metric over time",
+        description:
+          "Buckets by `interval` (hour, day, week, month) in UTC; `compare=previous` adds the previous period.",
+        tags,
       },
-    )
+    })
     .get(
       "/projects/:project/breakdown/:dimension",
       ({ request, caller, project, params: path, set }) =>
@@ -209,7 +147,7 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
       {
         params: breakdownParams,
         query: breakdownQuery,
-        access: "project",
+        projectAccess: "project",
         response: { 200: t.Union([BreakdownResponse, download]), ...readResponses },
         detail: {
           summary: "Top values of a dimension",
@@ -232,7 +170,7 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
       {
         params: ProjectParams,
         query: realtimeQuery,
-        access: "project",
+        projectAccess: "project",
         response: { 200: RealtimeResponse, ...readResponses },
         detail: {
           summary: "The last five minutes",
@@ -242,10 +180,10 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
         },
       },
     )
-    .get("/projects/:project/paths", exploreList("paths", paths), {
+    .get("/projects/:project/paths", explore.list("paths", paths), {
       params: ProjectParams,
       query: pathsQuery,
-      access: "project",
+      projectAccess: "project",
       response: { 200: t.Union([PathsResponse, download]), ...readResponses },
       detail: {
         summary: "Where visitors went next",
@@ -254,10 +192,10 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
         tags,
       },
     })
-    .get("/projects/:project/retention", explore(retention), {
+    .get("/projects/:project/retention", explore.answer(retention), {
       params: ProjectParams,
       query: retentionQuery,
-      access: "project",
+      projectAccess: "project",
       response: { 200: RetentionResponse, ...readResponses },
       detail: {
         summary: "Returning visitors by cohort",
@@ -266,10 +204,10 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
         tags,
       },
     })
-    .get("/projects/:project/lifecycle", explore(lifecycle), {
+    .get("/projects/:project/lifecycle", explore.answer(lifecycle), {
       params: ProjectParams,
       query: lifecycleQuery,
-      access: "project",
+      projectAccess: "project",
       response: { 200: LifecycleResponse, ...readResponses },
       detail: {
         summary: "New, returning, resurrected and dormant visitors",
@@ -278,10 +216,10 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
         tags,
       },
     })
-    .get("/projects/:project/stickiness", explore(stickiness), {
+    .get("/projects/:project/stickiness", explore.answer(stickiness), {
       params: ProjectParams,
       query: stickinessQuery,
-      access: "project",
+      projectAccess: "project",
       response: { 200: StickinessResponse, ...readResponses },
       detail: {
         summary: "Visitors by days active",
@@ -292,14 +230,13 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
     })
     .get(
       "/projects/:project/events/names",
-      ({ request, caller, project, set }) =>
-        answer(request, caller, project, set, (params, id) =>
-          eventNames(options.store, id, params, options.clock()),
-        ),
+      gate.route("aggregate", (params, project) =>
+        eventNames(options.store, project.id, params, options.clock()),
+      ),
       {
         params: ProjectParams,
         query: eventNamesQuery,
-        access: "project",
+        projectAccess: "project",
         response: { 200: EventNamesResponse, ...readResponses },
         detail: {
           summary: "Event names for autocomplete",
@@ -311,14 +248,13 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
     )
     .get(
       "/projects/:project/props/keys",
-      ({ request, caller, project, set }) =>
-        answer(request, caller, project, set, (params, id) =>
-          propKeys(options.store, id, params, options.clock()),
-        ),
+      gate.route("aggregate", (params, project) =>
+        propKeys(options.store, project.id, params, options.clock()),
+      ),
       {
         params: ProjectParams,
         query: propKeysQuery,
-        access: "project",
+        projectAccess: "project",
         response: { 200: PropKeysResponse, ...readResponses },
         detail: {
           summary: "Prop keys for autocomplete",
@@ -344,7 +280,7 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
       {
         params: ProjectParams,
         query: EventCatalogQuery,
-        access: "project",
+        projectAccess: "project",
         response: { 200: EventCatalog, ...readResponses },
         detail: {
           summary: "Event catalog",
@@ -354,10 +290,10 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
         },
       },
     )
-    .get("/projects/:project/heatmap", explore(heatmap), {
+    .get("/projects/:project/heatmap", explore.answer(heatmap), {
       params: ProjectParams,
       query: heatmapQuery,
-      access: "project",
+      projectAccess: "project",
       response: { 200: HeatmapResponse, ...readResponses },
       detail: {
         summary: "Weekday and hour heatmap",
@@ -366,10 +302,10 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
         tags,
       },
     })
-    .get("/projects/:project/map", exploreList("map", places), {
+    .get("/projects/:project/map", explore.list("map", places), {
       params: ProjectParams,
       query: mapQuery,
-      access: "project",
+      projectAccess: "project",
       response: { 200: t.Union([MapResponse, download]), ...readResponses },
       detail: {
         summary: "Visitors per place",
@@ -386,10 +322,10 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
           project,
           set,
           "private",
-          async (params, id): Promise<Result<LiveEvents | Response, EngineError>> => {
+          async (params, id): EngineReply<LiveEvents | Response> => {
             const query = liveQuery(params, [id], request.headers.get("last-event-id"));
             if (!query.ok) return query;
-            const detailed = new Set(project && canReadDetail(caller, project) ? [id] : []);
+            const detailed = new Set(canReadDetail(caller, project) ? [id] : []);
             if (request.headers.get("accept")?.includes("text/event-stream")) {
               return ok(
                 liveStream(options.feed, query.value, detailed, options.live, request.signal),
@@ -404,7 +340,7 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
       {
         params: ProjectParams,
         query: liveEventsQuery,
-        access: "project",
+        projectAccess: "project",
         response: { 200: t.Union([LiveEvents, eventStream]), ...readResponses },
         detail: {
           summary: "Live events",

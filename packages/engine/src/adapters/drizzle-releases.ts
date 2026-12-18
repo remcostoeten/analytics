@@ -1,27 +1,17 @@
 import { err, ok } from "@spoar/shared/result";
 import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { botThreshold } from "@spoar/contract";
 
+import { projectIn, sqlList } from "../db/sql";
 import { releaseDimension } from "../dimensions/release";
 import { engineError } from "../errors";
-import type { ReleaseFacts, ReleaseScope, ReleaseSpan, ReleaseStore } from "../ports";
-import { scopeParts } from "../reads/scope";
+import type { Offset, ReleaseFacts, ReleaseScope, ReleaseSpan, ReleaseStore } from "../ports";
+import { environmentCondition, scopeParts, trafficCondition, vitalTraffic } from "../reads/scope";
 import { countedSession, countedVisitor } from "../reads/server-visitor";
 import { releasePair } from "../releases/pair";
-import type { VitalName } from "../speed/score";
 import type { Database } from "./drizzle";
-import { attempt, numeric, selectRows, textual } from "./drizzle-rows";
+import { attempt, dated, numeric, selectRows, textual, vitalMetric } from "./drizzle-rows";
 import type { Row } from "./drizzle-rows";
-
-type Page = { limit: number; offset: number };
-
-function listOf(values: string[]) {
-  return sql.join(
-    values.map((value) => sql`${value}`),
-    sql`, `,
-  );
-}
 
 function releaseOf(scope: ReleaseScope) {
   return releaseDimension.expression({ from: scope.from });
@@ -34,19 +24,15 @@ function eventsWhere(scope: ReleaseScope, names: string[] | null) {
   );
   const release = releaseOf(scope);
   const conditions: SQL[] = [parts.where, sql`NULLIF(${release}, '') IS NOT NULL`];
-  if (names !== null) conditions.push(sql`${release} IN (${listOf(names)})`);
+  if (names !== null) conditions.push(sql`${release} IN (${sqlList(names)})`);
   return { joins: parts.joins, where: sql.join(conditions, sql` AND `) };
-}
-
-function projectsIn(column: SQL, scope: ReleaseScope) {
-  return scope.projectIds.length > 0 ? sql`${column} IN (${listOf(scope.projectIds)})` : sql`false`;
 }
 
 function sighting(row: Row): ReleaseSpan {
   return {
     name: textual(row.name),
-    firstSeen: new Date(textual(row.first_seen)),
-    lastSeen: new Date(textual(row.last_seen)),
+    firstSeen: dated(row.first_seen),
+    lastSeen: dated(row.last_seen),
   };
 }
 
@@ -72,7 +58,7 @@ export function drizzleReleases(db: Database): ReleaseStore {
     return rows.map(sighting);
   }
 
-  async function facts(scope: ReleaseScope, names: string[] | null, page: Page | null) {
+  async function facts(scope: ReleaseScope, names: string[] | null, page: Offset | null) {
     const { joins, where } = eventsWhere(scope, names);
     const paged = page ? sql`LIMIT ${page.limit} OFFSET ${page.offset}` : sql``;
     const rows = await selectRows(
@@ -92,7 +78,7 @@ export function drizzleReleases(db: Database): ReleaseStore {
       const issueRows = await selectRows(
         db,
         sql`SELECT i.first_release AS name, count(*) AS issues FROM issues i
-          WHERE ${projectsIn(sql`i.project_id`, scope)} AND i.first_release IN (${listOf(found)})
+          WHERE ${projectIn(sql`i.project_id`, scope.projectIds)} AND i.first_release IN (${sqlList(found)})
           GROUP BY 1`,
       );
       for (const row of issueRows) issues.set(textual(row.name), numeric(row.issues));
@@ -101,22 +87,21 @@ export function drizzleReleases(db: Database): ReleaseStore {
         sql`SELECT w.release AS name, w.metric, count(*) AS samples,
             percentile_cont(0.75) WITHIN GROUP (ORDER BY w.value) AS value
           FROM web_vitals w
-          WHERE ${projectsIn(sql`w.project_id`, scope)}
+          WHERE ${projectIn(sql`w.project_id`, scope.projectIds)}
             AND w.ts >= ${scope.from.toISOString()}::timestamptz
             AND w.ts < ${scope.to.toISOString()}::timestamptz
-            AND w.bot_score < ${botThreshold} AND NOT w.is_internal AND NOT w.is_preview
-            AND w.release IN (${listOf(found)})
+            AND ${trafficCondition("human", vitalTraffic)}
+            AND ${environmentCondition("production", vitalTraffic)}
+            AND w.release IN (${sqlList(found)})
           GROUP BY 1, 2`,
       );
       for (const row of vitalRows) {
         const name = textual(row.name);
+        const metric = vitalMetric(row.metric);
+        if (metric === null) continue;
         vitals.set(name, [
           ...(vitals.get(name) ?? []),
-          {
-            metric: textual(row.metric) as VitalName,
-            samples: numeric(row.samples),
-            value: numeric(row.value),
-          },
+          { metric, samples: numeric(row.samples), value: numeric(row.value) },
         ]);
       }
     }

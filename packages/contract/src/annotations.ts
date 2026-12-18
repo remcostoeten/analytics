@@ -1,20 +1,23 @@
 import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
-import { PageQuery, RangeQuery } from "./common";
+import { PageQuery, ProjectId, RangeQuery } from "./common";
 import { dataOf, Day, listOf, nullable, oneOf, Timestamp } from "./schema";
 import annotationList from "../fixtures/AnnotationList/valid/week.json";
 import annotationResponse from "../fixtures/AnnotationResponse/valid/incident.json";
 import createAnnotation from "../fixtures/CreateAnnotation/valid/release.json";
 import markRelease from "../fixtures/MarkRelease/valid/deploy.json";
 import updateAnnotation from "../fixtures/UpdateAnnotation/valid/clear-end-date.json";
+import { annotationKinds } from "./values";
 
-export const AnnotationKind = oneOf(["release", "post", "content", "incident", "other"], {
+export const AnnotationKind = oneOf(annotationKinds, {
   description: "What the label marks; `other` by default.",
 });
 export type AnnotationKind = Static<typeof AnnotationKind>;
 
-export const AnnotationSource = oneOf(["manual", "auto"], {
+export const annotationSources = ["manual", "auto"] as const;
+
+export const AnnotationSource = oneOf(annotationSources, {
   description:
     "`auto` when the API added it for a release, from its first sighting or the deploy hook; editing it makes it `manual`. Read-only.",
 });
@@ -39,14 +42,14 @@ export const Annotation = Type.Object(
       maxLength: 128,
       description: "The annotation id (`ann_...`).",
     }),
-    project: Type.String({ minLength: 1, maxLength: 128, description: "The project id." }),
+    project: ProjectId,
     title: Title,
     date: Type.String({
-      format: "date-time",
+      ...Timestamp,
       description: "When it happened, or when a span starts.",
     }),
     endDate: nullable(
-      Type.String({ format: "date-time", description: "End of a span; null for a single moment." }),
+      Type.String({ ...Timestamp, description: "End of a span; null for a single moment." }),
     ),
     kind: AnnotationKind,
     note: nullable(Note),

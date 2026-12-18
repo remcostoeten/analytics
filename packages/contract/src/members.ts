@@ -8,6 +8,7 @@ import githubLookup from "../fixtures/GithubLookup/valid/octocat.json";
 import memberList from "../fixtures/MemberList/valid/two.json";
 import memberResponse from "../fixtures/MemberResponse/valid/analyst.json";
 import updateMember from "../fixtures/UpdateMember/valid/all-projects.json";
+import { grantedRoles } from "./values";
 
 const Login = Type.String({
   minLength: 1,
@@ -15,7 +16,7 @@ const Login = Type.String({
   pattern: "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$",
   description: "A GitHub login, checked against GitHub before it is stored.",
 });
-export const GrantedRole = oneOf(["admin", "analyst", "viewer"], {
+export const GrantedRole = oneOf(grantedRoles, {
   description: "The role to grant. The owner is the first account to sign in and is never granted.",
 });
 export type GrantedRole = Static<typeof GrantedRole>;
@@ -42,7 +43,7 @@ export const Member = Type.Object(
     addedAt: Timestamp,
     lastSignInAt: nullable(
       Type.String({
-        format: "date-time",
+        ...Timestamp,
         description: "When the member last signed in. Null until the first sign-in.",
       }),
     ),

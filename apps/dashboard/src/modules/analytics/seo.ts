@@ -11,7 +11,7 @@ import type {
   SeoPage,
   SeoVerification,
 } from "@spoar/contract";
-import type { Nullable } from "@spoar/shared/semantic";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import type { ReadOptions } from "@/shared/query/read";
 
@@ -19,8 +19,10 @@ import type { ChartPoint } from "./components/series-chart";
 
 export type SeoTab = "check" | "search";
 
+export type SearchMetric = "clicks" | "impressions";
+
 export type SeoFinding = Omit<SeoCheck, "found"> & {
-  places: { path: string | null; found: string }[];
+  places: { path: Nullable<string>; found: string }[];
 };
 
 export const seoTabs = [
@@ -78,7 +80,7 @@ export const onDemand = {
  * seoTab(undefined); // "check"
  * seoTab("search"); // "search"
  */
-export function seoTab(segment: string | undefined): SeoTab | null {
+export function seoTab(segment: string | undefined): Nullable<SeoTab> {
   if (segment === undefined) return "check";
   return segment === "search" ? "search" : null;
 }
@@ -106,7 +108,7 @@ export function searchIndexQuery(scope: ProjectScope) {
   return { queryKey: scope.key("searchIndex"), queryFn: () => scope.searchIndex() };
 }
 
-export function googleQuery(client: Client<string>) {
+export function googleQuery(client: Client<ProjectID>) {
   return { queryKey: ["spoar", null, "google"], queryFn: () => client.google.status() };
 }
 
@@ -172,7 +174,7 @@ export function disconnectedText(
 export function openFindings(audit: SeoAudit["data"]): SeoFinding[] {
   const findings = new Map<string, SeoFinding>();
 
-  function add(check: SeoCheck, path: string | null) {
+  function add(check: SeoCheck, path: Nullable<string>) {
     if (check.status === "pass") return;
     const { found, ...rest } = check;
     const known = findings.get(check.id);
@@ -239,10 +241,7 @@ export function verificationText({ engine, found }: SeoVerification) {
  * @example
  * searchPoints(search.days, "clicks");
  */
-export function searchPoints(
-  days: readonly SearchDay[],
-  metric: "clicks" | "impressions",
-): ChartPoint[] {
+export function searchPoints(days: readonly SearchDay[], metric: SearchMetric): ChartPoint[] {
   return days.map((entry) => ({ bucket: `${entry.day}T00:00:00.000Z`, value: entry[metric] }));
 }
 
@@ -257,7 +256,7 @@ export function searchPoints(
 export function searchChange(
   search: Pick<SearchConsole["data"], "totals" | "previous">,
   metric: keyof SearchTotals,
-): number | null {
+): Nullable<number> {
   const now = search.totals?.[metric] ?? 0;
   const before = search.previous?.[metric] ?? 0;
   return now > 0 && before > 0 ? (now - before) / before : null;

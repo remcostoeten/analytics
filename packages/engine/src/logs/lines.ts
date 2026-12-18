@@ -1,6 +1,7 @@
 import type { LogData, LogValue, RejectedEvent } from "@spoar/contract";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
+import { filledText } from "../utilities/text";
 import type { EventDraft } from "../draft";
 import type { NewLogLine } from "../ports";
 import { botLabel } from "../signals/verdict";
@@ -84,10 +85,6 @@ export function scrubMessage(message: string): string {
     .join(" ");
 }
 
-function text(value: unknown): Nullable<string> {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
-
 /**
  * @name rawEvent
  * @description The name, visitor and session of a raw batch entry when they are strings, read
@@ -102,9 +99,9 @@ export function rawEvent(raw: unknown): RawEvent {
   }
   const entries = new Map(Object.entries(raw));
   return {
-    name: text(entries.get("name")),
-    visitor: text(entries.get("visitor")),
-    session: text(entries.get("session")),
+    name: filledText(entries.get("name")),
+    visitor: filledText(entries.get("visitor")),
+    session: filledText(entries.get("session")),
   };
 }
 

@@ -1,5 +1,7 @@
 import type { Day, IssueID, ProjectID } from "@spoar/shared/semantic";
 
+import { dayMs, dayStart } from "../utilities/days";
+
 export type AlertLinks = {
   issue: (project: ProjectID, issue: IssueID) => string;
   speed: (project: ProjectID) => string;
@@ -27,8 +29,9 @@ export function apiLinks(base: string): AlertLinks {
     release: (project, base, head) =>
       `${root}/v2/projects/${encodeURIComponent(project)}/releases/compare?${new URLSearchParams({ base, head })}`,
     anomalies: (project, day) => {
-      const from = `${day}T00:00:00.000Z`;
-      const to = new Date(Date.parse(from) + 86_400_000).toISOString();
+      const start = dayStart(day);
+      const from = start.toISOString();
+      const to = new Date(start.getTime() + dayMs).toISOString();
       return `${root}/v2/projects/${encodeURIComponent(project)}/anomalies?${new URLSearchParams({ from, to, status: "all" })}`;
     },
   };

@@ -2,7 +2,7 @@
 
 import type { LlmGroup, LlmUsage } from "@spoar/contract";
 
-import { ReadFailure } from "@/modules/session/components/read-failure";
+import { ReadSection } from "@/modules/session/components/read-section";
 import { GhostSection } from "@/modules/shell/components/ghost";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { ProjectHeading } from "@/modules/shell/components/project-heading";
@@ -140,15 +140,13 @@ export function LlmView() {
             <PeriodSelect path={`${base}/llm`} state={state} />
           </div>
         </ProjectHeading>
-        {usage.status === "loading" ? (
-          <GhostSection kind="list" height={ghostSizes.llmUsage} rows={6} />
-        ) : usage.status === "failed" ? (
-          <section className="panel-section">
-            <ReadFailure read={usage} what="the AI costs" />
-          </section>
-        ) : (
-          <Usage data={usage.value.data} />
-        )}
+        <ReadSection
+          read={usage}
+          ghost={<GhostSection kind="list" height={ghostSizes.llmUsage} rows={6} />}
+          what="the AI costs"
+        >
+          {(costs) => <Usage data={costs.data} />}
+        </ReadSection>
       </div>
     </div>
   );

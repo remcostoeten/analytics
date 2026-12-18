@@ -1,6 +1,8 @@
+import type { Nullable } from "@spoar/shared/semantic";
+
 import { formatChange } from "../format";
 
-type Props = { change: number | null; lowerIsBetter: boolean };
+type Props = { change: Nullable<number>; lowerIsBetter: boolean };
 
 const flatBelow = 0.0005;
 

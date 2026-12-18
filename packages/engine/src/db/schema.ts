@@ -1,4 +1,28 @@
 import {
+  annotationKinds,
+  annotationSources,
+  anomalyDirections,
+  anomalyMetrics,
+  anomalyStatuses,
+  chartTypes,
+  deliveryStatuses,
+  errorRuleFields,
+  grantedRoles,
+  issueLevels,
+  issueStatuses,
+  jobStatuses,
+  lineKinds,
+  lineLevels,
+  lineSources,
+  queryActorKinds,
+  roles,
+  tokenScopes,
+  visibilities,
+  vitalMetrics,
+  vitalRatings,
+} from "@spoar/contract";
+import type { BotReason } from "@spoar/contract";
+import {
   bigint,
   bigserial,
   boolean,
@@ -43,7 +67,7 @@ export const events = pgTable(
     isPreview: boolean("is_preview").default(false),
     botDetected: boolean("bot_detected").default(false),
     botScore: smallint("bot_score").notNull().default(0),
-    botReasons: text("bot_reasons").array().notNull().default([]),
+    botReasons: text("bot_reasons").array().$type<BotReason[]>().notNull().default([]),
     botSignals: jsonb("bot_signals"),
     isInternal: boolean("is_internal").default(false),
     ua: text("ua"),
@@ -169,9 +193,7 @@ export const rollupDaily = pgTable(
 export const dashboardUsers = pgTable("dashboard_users", {
   githubLogin: text("github_login").primaryKey(),
   githubId: text("github_id"),
-  role: text("role", { enum: ["admin", "analyst", "viewer"] })
-    .notNull()
-    .default("viewer"),
+  role: text("role", { enum: grantedRoles }).notNull().default("viewer"),
   projectIds: text("project_ids").array().default([]),
   addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -180,9 +202,7 @@ export const projects = pgTable("projects", {
   ...baseEntity(),
   name: text("name").notNull(),
   domain: text("domain").notNull(),
-  visibility: text("visibility", { enum: ["public", "private"] })
-    .notNull()
-    .default("public"),
+  visibility: text("visibility", { enum: visibilities }).notNull().default("public"),
   publicVisitorData: boolean("public_visitor_data").notNull().default(false),
   allowedOrigins: text("allowed_origins").array().notNull().default([]),
   publicKey: text("public_key").notNull().unique(),
@@ -218,7 +238,7 @@ export const apiTokens = pgTable("api_tokens", {
   ...baseEntity(),
   name: text("name").notNull(),
   tokenHash: text("token_hash").notNull().unique(),
-  scope: text("scope", { enum: ["read", "write", "sql", "admin"] }).notNull(),
+  scope: text("scope", { enum: tokenScopes }).notNull(),
   projectIds: text("project_ids").array(),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   expiresAt: timestamp("expires_at", { withTimezone: true }),
@@ -235,12 +255,8 @@ export const issues = pgTable(
     fingerprint: text("fingerprint").notNull(),
     title: text("title").notNull(),
     culprit: text("culprit"),
-    level: text("level", { enum: ["error", "warning"] })
-      .notNull()
-      .default("error"),
-    status: text("status", { enum: ["open", "resolved", "ignored"] })
-      .notNull()
-      .default("open"),
+    level: text("level", { enum: issueLevels }).notNull().default("error"),
+    status: text("status", { enum: issueStatuses }).notNull().default("open"),
     count: integer("count").notNull().default(0),
     visitors: integer("visitors").notNull().default(0),
     firstSeen: timestamp("first_seen", { withTimezone: true }).notNull(),
@@ -265,7 +281,7 @@ export const errorRules = pgTable(
   {
     ...baseEntity(),
     projectId: text("project_id").notNull(),
-    field: text("field", { enum: ["message", "stack"] }).notNull(),
+    field: text("field", { enum: errorRuleFields }).notNull(),
     pattern: text("pattern").notNull(),
   },
   (table) => [index("error_rules_project_idx").on(table.projectId)],
@@ -278,9 +294,9 @@ export const webVitals = pgTable(
     projectId: text("project_id").notNull(),
     sessionId: text("session_id"),
     ts: timestamp("ts", { withTimezone: true }).notNull(),
-    metric: text("metric", { enum: ["lcp", "inp", "cls", "fcp", "ttfb"] }).notNull(),
+    metric: text("metric", { enum: vitalMetrics }).notNull(),
     value: doublePrecision("value").notNull(),
-    rating: text("rating", { enum: ["good", "needs-improvement", "poor"] }).notNull(),
+    rating: text("rating", { enum: vitalRatings }).notNull(),
     route: text("route"),
     path: text("path").notNull(),
     device: text("device").notNull(),
@@ -393,9 +409,7 @@ export const authMember = pgTable("auth_member", {
   userId: text("user_id")
     .notNull()
     .references(() => authUser.id, { onDelete: "cascade" }),
-  role: text("role", { enum: ["owner", "admin", "analyst", "viewer"] })
-    .notNull()
-    .default("viewer"),
+  role: text("role", { enum: roles }).notNull().default("viewer"),
   projectIds: text("project_ids").array(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -419,7 +433,7 @@ export const queryRuns = pgTable(
   "query_runs",
   {
     id: bigserial("id", { mode: "bigint" }).primaryKey(),
-    actorKind: text("actor_kind", { enum: ["user", "token"] }).notNull(),
+    actorKind: text("actor_kind", { enum: queryActorKinds }).notNull(),
     actorId: text("actor_id").notNull(),
     projectIds: text("project_ids").array().notNull(),
     statement: text("statement").notNull(),
@@ -437,8 +451,8 @@ export const savedQueries = pgTable("saved_queries", {
   name: text("name").notNull(),
   sql: text("sql").notNull(),
   description: text("description"),
-  chart: text("chart", { enum: ["table", "line", "bar"] }),
-  createdByKind: text("created_by_kind", { enum: ["user", "token"] }).notNull(),
+  chart: text("chart", { enum: chartTypes }),
+  createdByKind: text("created_by_kind", { enum: queryActorKinds }).notNull(),
   createdById: text("created_by_id").notNull(),
 });
 
@@ -478,7 +492,7 @@ export const jobRuns = pgTable(
     id: bigserial("id", { mode: "bigint" }).primaryKey(),
     job: text("job").notNull(),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
-    status: text("status", { enum: ["ok", "failed"] }).notNull(),
+    status: text("status", { enum: jobStatuses }).notNull(),
     durationMs: integer("duration_ms").notNull(),
     rowsWritten: integer("rows_written"),
     rowsDeleted: integer("rows_deleted"),
@@ -524,9 +538,7 @@ export const alertDeliveries = pgTable(
     eventName: text("event_name").notNull(),
     subjectId: text("subject_id").notNull(),
     payload: jsonb("payload").notNull(),
-    status: text("status", { enum: ["pending", "sent", "failed"] })
-      .notNull()
-      .default("pending"),
+    status: text("status", { enum: deliveryStatuses }).notNull().default("pending"),
     attempts: integer("attempts").notNull().default(0),
     nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
     lastError: text("last_error"),
@@ -547,14 +559,10 @@ export const annotations = pgTable(
     title: text("title").notNull(),
     date: timestamp("date", { withTimezone: true }).notNull(),
     endDate: timestamp("end_date", { withTimezone: true }),
-    kind: text("kind", { enum: ["release", "post", "content", "incident", "other"] })
-      .notNull()
-      .default("other"),
+    kind: text("kind", { enum: annotationKinds }).notNull().default("other"),
     note: text("note"),
     url: text("url"),
-    source: text("source", { enum: ["manual", "auto"] })
-      .notNull()
-      .default("manual"),
+    source: text("source", { enum: annotationSources }).notNull().default("manual"),
   },
   (table) => [
     index("annotations_project_date_idx").on(table.projectId, table.date, table.id),
@@ -570,11 +578,11 @@ export const logs = pgTable(
     id: bigserial("id", { mode: "bigint" }).primaryKey(),
     project: text("project").notNull(),
     ts: timestamp("ts", { withTimezone: true }).notNull().defaultNow(),
-    level: text("level", { enum: ["info", "ok", "warn", "error"] }).notNull(),
+    level: text("level", { enum: lineLevels }).notNull(),
     kind: text("kind", {
-      enum: ["ingest", "transport", "pipeline", "signals", "jobs", "auth"],
+      enum: lineKinds,
     }).notNull(),
-    source: text("source", { enum: ["api", "sdk", "engine", "cron"] }).notNull(),
+    source: text("source", { enum: lineSources }).notNull(),
     message: text("message").notNull(),
     data: jsonb("data").notNull().default({}),
     visitor: text("visitor"),
@@ -608,8 +616,8 @@ export const trafficAnomalies = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     projectId: text("project_id").notNull(),
     day: date("day").notNull(),
-    metric: text("metric", { enum: ["visitors", "pageviews"] }).notNull(),
-    direction: text("direction", { enum: ["up", "down"] }).notNull(),
+    metric: text("metric", { enum: anomalyMetrics }).notNull(),
+    direction: text("direction", { enum: anomalyDirections }).notNull(),
     observed: doublePrecision("observed").notNull(),
     expected: doublePrecision("expected").notNull(),
     low: doublePrecision("low").notNull(),
@@ -618,9 +626,7 @@ export const trafficAnomalies = pgTable(
     explanation: jsonb("explanation").$type<Explanation>().notNull(),
     botShareBefore: doublePrecision("bot_share_before").notNull(),
     botShareAfter: doublePrecision("bot_share_after").notNull(),
-    status: text("status", { enum: ["open", "dismissed"] })
-      .notNull()
-      .default("open"),
+    status: text("status", { enum: anomalyStatuses }).notNull().default("open"),
     dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

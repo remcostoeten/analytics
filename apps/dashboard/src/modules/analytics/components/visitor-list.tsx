@@ -1,11 +1,10 @@
 "use client";
 
-import type { ProjectScope } from "@spoar/client";
 import type { DeviceType, VisitorRow } from "@spoar/contract";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "@/shared/ui/link";
 
-import { ReadFailure } from "@/modules/session/components/read-failure";
+import { ReadSection } from "@/modules/session/components/read-section";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostSection } from "@/modules/shell/components/ghost";
 import { useReadOf } from "@/shared/query/read";
@@ -20,11 +19,13 @@ import {
   formatRelative,
 } from "../format";
 import { visitorsQuery } from "../queries";
-import { hasFilters, viewQuery } from "../view-state";
-import type { ViewState } from "../view-state";
+import { clearFiltersHref, hasFilters, viewQuery } from "../view-state";
+import type { ProjectView } from "../use-view";
 import { countryFlag, groupVisitors, visitorHue } from "../visitor-presentation";
+import type { ViewProps } from "../view-state";
+import { NextPage } from "./next-page";
 
-type Props = { scope: ProjectScope; state: ViewState; path: string; cursor: string | undefined };
+type Props = ViewProps & Pick<ProjectView, "cursor">;
 
 type CountProps = { value: number; max: number };
 
@@ -100,81 +101,73 @@ function Row({ row, href, max }: { row: VisitorRow; href: string; max: number })
 
 export function VisitorList({ scope, state, path, cursor }: Props) {
   const visitors = useReadOf(visitorsQuery(scope, cursor));
-  if (visitors.status === "loading")
-    return <GhostSection kind="list" height={ghostSizes.visitorList} rows={7} />;
-  const read = visitors;
-  if (read.status === "failed") {
-    return (
-      <section className="panel-section">
-        <ReadFailure
-          read={read}
-          what="visitors"
-          clear={`${path}${viewQuery({ ...state, filters: {} })}`}
-        />
-      </section>
-    );
-  }
-  const rows = read.value.data;
-  const max = Math.max(1, ...rows.map((row) => Math.max(row.sessions, row.pageviews)));
-  const groups = groupVisitors(rows, Date.now());
-  const query = viewQuery(state);
   return (
-    <section className="panel-section grid gap-4">
-      {rows.length === 0 ? (
-        <EmptyState
-          title="No visitors match"
-          description="Nobody visited in this range with these filters."
-          illustration={<SearchIllustration />}
-        >
-          {hasFilters(state) ? (
-            <Link href={`${path}${viewQuery({ ...state, filters: {} })}`} className="ghost-button">
-              Clear filters
-            </Link>
-          ) : null}
-        </EmptyState>
-      ) : (
-        <div className="visitor-groups">
-          <div className="visitor-head" aria-hidden="true">
-            <span>Visitor</span>
-            <span>Country</span>
-            <span>Browser</span>
-            <span>Sessions</span>
-            <span>Pageviews</span>
-            <span>Last seen</span>
-          </div>
-          {groups.map((group) => (
-            <section key={group.bucket} className="visitor-group">
-              <h3 className="visitor-group-title">
-                {group.label}
-                <span className="text-muted">
-                  {" "}
-                  · {group.rows.length} {group.rows.length === 1 ? "visitor" : "visitors"}
-                </span>
-              </h3>
-              <ul className="visitor-rows">
-                {group.rows.map((row) => (
-                  <Row
-                    key={row.id}
-                    row={row}
-                    max={max}
-                    href={`${path}/${encodeURIComponent(row.id)}${query}`}
-                  />
+    <ReadSection
+      read={visitors}
+      ghost={<GhostSection kind="list" height={ghostSizes.visitorList} rows={7} />}
+      what="visitors"
+      clear={clearFiltersHref(path, state)}
+    >
+      {(page) => {
+        const rows = page.data;
+        const max = Math.max(1, ...rows.map((row) => Math.max(row.sessions, row.pageviews)));
+        const groups = groupVisitors(rows, Date.now());
+        const query = viewQuery(state);
+        return (
+          <section className="panel-section grid gap-4">
+            {rows.length === 0 ? (
+              <EmptyState
+                title="No visitors match"
+                description="Nobody visited in this range with these filters."
+                illustration={<SearchIllustration />}
+              >
+                {hasFilters(state) ? (
+                  <Link href={clearFiltersHref(path, state)} className="ghost-button">
+                    Clear filters
+                  </Link>
+                ) : null}
+              </EmptyState>
+            ) : (
+              <div className="visitor-groups">
+                <div className="visitor-head" aria-hidden="true">
+                  <span>Visitor</span>
+                  <span>Country</span>
+                  <span>Browser</span>
+                  <span>Sessions</span>
+                  <span>Pageviews</span>
+                  <span>Last seen</span>
+                </div>
+                {groups.map((group) => (
+                  <section key={group.bucket} className="visitor-group">
+                    <h3 className="visitor-group-title">
+                      {group.label}
+                      <span className="text-muted">
+                        {" "}
+                        · {group.rows.length} {group.rows.length === 1 ? "visitor" : "visitors"}
+                      </span>
+                    </h3>
+                    <ul className="visitor-rows">
+                      {group.rows.map((row) => (
+                        <Row
+                          key={row.id}
+                          row={row}
+                          max={max}
+                          href={`${path}/${encodeURIComponent(row.id)}${query}`}
+                        />
+                      ))}
+                    </ul>
+                  </section>
                 ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
-      {read.value.nextCursor ? (
-        <div className="flex justify-end">
-          <Link
-            href={`${path}${query}${query ? "&" : "?"}cursor=${encodeURIComponent(read.value.nextCursor)}`}
-            className="ghost-button"
-          >
-            Next page
-          </Link>
-        </div>
-      ) : null}
-    </section>
+              </div>
+            )}
+            {page.nextCursor ? (
+              <div className="flex justify-end">
+                <NextPage path={path} query={query} cursor={page.nextCursor} />
+              </div>
+            ) : null}
+          </section>
+        );
+      }}
+    </ReadSection>
   );
 }

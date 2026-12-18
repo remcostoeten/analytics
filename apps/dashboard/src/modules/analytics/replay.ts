@@ -2,6 +2,7 @@ import type { ClientError, ProjectScope, ReplayEvent } from "@spoar/client";
 import type { Replay } from "@spoar/contract";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
+import type { Nullable } from "@spoar/shared/semantic";
 
 const parallel = 4;
 const fullSnapshot = 2;
@@ -26,7 +27,7 @@ export function replayQuery(scope: ProjectScope, session: string) {
   ]);
   return {
     queryKey: scope.key("replay", session),
-    queryFn: async (): Promise<Result<Replay["data"] | null, ClientError>> => {
+    queryFn: async (): Promise<Result<Nullable<Replay["data"]>, ClientError>> => {
       const found = await scope.replay(session);
       if (found.ok) return ok(found.value.data);
       return hidden.has(found.error.code) ? ok(null) : err(found.error);

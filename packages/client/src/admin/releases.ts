@@ -1,18 +1,17 @@
-import type { Annotation, AnnotationResponse } from "@spoar/contract";
+import type { Annotation, AnnotationResponse, MarkRelease } from "@spoar/contract";
 import type { Json } from "@spoar/shared/http";
-import type { Nullable } from "@spoar/shared/semantic";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
+import { iso } from "../scope";
 import type { ClientResult, Send } from "../types";
 import type { AnnotationDate, WebUrl } from "./annotations";
 
-export type ReleaseMark = {
-  release: string;
+export type ReleaseMark = Omit<MarkRelease, "date" | "url"> & {
   date?: AnnotationDate;
   url?: Nullable<WebUrl>;
-  note?: Nullable<string>;
 };
 
-export type ReleasesAdmin<Projects extends string> = {
+export type ReleasesAdmin<Projects extends ProjectID> = {
   mark: (project: Projects, mark: ReleaseMark) => ClientResult<Annotation>;
 };
 
@@ -26,21 +25,20 @@ export type ReleasesAdmin<Projects extends string> = {
  * const releases = releasesAdmin<"skriuw">(send);
  * await releases.mark("skriuw", { release: "v1.2.0", url: "https://github.com/remcostoeten/skriuw/releases/tag/v1.2.0" });
  */
-export function releasesAdmin<Projects extends string>(send: Send): ReleasesAdmin<Projects> {
+export function releasesAdmin<Projects extends ProjectID>(send: Send): ReleasesAdmin<Projects> {
   return {
-    mark: async (project, mark) => {
+    mark: (project, mark) => {
       const body: { [key: string]: Json } = { release: mark.release };
       if (mark.date !== undefined) {
-        body.date = mark.date instanceof Date ? mark.date.toISOString() : mark.date;
+        body.date = iso(mark.date);
       }
       if (mark.url !== undefined) body.url = mark.url;
       if (mark.note !== undefined) body.note = mark.note;
-      const result = await send.json<AnnotationResponse>({
+      return send.data<AnnotationResponse["data"]>({
         method: "POST",
         path: `/v2/projects/${encodeURIComponent(project)}/releases`,
         body,
       });
-      return result.ok ? { ok: true, value: result.value.data } : result;
     },
   };
 }

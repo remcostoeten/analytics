@@ -3,14 +3,15 @@ import { Elysia } from "elysia";
 
 import { landingPage } from "./page";
 import { fetchHistory, landing, routeGroups } from "./service";
-import type { ApiRoute, ApiTag, History, HistorySource } from "./service";
+import type { ApiRoute, ApiTag, DatabaseCheck, History, HistorySource } from "./service";
+import type { GeoStatus } from "../../geo";
 
 export type LandingOptions = {
   version: string;
   clock: () => Date;
   tags: ApiTag[];
   routes: () => ApiRoute[];
-  geo: { city: Nullable<string>; asn: Nullable<string>; loadMs: number };
+  geo: GeoStatus;
   history: Nullable<HistorySource>;
   ping: Nullable<() => Promise<unknown>>;
   commit: Nullable<string>;
@@ -23,8 +24,6 @@ const historyTtl: Milliseconds = 60 * 60 * 1000;
 const pingTtl: Milliseconds = 60 * 1000;
 
 const cacheControl = "public, max-age=300, s-maxage=300, stale-while-revalidate=3600";
-
-type DatabaseCheck = { ok: boolean; latencyMs: Milliseconds };
 
 function wantsHtml(headers: Headers) {
   return (headers.get("accept") ?? "").includes("text/html");

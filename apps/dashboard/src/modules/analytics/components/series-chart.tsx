@@ -2,6 +2,7 @@
 
 import { notify } from "@remcostoeten/notifier";
 import type { Annotation, AnomalyMetric, Interval, TrafficAnomaly } from "@spoar/contract";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -15,11 +16,11 @@ import { formatDateTime, formatMetric } from "../format";
 import type { MetricFormat } from "../metrics";
 import { failureMessage } from "@/shared/api/failure";
 
-export type ChartPoint = { bucket: string; value: number | null };
+export type ChartPoint = { bucket: string; value: Nullable<number> };
 
 export type ChartSeries = { label: string; points: ChartPoint[] };
 
-export type ChartThreshold = { value: number; label: string };
+type ChartThreshold = { value: number; label: string };
 
 type Props = {
   series: ChartSeries[];
@@ -29,11 +30,11 @@ type Props = {
   thresholds?: ChartThreshold[];
   previous?: ChartPoint[];
   annotations?: Annotation[];
-  project?: string;
+  project?: ProjectID;
   editable?: boolean;
   anomalies?: TrafficAnomaly[];
-  anomalyMetric?: AnomalyMetric | null;
-  activeAnomaly?: string | null;
+  anomalyMetric?: Nullable<AnomalyMetric>;
+  activeAnomaly?: Nullable<string>;
   onAnomaly?: (anomaly: TrafficAnomaly) => void;
 };
 
@@ -90,7 +91,7 @@ function areaPath(
   floor: number,
 ) {
   let path = "";
-  let start: number | null = null;
+  let start: Nullable<number> = null;
   points.forEach((point, index) => {
     if (point.value === null) {
       if (start !== null) path += `L${x(index - 1)},${floor} Z `;
@@ -126,8 +127,8 @@ export function SeriesChart({
   const gradientId = useId();
   const frame = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  const [hover, setHover] = useState<number | null>(null);
-  const [marker, setMarker] = useState<string | null>(null);
+  const [hover, setHover] = useState<Nullable<number>>(null);
+  const [marker, setMarker] = useState<Nullable<string>>(null);
   const [removing, setRemoving] = useState(false);
 
   useEffect(() => {

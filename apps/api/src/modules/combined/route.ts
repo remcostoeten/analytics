@@ -22,16 +22,15 @@ import {
   TimeseriesResponse,
   VisitorList,
 } from "@spoar/contract";
-import { engineError } from "@spoar/engine";
-import type { EngineError, ProjectRecord } from "@spoar/engine";
+import type { EngineError, EngineReply, ProjectRecord } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import { Elysia, t } from "elysia";
 
-import { canRead, canReadDetail } from "../../access/rules";
+import { canRead, canReadDetail, signInRequired } from "../../access/rules";
 import type { AccessDeps, Caller } from "../../access/types";
 import { access } from "../../plugins/access";
-import { errorResponses } from "../../plugins/error-responses";
+import { readResponses } from "../../plugins/error-responses";
 import {
   listEvents,
   listPeople,
@@ -41,7 +40,7 @@ import {
 } from "../details/service";
 import { heatmap, lifecycle, paths, places, retention, stickiness } from "../reads/explore";
 import { readGate } from "../reads/guard";
-import type { ReadsOptions } from "../reads/guard";
+import type { ReadsOptions, ScopedRead } from "../reads/guard";
 import { eventStream, liveEvents, liveQuery, liveStream } from "../reads/live";
 import { listIssues } from "../issues/service";
 import { download } from "../reads/export";
@@ -56,7 +55,7 @@ import type { SpeedScoped } from "../speed/service";
 import type { Listing } from "../reads/export";
 import { projectBreakdown } from "./service";
 import { breakdown, readScope, realtime, stats, timeseries } from "../reads/service";
-import type { Scoped as ReadScoped } from "../reads/service";
+import type { ReadScoped } from "../reads/service";
 import {
   breakdownQuery,
   dimensionParams,
@@ -75,11 +74,15 @@ import {
   speedQuery,
   timeseriesQuery,
 } from "../reads/query";
+import type { ReplySet } from "../../plugins/error-handler";
 
 type Scoped = { params: URLSearchParams; projects: string[]; records: ProjectRecord[] };
 
+type Across = { request: Request; caller: Caller; set: ReplySet };
+
+type Level = "aggregate" | "detail";
+
 const tags = ["All projects"];
-const responses = { ...errorResponses, 429: errorResponses[400] };
 const projectFilter = "filter[project]";
 
 /**
@@ -96,7 +99,7 @@ async function readableProjects(
   caller: Caller,
   params: URLSearchParams,
   detail: boolean,
-): Promise<Result<Scoped, EngineError>> {
+): EngineReply<Scoped> {
   const listed = await deps.projects.list(null);
   if (!listed.ok) return listed;
   const rest = new URLSearchParams(params);
@@ -126,176 +129,101 @@ async function readableProjects(
 export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase: string) {
   const gate = readGate(options, docsBase);
 
-  function aggregate<Value>(
-    request: Request,
+  function across<Value>(
     caller: Caller,
-    set: Parameters<typeof gate.answerMany>[2],
-    run: (scoped: Scoped) => Promise<Result<Value, EngineError>>,
+    level: Level,
+    run: (scoped: Scoped) => EngineReply<Value>,
   ) {
-    return gate.answerMany(request, caller, set, "aggregate", async (params) => {
-      const scoped = await readableProjects(deps, caller, params, false);
+    return async (params: URLSearchParams): EngineReply<Value> => {
+      const scoped = await readableProjects(deps, caller, params, level === "detail");
       return scoped.ok ? run(scoped.value) : scoped;
-    });
-  }
-
-  function detailed<Value>(
-    request: Request,
-    caller: Caller,
-    set: Parameters<typeof gate.answerMany>[2],
-    run: (scoped: Scoped) => Promise<Result<Value, EngineError>>,
-  ) {
-    return gate.answerMany(request, caller, set, "private", async (params) => {
-      const scoped = await readableProjects(deps, caller, params, true);
-      return scoped.ok ? run(scoped.value) : scoped;
-    });
-  }
-
-  function aggregateList<Page extends Listing>(
-    request: Request,
-    caller: Caller,
-    set: Parameters<typeof gate.answerMany>[2],
-    name: string,
-    run: (scoped: Scoped) => Promise<Result<Page, EngineError>>,
-  ) {
-    return gate.listMany(request, caller, set, "aggregate", name, async (params) => {
-      const scoped = await readableProjects(deps, caller, params, false);
-      return scoped.ok ? run(scoped.value) : scoped;
-    });
-  }
-
-  function detailedList<Page extends Listing>(
-    request: Request,
-    caller: Caller,
-    set: Parameters<typeof gate.answerMany>[2],
-    name: string,
-    run: (scoped: Scoped) => Promise<Result<Page, EngineError>>,
-  ) {
-    return gate.listMany(request, caller, set, "private", name, async (params) => {
-      const scoped = await readableProjects(deps, caller, params, true);
-      return scoped.ok ? run(scoped.value) : scoped;
-    });
+    };
   }
 
   function exploreList<Page extends Listing>(
     name: string,
-    read: (
-      store: ReadsOptions["store"],
-      scope: ReadScoped,
-      params: URLSearchParams,
-    ) => Promise<Result<Page, EngineError>>,
+    read: ScopedRead<ReadsOptions["store"], ReadScoped, Page>,
   ) {
-    return ({
-      request,
-      caller,
-      set,
-    }: {
-      request: Request;
-      caller: Caller;
-      set: Parameters<typeof gate.answerMany>[2];
-    }) =>
-      aggregateList(request, caller, set, name, async ({ params, projects }) => {
-        const scope = readScope(params, projects, options.clock());
-        return scope.ok ? read(options.store, scope.value, params) : scope;
-      });
+    return ({ request, caller, set }: Across) =>
+      gate.listMany(
+        request,
+        caller,
+        set,
+        "aggregate",
+        name,
+        across(caller, "aggregate", async ({ params, projects }) => {
+          const scope = readScope(params, projects, options.clock());
+          return scope.ok ? read(options.store, scope.value, params) : scope;
+        }),
+      );
   }
 
-  function speedRead<Value>(
-    read: (
-      store: ReadsOptions["speed"],
-      scoped: SpeedScoped,
+  function scopedRead<Store, Scope, Value>(
+    store: Store,
+    readScoped: (
       params: URLSearchParams,
-    ) => Promise<Result<Value, EngineError>>,
+      projects: string[],
+      now: Date,
+    ) => Result<Scope, EngineError>,
+    read: ScopedRead<Store, Scope, Value>,
   ) {
-    return ({
-      request,
-      caller,
-      set,
-    }: {
-      request: Request;
-      caller: Caller;
-      set: Parameters<typeof gate.answerMany>[2];
-    }) =>
-      aggregate(request, caller, set, async ({ params, projects }) => {
-        const scoped = readSpeedScope(params, projects, options.clock());
-        return scoped.ok ? read(options.speed, scoped.value, params) : scoped;
-      });
+    return ({ request, caller, set }: Across) =>
+      gate.answerMany(
+        request,
+        caller,
+        set,
+        "aggregate",
+        across(caller, "aggregate", async ({ params, projects }) => {
+          const scoped = readScoped(params, projects, options.clock());
+          return scoped.ok ? read(store, scoped.value, params) : scoped;
+        }),
+      );
   }
 
-  function explore<Value>(
-    read: (
-      store: ReadsOptions["store"],
-      scope: ReadScoped,
-      params: URLSearchParams,
-    ) => Promise<Result<Value, EngineError>>,
-  ) {
-    return ({
-      request,
-      caller,
-      set,
-    }: {
-      request: Request;
-      caller: Caller;
-      set: Parameters<typeof gate.answerMany>[2];
-    }) =>
-      aggregate(request, caller, set, async ({ params, projects }) => {
-        const scope = readScope(params, projects, options.clock());
-        return scope.ok ? read(options.store, scope.value, params) : scope;
-      });
+  function speedRead<Value>(read: ScopedRead<ReadsOptions["speed"], SpeedScoped, Value>) {
+    return scopedRead(options.speed, readSpeedScope, read);
+  }
+
+  function explore<Value>(read: ScopedRead<ReadsOptions["store"], ReadScoped, Value>) {
+    return scopedRead(options.store, readScope, read);
   }
 
   function signedIn(caller: Caller): Result<null, EngineError> {
-    return caller.kind === "anonymous"
-      ? err(engineError("UNAUTHORIZED", "Sign in or send an API token"))
-      : ok(null);
+    return caller.kind === "anonymous" ? err(signInRequired()) : ok(null);
   }
 
   return new Elysia({ name: "combined" })
     .use(access(deps, docsBase))
-    .get(
-      "/stats",
-      ({ request, caller, set }) =>
-        aggregate(request, caller, set, async ({ params, projects }) => {
-          const scope = readScope(params, projects, options.clock());
-          return scope.ok ? stats(options.store, scope.value) : scope;
-        }),
-      {
-        query: scopeQuery,
-        access: "public",
-        response: { 200: StatsResponse, ...responses },
-        detail: {
-          summary: "Headline numbers across projects",
-          description: "Summed over every readable project.",
-          tags,
-        },
+    .get("/stats", explore(stats), {
+      query: scopeQuery,
+      access: "public",
+      response: { 200: StatsResponse, ...readResponses },
+      detail: {
+        summary: "Headline numbers across projects",
+        description: "Summed over every readable project.",
+        tags,
       },
-    )
-    .get(
-      "/timeseries",
-      ({ request, caller, set }) =>
-        aggregate(request, caller, set, async ({ params, projects }) => {
-          const scope = readScope(params, projects, options.clock());
-          return scope.ok ? timeseries(options.store, scope.value, params) : scope;
-        }),
-      {
-        query: timeseriesQuery,
-        access: "public",
-        response: { 200: TimeseriesResponse, ...responses },
-        detail: {
-          summary: "One metric over time across projects",
-          description: "As the per-project route.",
-          tags,
-        },
+    })
+    .get("/timeseries", explore(timeseries), {
+      query: timeseriesQuery,
+      access: "public",
+      response: { 200: TimeseriesResponse, ...readResponses },
+      detail: {
+        summary: "One metric over time across projects",
+        description: "As the per-project route.",
+        tags,
       },
-    )
+    })
     .get(
       "/breakdown/project",
       ({ request, caller, set }) =>
-        aggregateList(
+        gate.listMany(
           request,
           caller,
           set,
+          "aggregate",
           "breakdown_project",
-          async ({ params, projects, records }) => {
+          across(caller, "aggregate", async ({ params, projects, records }) => {
             const scope = readScope(params, projects, options.clock());
             if (!scope.ok) return scope;
             const detail = new Set(
@@ -304,12 +232,12 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
                 .map((project) => project.id),
             );
             return projectBreakdown(options, scope.value, params, { records, detail });
-          },
+          }),
         ),
       {
         query: breakdownQuery,
         access: "public",
-        response: { 200: t.Union([ProjectBreakdownResponse, download]), ...responses },
+        response: { 200: t.Union([ProjectBreakdownResponse, download]), ...readResponses },
         detail: {
           summary: "One row per project",
           description:
@@ -321,21 +249,22 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get(
       "/breakdown/:dimension",
       ({ request, caller, params: path, set }) =>
-        aggregateList(
+        gate.listMany(
           request,
           caller,
           set,
+          "aggregate",
           `breakdown_${path.dimension}`,
-          async ({ params, projects }) => {
+          across(caller, "aggregate", async ({ params, projects }) => {
             const scope = readScope(params, projects, options.clock());
             return scope.ok ? breakdown(options.store, scope.value, path.dimension, params) : scope;
-          },
+          }),
         ),
       {
         params: dimensionParams,
         query: breakdownQuery,
         access: "public",
-        response: { 200: t.Union([BreakdownResponse, download]), ...responses },
+        response: { 200: t.Union([BreakdownResponse, download]), ...readResponses },
         detail: {
           summary: "Top values of a dimension across projects",
           description: "`breakdown/project` has its own route with more columns.",
@@ -346,15 +275,18 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get(
       "/realtime",
       ({ request, caller, set }) =>
-        gate.answerMany(request, caller, set, "live", async (params) => {
-          const scoped = await readableProjects(deps, caller, params, false);
-          return scoped.ok
-            ? realtime(options.store, scoped.value.projects, options.clock())
-            : scoped;
-        }),
+        gate.answerMany(
+          request,
+          caller,
+          set,
+          "live",
+          across(caller, "aggregate", ({ projects }) =>
+            realtime(options.store, projects, options.clock()),
+          ),
+        ),
       {
         access: "public",
-        response: { 200: RealtimeResponse, ...responses },
+        response: { 200: RealtimeResponse, ...readResponses },
         detail: {
           summary: "The last five minutes across projects",
           description: "As the per-project route.",
@@ -365,13 +297,20 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get(
       "/events",
       ({ request, caller, set }) =>
-        detailedList(request, caller, set, "events", ({ params, projects }) =>
-          listEvents(options.details, params, projects, options.clock()),
+        gate.listMany(
+          request,
+          caller,
+          set,
+          "private",
+          "events",
+          across(caller, "detail", ({ params, projects }) =>
+            listEvents(options.details, params, projects, options.clock()),
+          ),
         ),
       {
         query: eventsQuery,
         access: "public",
-        response: { 200: t.Union([EventList, download]), ...responses },
+        response: { 200: t.Union([EventList, download]), ...readResponses },
         detail: {
           summary: "Raw events across projects",
           description: "Projects whose visitor-level data you may see.",
@@ -382,13 +321,20 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get(
       "/visitors",
       ({ request, caller, set }) =>
-        detailedList(request, caller, set, "visitors", ({ params, projects }) =>
-          listVisitors(options.details, params, projects, options.clock()),
+        gate.listMany(
+          request,
+          caller,
+          set,
+          "private",
+          "visitors",
+          across(caller, "detail", ({ params, projects }) =>
+            listVisitors(options.details, params, projects, options.clock()),
+          ),
         ),
       {
         query: listQuery,
         access: "public",
-        response: { 200: t.Union([VisitorList, download]), ...responses },
+        response: { 200: t.Union([VisitorList, download]), ...readResponses },
         detail: {
           summary: "Visitors across projects",
           description: "Each project's visitors counted separately.",
@@ -399,27 +345,41 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get(
       "/sessions",
       ({ request, caller, set }) =>
-        detailedList(request, caller, set, "sessions", ({ params, projects }) =>
-          listSessions(options.details, params, projects, options.clock()),
+        gate.listMany(
+          request,
+          caller,
+          set,
+          "private",
+          "sessions",
+          across(caller, "detail", ({ params, projects }) =>
+            listSessions(options.details, params, projects, options.clock()),
+          ),
         ),
       {
         query: listQuery,
         access: "public",
-        response: { 200: t.Union([SessionList, download]), ...responses },
+        response: { 200: t.Union([SessionList, download]), ...readResponses },
         detail: { summary: "Sessions across projects", description: "Newest first.", tags },
       },
     )
     .get(
       "/people",
       ({ request, caller, set }) =>
-        detailedList(request, caller, set, "people", async ({ params, projects }) => {
-          const allowed = signedIn(caller);
-          return allowed.ok ? listPeople(options.details, params, projects) : allowed;
-        }),
+        gate.listMany(
+          request,
+          caller,
+          set,
+          "private",
+          "people",
+          across(caller, "detail", async ({ params, projects }) => {
+            const allowed = signedIn(caller);
+            return allowed.ok ? listPeople(options.details, params, projects) : allowed;
+          }),
+        ),
       {
         query: pageQuery,
         access: "public",
-        response: { 200: t.Union([PeopleList, download]), ...responses },
+        response: { 200: t.Union([PeopleList, download]), ...readResponses },
         detail: {
           summary: "Identified people",
           description: "One row per `userId` from `identify`, linked across projects.",
@@ -430,10 +390,16 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get(
       "/people/:userId",
       ({ request, caller, params: path, set }) =>
-        detailed(request, caller, set, async ({ projects }) => {
-          const allowed = signedIn(caller);
-          return allowed.ok ? personDetail(options.details, projects, path.userId) : allowed;
-        }),
+        gate.answerMany(
+          request,
+          caller,
+          set,
+          "private",
+          across(caller, "detail", async ({ projects }) => {
+            const allowed = signedIn(caller);
+            return allowed.ok ? personDetail(options.details, projects, path.userId) : allowed;
+          }),
+        ),
       {
         params: t.Object({
           userId: t.String({
@@ -442,7 +408,7 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
           }),
         }),
         access: "public",
-        response: { 200: PersonResponse, ...responses },
+        response: { 200: PersonResponse, ...readResponses },
         detail: {
           summary: "One person across projects",
           description:
@@ -454,7 +420,7 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get("/paths", exploreList("paths", paths), {
       query: pathsQuery,
       access: "public",
-      response: { 200: t.Union([PathsResponse, download]), ...responses },
+      response: { 200: t.Union([PathsResponse, download]), ...readResponses },
       detail: {
         summary: "Where visitors went next, across projects",
         description: "As the per-project route.",
@@ -464,7 +430,7 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get("/retention", explore(retention), {
       query: retentionQuery,
       access: "public",
-      response: { 200: RetentionResponse, ...responses },
+      response: { 200: RetentionResponse, ...readResponses },
       detail: {
         summary: "Returning visitors by cohort, across projects",
         description: "Each project's visitors counted separately.",
@@ -474,7 +440,7 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get("/lifecycle", explore(lifecycle), {
       query: lifecycleQuery,
       access: "public",
-      response: { 200: LifecycleResponse, ...responses },
+      response: { 200: LifecycleResponse, ...readResponses },
       detail: {
         summary: "Visitor lifecycle across projects",
         description: "As the per-project route; each project's visitors counted separately.",
@@ -484,7 +450,7 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get("/stickiness", explore(stickiness), {
       query: stickinessQuery,
       access: "public",
-      response: { 200: StickinessResponse, ...responses },
+      response: { 200: StickinessResponse, ...readResponses },
       detail: {
         summary: "Visitors by days active, across projects",
         description: "As the per-project route; each project's visitors counted separately.",
@@ -494,7 +460,7 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get("/heatmap", explore(heatmap), {
       query: heatmapQuery,
       access: "public",
-      response: { 200: HeatmapResponse, ...responses },
+      response: { 200: HeatmapResponse, ...readResponses },
       detail: {
         summary: "Weekday and hour heatmap across projects",
         description: "As the per-project route.",
@@ -504,7 +470,7 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get("/map", exploreList("map", places), {
       query: mapQuery,
       access: "public",
-      response: { 200: t.Union([MapResponse, download]), ...responses },
+      response: { 200: t.Union([MapResponse, download]), ...readResponses },
       detail: {
         summary: "Visitors per place across projects",
         description: "As the per-project route.",
@@ -519,7 +485,7 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
           caller,
           set,
           "private",
-          async (params): Promise<Result<LiveEvents | Response, EngineError>> => {
+          async (params): EngineReply<LiveEvents | Response> => {
             const [readable, detailed] = await Promise.all([
               readableProjects(deps, caller, params, false),
               readableProjects(deps, caller, params, true),
@@ -547,7 +513,7 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
       {
         query: liveEventsQuery,
         access: "public",
-        response: { 200: t.Union([LiveEvents, eventStream]), ...responses },
+        response: { 200: t.Union([LiveEvents, eventStream]), ...readResponses },
         detail: {
           summary: "Live events across projects",
           description:
@@ -559,13 +525,13 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get("/speed", speedRead(speedSummary), {
       query: speedQuery,
       access: "public",
-      response: { 200: SpeedResponse, ...responses },
+      response: { 200: SpeedResponse, ...readResponses },
       detail: { summary: "Speed across projects", description: "As the per-project route.", tags },
     })
     .get("/speed/timeseries", speedRead(speedTimeseries), {
       query: speedQuery,
       access: "public",
-      response: { 200: SpeedTimeseries, ...responses },
+      response: { 200: SpeedTimeseries, ...readResponses },
       detail: {
         summary: "One metric per day across projects",
         description: "As the per-project route.",
@@ -575,7 +541,7 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get("/speed/routes", speedRead(speedRoutes), {
       query: speedQuery,
       access: "public",
-      response: { 200: SpeedRouteList, ...responses },
+      response: { 200: SpeedRouteList, ...readResponses },
       detail: {
         summary: "Speed per route across projects",
         description: "As the per-project route.",
@@ -585,7 +551,7 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get("/speed/elements", speedRead(speedElements), {
       query: speedQuery,
       access: "public",
-      response: { 200: SpeedElementList, ...responses },
+      response: { 200: SpeedElementList, ...readResponses },
       detail: {
         summary: "Elements behind slow values across projects",
         description: "As the per-project route.",
@@ -595,13 +561,19 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
     .get(
       "/issues",
       ({ request, caller, set }) =>
-        detailed(request, caller, set, ({ params, projects }) =>
-          listIssues(options.issues, params, projects),
+        gate.answerMany(
+          request,
+          caller,
+          set,
+          "private",
+          across(caller, "detail", ({ params, projects }) =>
+            listIssues(options.issues, params, projects),
+          ),
         ),
       {
         query: issuesQuery,
         access: "public",
-        response: { 200: IssueList, ...responses },
+        response: { 200: IssueList, ...readResponses },
         detail: {
           summary: "Issues across projects",
           description: "Projects whose visitor-level data you may see, most recently seen first.",

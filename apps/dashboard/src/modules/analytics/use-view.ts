@@ -1,4 +1,5 @@
 import type { ProjectScope } from "@spoar/client";
+import type { ProjectID } from "@spoar/shared/semantic";
 import { useParams, useSearchParams } from "next/navigation";
 import type { ReadonlyURLSearchParams } from "next/navigation";
 
@@ -8,8 +9,8 @@ import { viewScope } from "./scope";
 import { readViewState } from "./view-state";
 import type { ViewState } from "./view-state";
 
-export type ProjectParams = {
-  project: string;
+type RouteParams = {
+  project: ProjectID;
   metric?: string[];
   traffic?: string[];
   tab?: string[];
@@ -19,8 +20,8 @@ export type ProjectParams = {
 };
 
 export type ProjectView = {
-  project: string;
-  params: ProjectParams;
+  project: ProjectID;
+  params: RouteParams;
   state: ViewState;
   cursor: string | undefined;
   base: string;
@@ -42,7 +43,7 @@ function viewStateOf(search: ReadonlyURLSearchParams) {
  * const stats = useRead(scope.key("stats"), () => scope.stats());
  */
 export function useProjectView(): ProjectView {
-  const params = useParams<ProjectParams>();
+  const params = useParams<RouteParams>();
   const search = useSearchParams();
   const state = viewStateOf(search);
   const base = `/projects/${encodeURIComponent(params.project)}`;

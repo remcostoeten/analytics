@@ -3,6 +3,7 @@ import { createClient } from "@spoar/client";
 import type { Client, ClientError } from "@spoar/client";
 import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
+import type { ProjectID } from "@spoar/shared/semantic";
 import { cacheLife } from "next/cache";
 import { cookies } from "next/headers";
 
@@ -12,7 +13,7 @@ import { hasSessionCookie } from "@/shared/api/session-cookie";
 
 type Projects = Result<ProjectList["data"], ClientError>;
 
-function projectsOf(listed: Awaited<ReturnType<Client<string>["projects"]["list"]>>): Projects {
+function projectsOf(listed: Awaited<ReturnType<Client<ProjectID>["projects"]["list"]>>): Projects {
   return listed.ok ? ok(listed.value.data) : listed;
 }
 

@@ -12,10 +12,12 @@ import { Link } from "@/shared/ui/link";
 
 import { SignInLink } from "./sign-in-link";
 
+type Layout = "block" | "inline";
+
 type Props = {
   read: FailedRead;
   what: string;
-  layout?: "block" | "inline";
+  layout?: Layout;
   clear?: string;
   className?: string;
 };
@@ -178,7 +180,7 @@ export function ServerReadFailure({
 }: {
   error: ClientError;
   what: string;
-  layout?: "block" | "inline";
+  layout?: Layout;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

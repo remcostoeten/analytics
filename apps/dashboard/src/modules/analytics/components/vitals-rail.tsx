@@ -1,4 +1,5 @@
 import type { SpeedResponse } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 import { Link } from "@/shared/ui/link";
 
 import { formatMetric } from "../format";
@@ -8,7 +9,7 @@ import { RatingBadge } from "./rating-badge";
 import { ShareBar } from "./share-bar";
 
 type Props = {
-  data: SpeedResponse["data"] | null;
+  data: Nullable<SpeedResponse["data"]>;
   current: VitalView;
   hrefFor: (view: VitalView) => string;
 };

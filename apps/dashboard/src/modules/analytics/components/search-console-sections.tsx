@@ -37,6 +37,7 @@ import {
   searchPoints,
   verdictLabels,
 } from "../seo";
+import type { SearchMetric } from "../seo";
 import { ChangeBadge } from "./change-badge";
 import { ConnectGoogle, GoogleAccount } from "./google-account";
 import { SeriesChart } from "./series-chart";
@@ -125,7 +126,7 @@ function Totals({ data, totals }: { data: Data; totals: SearchTotals }) {
 }
 
 function DayChart({ data }: { data: Data }) {
-  const [metric, setMetric] = useState<"clicks" | "impressions">("clicks");
+  const [metric, setMetric] = useState<SearchMetric>("clicks");
   return (
     <section className="panel-section grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -209,7 +210,7 @@ function RowTable({
   );
 }
 
-function When({ at }: { at: string | null }) {
+function When({ at }: { at: Nullable<string> }) {
   if (at === null) return <span className="text-muted">Never</span>;
   return (
     <time dateTime={at} title={formatDateTime(at)}>

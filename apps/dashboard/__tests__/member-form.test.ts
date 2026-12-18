@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 import {
   avatarOf,
   formatSignIn,
-  grantedRoleOf,
   inviteMessage,
   isLogin,
   loginOf,
@@ -36,15 +35,6 @@ describe("projectsOf", () => {
     expect(projectsOf(true, "docs")).toBeNull();
     expect(projectsOf(false, "docs\n skriuw \n")).toEqual(["docs", "skriuw"]);
     expect(projectsOf(false, "  ")).toEqual([]);
-  });
-});
-
-describe("grantedRoleOf", () => {
-  test("never grants the owner role", () => {
-    expect(grantedRoleOf("admin")).toBe("admin");
-    expect(grantedRoleOf("analyst")).toBe("analyst");
-    expect(grantedRoleOf("owner")).toBe("viewer");
-    expect(grantedRoleOf("")).toBe("viewer");
   });
 });
 

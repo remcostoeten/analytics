@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { defineDimension } from "../define";
 
 // An issue id as the API shows it: "iss_" and the row id.
-const issuePattern = /^iss_(\d{1,18})$/;
+export const issuePattern = /^iss_(\d{1,18})$/;
 
 /**
  * @name issueDimension

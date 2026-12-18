@@ -1,10 +1,9 @@
 import { CreatedToken, CreateToken, TokenList } from "@spoar/contract";
-import type { EngineError } from "@spoar/engine";
 import { Elysia, t } from "elysia";
 
 import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { failure } from "../../plugins/error-handler";
+import { rejectWith } from "../../plugins/error-handler";
 import { errorResponses } from "../../plugins/error-responses";
 import { createToken, listTokens, revokeToken } from "./service";
 
@@ -22,14 +21,7 @@ const tokenParams = t.Object({
  * app.use(tokensModule(deps, docsBase));
  */
 export function tokensModule(deps: AccessDeps, docsBase: string) {
-  function reject(
-    error: EngineError,
-    set: { status?: unknown; headers: { [name: string]: unknown } },
-  ) {
-    const failed = failure(error, set.headers, docsBase);
-    set.status = failed.status;
-    return failed.body;
-  }
+  const reject = rejectWith(docsBase);
 
   return new Elysia({ name: "tokens" })
     .use(access(deps, docsBase))

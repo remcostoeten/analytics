@@ -1,12 +1,19 @@
-import type { Result } from "@spoar/shared/result";
+import type {
+  GrantedRole,
+  KeyCheck,
+  KeyCheckState,
+  KeyKind,
+  Role,
+  SecretKeyCheck,
+  TokenScope,
+  Visibility,
+} from "@spoar/contract";
 import type { Nullable, ProjectID, TokenID, UserID } from "@spoar/shared/semantic";
 
-import type { EngineError } from "../errors";
+import type { EngineReply } from "../errors";
 
-export type Visibility = "public" | "private";
-export type Role = "owner" | "admin" | "analyst" | "viewer";
-export type TokenScope = "read" | "write" | "sql" | "admin";
-export type KeyKind = "public" | "secret";
+export type { KeyCheckState, KeyKind, Role, SecretKeyCheck, TokenScope, Visibility };
+
 export type TokenKind = "api" | "widget";
 
 export type ProjectRecord = {
@@ -34,17 +41,7 @@ export type ProjectRecord = {
   updatedAt: Date;
 };
 
-export type KeyCheckState = "connected" | "rejected" | "waiting";
-export type SecretKeyCheck = "matches" | "mismatch" | "not-tested";
-
-export type KeyCheckRecord = {
-  checkedAt: string;
-  state: KeyCheckState;
-  accepted: number;
-  rejected: number;
-  since: string;
-  secretKey: SecretKeyCheck;
-};
+export type KeyCheckRecord = KeyCheck;
 
 export type KeyState = {
   publicKeyCreatedAt: Date;
@@ -104,29 +101,27 @@ export type TokenRecord = {
 
 export type NewToken = Omit<TokenRecord, "lastUsedAt" | "createdAt"> & { tokenHash: string };
 
-type Stored<Value> = Promise<Result<Value, EngineError>>;
-
 export type ProjectAdmin = {
-  find: (id: ProjectID) => Stored<Nullable<ProjectRecord>>;
-  list: (visibility: Nullable<Visibility>) => Stored<ProjectRecord[]>;
-  create: (project: NewProject) => Stored<Nullable<ProjectRecord>>;
-  update: (id: ProjectID, patch: ProjectPatch) => Stored<Nullable<ProjectRecord>>;
-  rotate: (id: ProjectID, kind: KeyKind, value: string) => Stored<Nullable<Date>>;
-  keyState: (id: ProjectID) => Stored<Nullable<KeyState>>;
-  secretMatches: (id: ProjectID, hash: string) => Stored<boolean>;
-  recordKeyCheck: (id: ProjectID, check: KeyCheckRecord) => Stored<boolean>;
-  remove: (id: ProjectID) => Stored<boolean>;
+  find: (id: ProjectID) => EngineReply<Nullable<ProjectRecord>>;
+  list: (visibility: Nullable<Visibility>) => EngineReply<ProjectRecord[]>;
+  create: (project: NewProject) => EngineReply<Nullable<ProjectRecord>>;
+  update: (id: ProjectID, patch: ProjectPatch) => EngineReply<Nullable<ProjectRecord>>;
+  rotate: (id: ProjectID, kind: KeyKind, value: string) => EngineReply<Nullable<Date>>;
+  keyState: (id: ProjectID) => EngineReply<Nullable<KeyState>>;
+  secretMatches: (id: ProjectID, hash: string) => EngineReply<boolean>;
+  recordKeyCheck: (id: ProjectID, check: KeyCheckRecord) => EngineReply<boolean>;
+  remove: (id: ProjectID) => EngineReply<boolean>;
 };
 
 export type TokenStore = {
-  byHash: (hash: string) => Stored<Nullable<TokenRecord>>;
-  list: (kind: TokenKind) => Stored<TokenRecord[]>;
-  create: (token: NewToken) => Stored<TokenRecord>;
-  revoke: (id: TokenID) => Stored<boolean>;
-  touch: (id: TokenID, at: Date) => Stored<void>;
+  byHash: (hash: string) => EngineReply<Nullable<TokenRecord>>;
+  list: (kind: TokenKind) => EngineReply<TokenRecord[]>;
+  create: (token: NewToken) => EngineReply<TokenRecord>;
+  revoke: (id: TokenID) => EngineReply<boolean>;
+  touch: (id: TokenID, at: Date) => EngineReply<void>;
 };
 
-export type GrantedRole = Exclude<Role, "owner">;
+export type { GrantedRole };
 
 export type MemberRecord = {
   login: string;
@@ -151,13 +146,13 @@ export type MemberPatch = {
 };
 
 export type MemberStore = {
-  allowedLogin: (login: string, githubId: Nullable<string>) => Stored<boolean>;
-  loginOf: (userId: UserID) => Stored<Nullable<string>>;
-  membership: (userId: UserID) => Stored<Nullable<Membership>>;
-  join: (userId: UserID, login: string, githubId: Nullable<string>) => Stored<Membership>;
-  list: () => Stored<MemberRecord[]>;
-  find: (login: string) => Stored<Nullable<MemberRecord>>;
-  allow: (member: NewMember) => Stored<boolean>;
-  change: (login: string, patch: MemberPatch) => Stored<Nullable<MemberRecord>>;
-  remove: (login: string) => Stored<boolean>;
+  allowedLogin: (login: string, githubId: Nullable<string>) => EngineReply<boolean>;
+  loginOf: (userId: UserID) => EngineReply<Nullable<string>>;
+  membership: (userId: UserID) => EngineReply<Nullable<Membership>>;
+  join: (userId: UserID, login: string, githubId: Nullable<string>) => EngineReply<Membership>;
+  list: () => EngineReply<MemberRecord[]>;
+  find: (login: string) => EngineReply<Nullable<MemberRecord>>;
+  allow: (member: NewMember) => EngineReply<boolean>;
+  change: (login: string, patch: MemberPatch) => EngineReply<Nullable<MemberRecord>>;
+  remove: (login: string) => EngineReply<boolean>;
 };

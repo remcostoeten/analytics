@@ -1,54 +1,63 @@
-import type { DeviceType, LiveEvents } from "@spoar/contract";
-import { engineError } from "@spoar/engine";
-import type { EngineError, FeedCursor, FeedPage, FeedQuery, RealtimeFeed } from "@spoar/engine";
-import { err, ok } from "@spoar/shared/result";
+import { DeviceType, isOneOf } from "@spoar/contract";
+import type { LiveEvents } from "@spoar/contract";
+import { invalid } from "@spoar/engine";
+import type {
+  EngineError,
+  EngineReply,
+  FeedCursor,
+  FeedPage,
+  FeedQuery,
+  RealtimeFeed,
+  Wait,
+} from "@spoar/engine";
+import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import { t } from "elysia";
 
-import { maxLimit, readEnvironment, readFilters, readTraffic } from "./params";
+import {
+  decodeCursor,
+  encodeCursor,
+  maxLimit,
+  readEnvironment,
+  readFilters,
+  readLimit,
+  readTraffic,
+} from "./params";
 
 export type LiveOptions = { waitMs: number; streamMs: number };
 
-type Wait = { ms: number; signal: AbortSignal | null };
+export type StreamBatch<Cursor, Body> = { id: string; body: Body; empty: boolean; cursor: Cursor };
 
 export const eventStream = t.Unsafe<Response>(t.Any({ description: "text/event-stream" }));
 
 const defaultLimit = 50;
-const devices = new Set<string>(["desktop", "mobile", "tablet", "bot", "unknown"]);
-
-function invalid<Value>(message: string): Result<Value, EngineError> {
-  return err(engineError("VALIDATION_FAILED", message));
-}
+const isDeviceType = isOneOf(DeviceType);
 
 function readCursor(value: string | null): Result<FeedCursor | null, EngineError> {
   if (!value) return ok(null);
-  try {
-    const decoded: unknown = JSON.parse(Buffer.from(value, "base64url").toString("utf8"));
-    if (
-      typeof decoded === "object" &&
-      decoded !== null &&
-      "r" in decoded &&
-      "i" in decoded &&
-      typeof decoded.r === "string" &&
-      typeof decoded.i === "string" &&
-      !Number.isNaN(Date.parse(decoded.r)) &&
-      // An event id is a bigint of up to 19 digits.
-      /^\d{1,19}$/.test(decoded.i)
-    ) {
-      return ok({ receivedAt: decoded.r, id: decoded.i });
-    }
-  } catch {
-    return invalid("after is not a valid cursor");
+  const decoded = decodeCursor(value);
+  if (
+    typeof decoded === "object" &&
+    decoded !== null &&
+    "r" in decoded &&
+    "i" in decoded &&
+    typeof decoded.r === "string" &&
+    typeof decoded.i === "string" &&
+    !Number.isNaN(Date.parse(decoded.r)) &&
+    // An event id is a bigint of up to 19 digits.
+    /^\d{1,19}$/.test(decoded.i)
+  ) {
+    return ok({ receivedAt: decoded.r, id: decoded.i });
   }
   return invalid("after is not a valid cursor");
 }
 
 function writeCursor(cursor: FeedCursor) {
-  return Buffer.from(JSON.stringify({ r: cursor.receivedAt, i: cursor.id })).toString("base64url");
+  return encodeCursor({ r: cursor.receivedAt, i: cursor.id });
 }
 
 function device(value: string | null): DeviceType {
-  return value && devices.has(value) ? (value as DeviceType) : "unknown";
+  return value && isDeviceType(value) ? value : "unknown";
 }
 
 /**
@@ -70,10 +79,8 @@ export function liveQuery(
   if (!environment.ok) return environment;
   const filters = readFilters(params);
   if (!filters.ok) return filters;
-  const limit = Number(params.get("limit") ?? defaultLimit);
-  if (!Number.isInteger(limit) || limit < 1 || limit > maxLimit) {
-    return invalid(`limit must be a whole number from 1 to ${maxLimit}`);
-  }
+  const limit = readLimit(params, { fallback: defaultLimit, max: maxLimit });
+  if (!limit.ok) return limit;
   const after = readCursor(params.get("after") ?? lastEventId);
   if (!after.ok) return after;
   return ok({
@@ -84,7 +91,7 @@ export function liveQuery(
       filters: filters.value.filters,
     },
     after: after.value,
-    limit,
+    limit: limit.value,
   });
 }
 
@@ -119,7 +126,7 @@ export async function liveEvents(
   query: FeedQuery,
   detailed: Set<string>,
   wait: Wait,
-): Promise<Result<LiveEvents, EngineError>> {
+): EngineReply<LiveEvents> {
   const page = await feed.next(query, wait);
   return page.ok ? ok(shape(page.value, detailed)) : page;
 }
@@ -140,6 +147,37 @@ export function liveStream(
   options: LiveOptions,
   signal: AbortSignal,
 ): Response {
+  return pollStream(
+    "events",
+    (after: FeedCursor | null, wait) => feed.next({ ...query, after }, wait),
+    query.after,
+    (page) => {
+      const body = shape(page, detailed);
+      return { id: body.nextCursor, body, empty: page.events.length === 0, cursor: page.cursor };
+    },
+    options,
+    signal,
+  );
+}
+
+/**
+ * @name pollStream
+ * @description Turns a long-poll into server-sent events: a message named `name` per batch with
+ * the batch id as its event id, a comment when a wait ends empty, and an `error` message if a read
+ * fails. Each read starts from the previous batch's cursor, and the stream closes after
+ * `streamMs` so the browser reconnects with `Last-Event-ID`.
+ *
+ * @example
+ * return pollStream("logs", (after, wait) => store.next({ ...query, after }, wait), query.after, batchOf, options, signal);
+ */
+export function pollStream<Cursor, Page, Body>(
+  name: string,
+  read: (after: Cursor, wait: Wait) => EngineReply<Page>,
+  start: Cursor,
+  batch: (page: Page) => StreamBatch<Cursor, Body>,
+  options: LiveOptions,
+  signal: AbortSignal,
+): Response {
   const encoder = new TextEncoder();
   const end = Date.now() + options.streamMs;
   const stream = new ReadableStream<Uint8Array>({
@@ -147,29 +185,26 @@ export function liveStream(
       function send(text: string) {
         controller.enqueue(encoder.encode(text));
       }
-      async function pump(after: FeedCursor | null): Promise<void> {
+      async function pump(after: Cursor): Promise<void> {
         const left = end - Date.now();
         if (left <= 0 || signal.aborted) return;
-        const page = await feed.next(
-          { ...query, after },
-          { ms: Math.min(options.waitMs, left), signal },
-        );
+        const page = await read(after, { ms: Math.min(options.waitMs, left), signal });
         if (!page.ok) {
           send(
             `event: error\ndata: ${JSON.stringify({ code: page.error.code, message: page.error.message })}\n\n`,
           );
           return;
         }
-        const body = shape(page.value, detailed);
+        const next = batch(page.value);
         send(
-          page.value.events.length > 0
-            ? `id: ${body.nextCursor}\nevent: events\ndata: ${JSON.stringify(body)}\n\n`
-            : ": waiting\n\n",
+          next.empty
+            ? ": waiting\n\n"
+            : `id: ${next.id}\nevent: ${name}\ndata: ${JSON.stringify(next.body)}\n\n`,
         );
-        return pump(page.value.cursor);
+        return pump(next.cursor);
       }
       send("retry: 2000\n\n");
-      await pump(query.after);
+      await pump(start);
       if (!signal.aborted) controller.close();
     },
   });

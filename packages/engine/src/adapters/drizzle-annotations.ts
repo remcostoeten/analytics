@@ -1,31 +1,13 @@
 import { and, asc, count, desc, eq, gte, lt, sql } from "drizzle-orm";
-import { botThreshold } from "@spoar/contract";
 
 import { annotations } from "../db/schema";
-import type { AnnotationRecord, AnnotationStore } from "../ports";
+import type { AnnotationStore } from "../ports";
+import { environmentCondition, trafficCondition } from "../reads/scope";
 import { maxReleaseTitleName, releaseTitlePrefix } from "../releases/title";
 import type { Database } from "./drizzle";
-import { attempt, selectRows, textual } from "./drizzle-rows";
+import { attempt, dated, selectRows, textual } from "./drizzle-rows";
 
-const human = sql.raw(
-  `e.bot_score < ${botThreshold} AND NOT COALESCE(e.is_preview, false) AND NOT COALESCE(e.is_internal, false) AND NOT COALESCE(e.is_localhost, false)`,
-);
-
-function toRecord(row: typeof annotations.$inferSelect): AnnotationRecord {
-  return {
-    id: row.id,
-    projectId: row.projectId,
-    title: row.title,
-    date: row.date,
-    endDate: row.endDate,
-    kind: row.kind,
-    note: row.note,
-    url: row.url,
-    source: row.source,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-  };
-}
+const human = sql`${trafficCondition("human")} AND ${environmentCondition("production")}`;
 
 /**
  * @name drizzleAnnotations
@@ -61,12 +43,12 @@ export function drizzleAnnotations(db: Database): AnnotationStore {
           .orderBy(asc(annotations.date), asc(annotations.id))
           .limit(window.limit)
           .offset(window.offset);
-        return { rows: rows.map(toRecord), total: total?.total ?? 0 };
+        return { rows, total: total?.total ?? 0 };
       }),
     get: (project, id) =>
       attempt("Could not read the annotation", async () => {
         const [row] = await db.select().from(annotations).where(scoped(project, id));
-        return row ? toRecord(row) : null;
+        return row ?? null;
       }),
     create: (project, annotation) =>
       attempt("Could not save the annotation", async () => {
@@ -75,7 +57,7 @@ export function drizzleAnnotations(db: Database): AnnotationStore {
           .values({ id: `ann_${crypto.randomUUID()}`, projectId: project, ...annotation })
           .returning();
         if (!row) throw new Error("The annotation was not stored");
-        return toRecord(row);
+        return row;
       }),
     update: (project, id, patch) =>
       attempt("Could not update the annotation", async () => {
@@ -84,7 +66,7 @@ export function drizzleAnnotations(db: Database): AnnotationStore {
           .set({ ...patch, source: "manual", updatedAt: sql`now()` })
           .where(scoped(project, id))
           .returning();
-        return row ? toRecord(row) : null;
+        return row ?? null;
       }),
     remove: (project, id) =>
       attempt("Could not delete the annotation", async () => {
@@ -108,7 +90,7 @@ export function drizzleAnnotations(db: Database): AnnotationStore {
           )
           .orderBy(desc(sql`${annotations.source} = 'manual'`), asc(annotations.createdAt))
           .limit(1);
-        return row ? toRecord(row) : null;
+        return row ?? null;
       }),
     createAuto: (project, annotation) =>
       attempt("Could not save the release annotation", async () => {
@@ -125,7 +107,7 @@ export function drizzleAnnotations(db: Database): AnnotationStore {
             where: sql`source = 'auto' AND kind = 'release'`,
           })
           .returning();
-        return row ? toRecord(row) : null;
+        return row ?? null;
       }),
     releaseSightings: (from, to) =>
       attempt("Could not read new releases", async () => {
@@ -154,7 +136,7 @@ export function drizzleAnnotations(db: Database): AnnotationStore {
         return rows.map((row) => ({
           projectId: textual(row.project_id),
           release: textual(row.release),
-          firstSeen: new Date(textual(row.first_seen)),
+          firstSeen: dated(row.first_seen),
         }));
       }),
   };

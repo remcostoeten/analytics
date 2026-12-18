@@ -1,3 +1,11 @@
+import {
+  isOneOf,
+  Percentile,
+  SpeedDevice,
+  SpeedGroup,
+  SpeedInterval,
+  VitalMetric,
+} from "@spoar/contract";
 import type {
   SpeedElementList,
   SpeedResponse,
@@ -5,44 +13,36 @@ import type {
   SpeedTimeseries,
 } from "@spoar/contract";
 import {
-  engineError,
   experienceScore,
+  invalid,
   metricScore,
   rawVitalsFrom,
   scoreRating,
   vitalRating,
 } from "@spoar/engine";
-import type {
-  EngineError,
-  SpeedDevice,
-  SpeedEnvironment,
-  SpeedGroup,
-  SpeedInterval,
-  SpeedScope,
-  SpeedStore,
-  VitalName,
-  VitalStat,
-} from "@spoar/engine";
-import { err, ok } from "@spoar/shared/result";
+import type { EngineError, EngineReply, SpeedScope, SpeedStore, VitalStat } from "@spoar/engine";
+import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 
-import { nextCursor, readPage, readRange } from "../reads/params";
-import type { Range } from "../reads/params";
+import {
+  isoRange,
+  pageOut,
+  nextCursor,
+  readChoice,
+  readEnvironment,
+  readPage,
+  readRange,
+} from "../reads/params";
+import type { Scoped } from "../reads/params";
+import { dayMs } from "../../lib/days";
+import { round } from "../../lib/numbers";
 
-export type SpeedScoped = { scope: SpeedScope; range: Range; percentile: Percentile };
+export type SpeedScoped = Scoped<SpeedScope, { percentile: Percentile }>;
 
-type Percentile = 50 | 75 | 90 | 95 | 99;
-
-type Reply<Value> = Promise<Result<Value, EngineError>>;
-
-const names: VitalName[] = ["lcp", "inp", "cls", "fcp", "ttfb"];
-const devices = new Set<string>(["mobile", "desktop", "all"]);
-const environments = new Set<string>(["production", "preview", "all"]);
-const intervals = new Set<string>(["hour", "day"]);
-const groups = new Set<string>(["route", "path"]);
-const maxHourlyMs = 7 * 24 * 60 * 60 * 1000;
+const isVital = isOneOf(VitalMetric);
+const maxHourlyMs = 7 * dayMs;
 const defaultShare = 0.005;
-const percentiles = new Set<number>([50, 75, 90, 95, 99]);
+const percentiles = new Set<number>(Percentile.anyOf.map((literal) => literal.const));
 const filterNames: { [name: string]: "route" | "path" | "country" } = {
   "filter[route]": "route",
   "filter[page]": "path",
@@ -51,24 +51,27 @@ const filterNames: { [name: string]: "route" | "path" | "country" } = {
 
 export const minSamples = 20;
 
-function invalid<Value>(message: string): Result<Value, EngineError> {
-  return err(engineError("VALIDATION_FAILED", message));
+function isPercentile(value: number): value is Percentile {
+  return percentiles.has(value);
 }
 
-function round(value: number, metric: VitalName) {
-  return metric === "cls" ? Math.round(value * 1000) / 1000 : Math.round(value);
+/**
+ * @name vitalDigits
+ * @description The decimals a vital is shown with: three for CLS, none for the timings.
+ *
+ * @example
+ * round(0.12345, vitalDigits("cls")); // 0.123
+ */
+export function vitalDigits(metric: VitalMetric) {
+  return metric === "cls" ? 3 : 0;
+}
+
+function roundVital(value: number, metric: VitalMetric) {
+  return round(value, vitalDigits(metric));
 }
 
 function share(part: number, whole: number) {
-  return whole > 0 ? Math.round((part / whole) * 100) / 100 : 0;
-}
-
-function iso(range: Range) {
-  return { from: range.from.toISOString(), to: range.to.toISOString() };
-}
-
-function isVital(name: string): name is VitalName {
-  return (names as string[]).includes(name);
+  return whole > 0 ? round(part / whole, 2) : 0;
 }
 
 /**
@@ -89,13 +92,18 @@ export function readSpeedScope(
 ): Result<SpeedScoped, EngineError> {
   const range = readRange(params, now);
   if (!range.ok) return range;
-  const device = params.get("device") ?? "all";
-  if (!devices.has(device)) return invalid(`Unknown device ${device}`);
-  const environment = params.get("environment") ?? "production";
-  if (!environments.has(environment))
-    return invalid("environment must be production, preview or all");
+  const device = readChoice(
+    params,
+    "device",
+    SpeedDevice,
+    "all",
+    (value) => `Unknown device ${value}`,
+  );
+  if (!device.ok) return device;
+  const environment = readEnvironment(params);
+  if (!environment.ok) return environment;
   const percentile = Number(params.get("percentile") ?? 75);
-  if (!percentiles.has(percentile)) return invalid("percentile must be 50, 75, 90, 95 or 99");
+  if (!isPercentile(percentile)) return invalid("percentile must be 50, 75, 90, 95 or 99");
   const release = params.get("release");
   if (release !== null && release.length === 0) return invalid("release must not be empty");
   const filters: { route: string | null; path: string | null; country: string | null } = {
@@ -113,21 +121,21 @@ export function readSpeedScope(
     scope: {
       projectIds,
       ...range.value,
-      device: device as SpeedDevice,
-      environment: environment as SpeedEnvironment,
+      device: device.value,
+      environment: environment.value,
       ...filters,
       release,
       rawFrom: rawVitalsFrom(now),
     },
     range: range.value,
-    percentile: percentile as Percentile,
+    percentile,
   });
 }
 
-function summarize(stat: VitalStat | undefined, metric: VitalName) {
+function summarize(stat: VitalStat | undefined, metric: VitalMetric) {
   const samples = stat?.samples ?? 0;
   const enough = stat !== undefined && samples >= minSamples;
-  const value = enough ? round(stat.value, metric) : null;
+  const value = enough ? roundVital(stat.value, metric) : null;
   return {
     value,
     rating: value === null ? null : vitalRating(metric, value),
@@ -150,7 +158,10 @@ function summarize(stat: VitalStat | undefined, metric: VitalName) {
  * @example
  * await speedSummary(store, scoped);
  */
-export async function speedSummary(store: SpeedStore, scoped: SpeedScoped): Reply<SpeedResponse> {
+export async function speedSummary(
+  store: SpeedStore,
+  scoped: SpeedScoped,
+): EngineReply<SpeedResponse> {
   const found = await store.summary(scoped.scope, scoped.percentile);
   if (!found.ok) return found;
   const stats = new Map(found.value.map((stat) => [stat.metric, stat]));
@@ -177,7 +188,7 @@ export async function speedSummary(store: SpeedStore, scoped: SpeedScoped): Repl
     percentile: scoped.percentile,
     device: scoped.scope.device,
     environment: scoped.scope.environment,
-    range: iso(scoped.range),
+    range: isoRange(scoped.range),
     traffic: "human",
   });
 }
@@ -194,35 +205,39 @@ export async function speedTimeseries(
   store: SpeedStore,
   scoped: SpeedScoped,
   params: URLSearchParams,
-): Reply<SpeedTimeseries> {
+): EngineReply<SpeedTimeseries> {
   const metric = params.get("metric");
   if (!metric || !isVital(metric)) return invalid("metric must be lcp, inp, cls, fcp or ttfb");
-  const interval = params.get("interval") ?? "day";
-  if (!intervals.has(interval)) return invalid("interval must be hour or day");
+  const chosen = readChoice(
+    params,
+    "interval",
+    SpeedInterval,
+    "day",
+    () => "interval must be hour or day",
+  );
+  if (!chosen.ok) return chosen;
+  const interval = chosen.value;
   const span = scoped.range.to.getTime() - scoped.range.from.getTime();
   if (interval === "hour" && span > maxHourlyMs) {
     return invalid("interval=hour covers at most 7 days");
   }
-  const found = await store.series(
-    scoped.scope,
-    scoped.percentile,
-    metric,
-    interval as SpeedInterval,
-  );
+  const found = await store.series(scoped.scope, scoped.percentile, metric, interval);
   if (!found.ok) return found;
   return ok({
     data: found.value.map((point) => ({
       bucket: point.bucket.toISOString(),
       value:
-        point.value !== null && point.samples >= minSamples ? round(point.value, metric) : null,
+        point.value !== null && point.samples >= minSamples
+          ? roundVital(point.value, metric)
+          : null,
       samples: point.samples,
     })),
     metric,
     percentile: scoped.percentile,
     device: scoped.scope.device,
     environment: scoped.scope.environment,
-    interval: interval as SpeedInterval,
-    range: iso(scoped.range),
+    interval,
+    range: isoRange(scoped.range),
   });
 }
 
@@ -240,29 +255,35 @@ export async function speedRoutes(
   store: SpeedStore,
   scoped: SpeedScoped,
   params: URLSearchParams,
-): Reply<SpeedRouteList> {
+): EngineReply<SpeedRouteList> {
   const page = readPage(params);
   if (!page.ok) return page;
-  const group = params.get("group") ?? "route";
-  if (!groups.has(group)) return invalid("group must be route or path");
+  const group = readChoice(
+    params,
+    "group",
+    SpeedGroup,
+    "route",
+    () => "group must be route or path",
+  );
+  if (!group.ok) return group;
   const minShare = Number(params.get("minShare") ?? defaultShare);
   if (!Number.isFinite(minShare) || minShare < 0 || minShare > 1) {
     return invalid("minShare must be a number from 0 to 1");
   }
-  const found = await store.routes(scoped.scope, scoped.percentile, group as SpeedGroup);
+  const found = await store.routes(scoped.scope, scoped.percentile, group.value);
   if (!found.ok) return found;
-  const byRoute = new Map<string, Map<VitalName, { samples: number; value: number }>>();
+  const byRoute = new Map<string, Map<VitalMetric, { samples: number; value: number }>>();
   for (const stat of found.value) {
     const metrics = byRoute.get(stat.route) ?? new Map();
     metrics.set(stat.metric, { samples: stat.samples, value: stat.value });
     byRoute.set(stat.route, metrics);
   }
   const rows = [...byRoute.entries()].map(([route, metrics]) => {
-    function value(metric: VitalName) {
+    function value(metric: VitalMetric) {
       const stat = metrics.get(metric);
-      return stat && stat.samples >= minSamples ? round(stat.value, metric) : null;
+      return stat && stat.samples >= minSamples ? roundVital(stat.value, metric) : null;
     }
-    function scored(metric: VitalName) {
+    function scored(metric: VitalMetric) {
       const shown = value(metric);
       return shown === null ? null : metricScore(metric, shown);
     }
@@ -306,7 +327,7 @@ export async function speedElements(
   store: SpeedStore,
   scoped: SpeedScoped,
   params: URLSearchParams,
-): Reply<SpeedElementList> {
+): EngineReply<SpeedElementList> {
   const metric = params.get("metric");
   if (!metric || !isVital(metric)) return invalid("metric must be lcp, inp, cls, fcp or ttfb");
   const page = readPage(params);
@@ -320,8 +341,10 @@ export async function speedElements(
   );
   if (!found.ok) return found;
   return ok({
-    data: found.value.rows.map((row) => ({ ...row, value: round(row.value, metric) })),
+    ...pageOut(page.value, found.value, (row) => ({
+      ...row,
+      value: roundVital(row.value, metric),
+    })),
     metric,
-    nextCursor: nextCursor(page.value.offset, found.value.rows.length, found.value.total),
   });
 }

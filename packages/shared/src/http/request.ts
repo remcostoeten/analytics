@@ -7,9 +7,9 @@ import type {
   HttpResult,
   Json,
   Parser,
-  Query,
   RequestInput,
 } from "./types";
+import { withQuery } from "./url";
 
 type Attempt = { method: HttpMethod; url: string };
 
@@ -29,16 +29,6 @@ function failure(
 function excerpt(text: string): Nullable<string> {
   if (text.length === 0) return null;
   return text.length > excerptLength ? `${text.slice(0, excerptLength)}...` : text;
-}
-
-function withQuery(url: string, query: Query | undefined) {
-  const target = new URL(url);
-  for (const [name, value] of Object.entries(query ?? {})) {
-    for (const item of Array.isArray(value) ? value : [value]) {
-      if (item !== null && item !== undefined) target.searchParams.append(name, String(item));
-    }
-  }
-  return target;
 }
 
 function readJson(text: string): { ok: true; value: Json } | { ok: false } {

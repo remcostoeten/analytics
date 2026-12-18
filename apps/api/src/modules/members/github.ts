@@ -1,8 +1,7 @@
 import type { GithubProfile } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
-import type { EngineError } from "@spoar/engine";
+import type { EngineReply } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 import { Type } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
@@ -13,7 +12,7 @@ export type GithubSource = {
 };
 
 export type GithubDirectory = {
-  lookup: (login: string) => Promise<Result<Nullable<GithubProfile>, EngineError>>;
+  lookup: (login: string) => EngineReply<Nullable<GithubProfile>>;
 };
 
 const GithubUser = Type.Object({

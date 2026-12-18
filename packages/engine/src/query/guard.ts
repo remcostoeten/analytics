@@ -1,10 +1,11 @@
-import { err, ok } from "@spoar/shared/result";
+import type { QueryParams } from "@spoar/contract";
+import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 
 import type { EngineError } from "../errors";
-import { engineError } from "../errors";
+import { invalid } from "../errors";
 
-export type QueryParams = { from?: string; to?: string; project?: string };
+export type { QueryParams };
 
 export type PreparedQuery = { text: string; params: string[] };
 
@@ -59,10 +60,6 @@ const paramTypes: { [name: string]: string } = {
   to: "timestamptz",
   project: "text",
 };
-
-function invalid<Value>(message: string): Result<Value, EngineError> {
-  return err(engineError("VALIDATION_FAILED", message));
-}
 
 function isWordStart(char: string) {
   return /[A-Za-z_]/.test(char);

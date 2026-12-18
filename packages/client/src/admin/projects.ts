@@ -11,13 +11,12 @@ import type {
   UpdatedProject,
   UpdateProject,
 } from "@spoar/contract";
-
-import type { Json } from "@spoar/shared/http";
+import type { ProjectID } from "@spoar/shared/semantic";
 
 import { toBody } from "../body";
 import type { ClientResult, Send } from "../types";
 
-export type ProjectsAdmin<Projects extends string> = {
+export type ProjectsAdmin<Projects extends ProjectID> = {
   list: (query?: ProjectsQuery) => ClientResult<ProjectList>;
   get: (project: Projects) => ClientResult<ProjectResponse>;
   create: (project: CreateProject) => ClientResult<CreatedProject>;
@@ -40,7 +39,7 @@ export type ProjectsAdmin<Projects extends string> = {
  * const projects = projectsAdmin<"skriuw">(send);
  * await projects.update("skriuw", { visibility: "private" });
  */
-export function projectsAdmin<Projects extends string>(send: Send): ProjectsAdmin<Projects> {
+export function projectsAdmin<Projects extends ProjectID>(send: Send): ProjectsAdmin<Projects> {
   function projectPath(project: Projects) {
     return `/v2/projects/${encodeURIComponent(project)}`;
   }
@@ -71,9 +70,6 @@ export function projectsAdmin<Projects extends string>(send: Send): ProjectsAdmi
         path: `${projectPath(project)}/keys/check`,
         body: toBody(input),
       }),
-    remove: async (project) => {
-      const result = await send.json<Json>({ method: "DELETE", path: projectPath(project) });
-      return result.ok ? { ok: true, value: null } : result;
-    },
+    remove: (project) => send.remove(projectPath(project)),
   };
 }

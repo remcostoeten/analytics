@@ -1,16 +1,18 @@
-import { err, ok } from "@spoar/shared/result";
+import { ok } from "@spoar/shared/result";
 import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
+import type { TrafficFilter } from "@spoar/contract";
 import type { Day, ProjectID } from "@spoar/shared/semantic";
 
-import { dayStart, shiftDay } from "../anomalies/days";
+import { sqlList } from "../db/sql";
 import type { Dimension } from "../define";
 import { findDimension } from "../dimensions";
-import { engineError } from "../errors";
+import { invalid } from "../errors";
 import type { AnomalySource } from "../ports/anomalies";
-import type { Metric, ReadScope, Traffic } from "../ports";
+import type { Metric, ReadScope } from "../ports";
 import { aggregateQuery } from "../reads/aggregate";
 import { scopedEvents } from "../reads/scope";
+import { dayStart, shiftDay } from "../utilities/days";
 import type { Database } from "./drizzle";
 import { attempt, numeric, selectRows, textual } from "./drizzle-rows";
 
@@ -19,7 +21,7 @@ const pageviews: Metric = { kind: "built-in", name: "pageviews" };
 const valueLimit = 50;
 const utcDay = sql`to_char(e.ts AT TIME ZONE 'UTC', 'YYYY-MM-DD')`;
 
-function scope(project: ProjectID, from: Day, to: Day, traffic: Traffic): ReadScope {
+function scope(project: ProjectID, from: Day, to: Day, traffic: TrafficFilter): ReadScope {
   return {
     projectIds: [project],
     from: dayStart(from),
@@ -38,13 +40,6 @@ function daysFrom(from: Day, to: Day) {
   const days: Day[] = [];
   for (let day = from; day <= to; day = shiftDay(day, 1)) days.push(day);
   return days;
-}
-
-function dayList(days: Day[]) {
-  return sql.join(
-    days.map((day) => sql`${day}`),
-    sql`, `,
-  );
 }
 
 /**
@@ -115,7 +110,7 @@ export function drizzleAnomalies(db: Database): AnomalySource {
       }),
     breakdown: async (project, name, days) => {
       const dimension = findDimension(name);
-      if (!dimension) return err(engineError("VALIDATION_FAILED", `No dimension ${name}`));
+      if (!dimension) return invalid(`No dimension ${name}`);
       const sorted = [...days].sort();
       const first = sorted[0];
       const last = sorted.at(-1);
@@ -128,7 +123,7 @@ export function drizzleAnomalies(db: Database): AnomalySource {
           sql`WITH counted AS (
               SELECT left(a.k, 10) AS day, substr(a.k, 12) AS value, a.m0 AS visitors, a.m1 AS pageviews
               FROM (${aggregated(read, key, [dimension], [visitors, pageviews])}) a
-              WHERE a.k IS NOT NULL AND left(a.k, 10) IN (${dayList(days)})
+              WHERE a.k IS NOT NULL AND left(a.k, 10) IN (${sqlList(days)})
             ),
             picked AS (
               SELECT value FROM counted GROUP BY value

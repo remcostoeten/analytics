@@ -1,24 +1,20 @@
-import type { Result } from "@spoar/shared/result";
-import type { Nullable, ProjectID } from "@spoar/shared/semantic";
+import type {
+  SpeedDevice,
+  SpeedEnvironment,
+  SpeedGroup,
+  SpeedInterval,
+  VitalMetric,
+} from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 
-import type { EngineError } from "../errors";
-import type { VitalName } from "../speed/score";
-import type { Environment } from "./reads";
+import type { EngineReply } from "../errors";
+import type { Counted, Offset } from "./paging";
+import type { ReadScope } from "./reads";
 
-export type SpeedDevice = "mobile" | "desktop" | "all";
+export type { SpeedDevice, SpeedEnvironment, SpeedGroup, SpeedInterval };
 
-export type SpeedEnvironment = Environment;
-
-export type SpeedInterval = "hour" | "day";
-
-export type SpeedGroup = "route" | "path";
-
-export type SpeedScope = {
-  projectIds: ProjectID[];
-  from: Date;
-  to: Date;
+export type SpeedScope = Pick<ReadScope, "projectIds" | "from" | "to" | "environment"> & {
   device: SpeedDevice;
-  environment: SpeedEnvironment;
   route: string | null;
   path: string | null;
   country: string | null;
@@ -27,7 +23,7 @@ export type SpeedScope = {
 };
 
 export type VitalStat = {
-  metric: VitalName;
+  metric: VitalMetric;
   samples: number;
   value: number;
   good: number;
@@ -37,27 +33,29 @@ export type VitalStat = {
 
 export type VitalPoint = { bucket: Date; samples: number; value: number | null };
 
-export type RouteStat = { route: string; metric: VitalName; samples: number; value: number };
+export type RouteStat = { route: string; metric: VitalMetric; samples: number; value: number };
 
 export type ElementStat = { selector: string; route: string; samples: number; value: number };
 
-type Read<Value> = Promise<Result<Value, EngineError>>;
-
 export type SpeedStore = {
-  summary: (scope: SpeedScope, percentile: number) => Read<VitalStat[]>;
+  summary: (scope: SpeedScope, percentile: number) => EngineReply<VitalStat[]>;
   series: (
     scope: SpeedScope,
     percentile: number,
-    metric: VitalName,
+    metric: VitalMetric,
     interval: SpeedInterval,
-  ) => Read<VitalPoint[]>;
-  routes: (scope: SpeedScope, percentile: number, group: SpeedGroup) => Read<RouteStat[]>;
+  ) => EngineReply<VitalPoint[]>;
+  routes: (scope: SpeedScope, percentile: number, group: SpeedGroup) => EngineReply<RouteStat[]>;
   elements: (
     scope: SpeedScope,
     percentile: number,
-    metric: VitalName,
+    metric: VitalMetric,
     minSamples: number,
-    page: { limit: number; offset: number },
-  ) => Read<{ rows: ElementStat[]; total: number }>;
-  rollup: (from: Date, to: Date, now: Date) => Read<{ rowsWritten: number; rowsDeleted: number }>;
+    page: Offset,
+  ) => EngineReply<Counted<ElementStat>>;
+  rollup: (
+    from: Date,
+    to: Date,
+    now: Date,
+  ) => EngineReply<{ rowsWritten: number; rowsDeleted: number }>;
 };

@@ -5,7 +5,7 @@ import type { SQL } from "drizzle-orm";
 import { llmEvent } from "../llm/admit";
 import type { LlmScope, LlmStore } from "../ports/llm";
 import type { Database } from "./drizzle";
-import { attempt, numeric, rounded, selectRows, textual } from "./drizzle-rows";
+import { attempt, nullableText, numeric, rounded, selectRows, textual } from "./drizzle-rows";
 import type { Row } from "./drizzle-rows";
 
 const groupLimit = 50;
@@ -51,7 +51,7 @@ function totalsOf(row: Row): LlmTotals {
 }
 
 function groupOf(row: Row): LlmGroup {
-  return { name: row.name === null ? null : textual(row.name), ...totalsOf(row) };
+  return { name: nullableText(row.name), ...totalsOf(row) };
 }
 
 /**

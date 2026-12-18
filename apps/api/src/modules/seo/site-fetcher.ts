@@ -15,7 +15,7 @@ export type Page = {
   offsite: Nullable<string>;
 };
 
-export type Unanswered = { answered: false; reason: string };
+type Unanswered = { answered: false; reason: string };
 
 export type Fetched = Page | Unanswered;
 
