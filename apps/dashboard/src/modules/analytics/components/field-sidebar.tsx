@@ -8,12 +8,12 @@ import { Link } from "@/shared/ui/link";
 import { formatDimensionValue, formatMetric } from "../format";
 import { fieldGroups } from "../logs";
 import { dimensionLabel, viewQuery, withFilter } from "../view-state";
-import type { FilterDimension, ViewState } from "../view-state";
+import type { FilterDimension, ViewProps } from "../view-state";
 import { topListQuery } from "../queries";
 import { useTopList } from "./breakdown-sections";
 import type { Prefetchable } from "@/shared/query/read";
 
-type Props = { scope: ProjectScope; state: ViewState; path: string };
+type Props = ViewProps;
 
 type FieldProps = Props & { field: FilterDimension };
 

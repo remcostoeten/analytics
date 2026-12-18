@@ -1,7 +1,7 @@
 import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
-import { PageQuery, ProjectParams, RangeQuery } from "./common";
+import { PageQuery, ProjectId, ProjectParams, RangeQuery } from "./common";
 import { Period } from "./enums";
 import { dataOf, Day, listOf, nullable, oneOf, Timestamp } from "./schema";
 import anomalyList from "../fixtures/AnomalyList/valid/referrer-spike.json";
@@ -77,7 +77,7 @@ export const TrafficAnomaly = Type.Object(
       maxLength: 128,
       description: "The anomaly id (`anm_...`).",
     }),
-    project: Type.String({ minLength: 1, maxLength: 128, description: "The project id." }),
+    project: ProjectId,
     day: Day,
     metric: AnomalyMetric,
     direction: AnomalyDirection,

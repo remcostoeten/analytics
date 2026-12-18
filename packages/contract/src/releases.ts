@@ -3,7 +3,7 @@ import type { Static } from "@sinclair/typebox";
 
 import { Range, RangeQuery } from "./common";
 import { maxReleaseLength } from "./limits";
-import { listOf, nullable } from "./schema";
+import { listOf, nullable, Timestamp } from "./schema";
 import compareTwo from "../fixtures/ReleaseComparison/valid/two.json";
 import listTwo from "../fixtures/ReleaseList/valid/two.json";
 
@@ -34,11 +34,11 @@ const Vital = Type.Object({
 export const Release = Type.Object({
   name: ReleaseName,
   firstSeen: Type.String({
-    format: "date-time",
+    ...Timestamp,
     description: "The release's first event in the range.",
   }),
   lastSeen: Type.String({
-    format: "date-time",
+    ...Timestamp,
     description: "The release's last event in the range.",
   }),
   visitors: Type.Integer({ minimum: 0 }),

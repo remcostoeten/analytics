@@ -16,7 +16,7 @@ import {
   maxReleaseLength,
   maxTextLength,
 } from "./limits";
-import { nullable } from "./schema";
+import { nullable, Timestamp } from "./schema";
 import browserBatch from "../fixtures/IngestEnvelope/valid/browser-batch.json";
 import serverEvent from "../fixtures/IngestEnvelope/valid/server-event.json";
 import ingestResult from "../fixtures/IngestResult/valid/partly-rejected.json";
@@ -179,7 +179,7 @@ export const WireEvent = Type.Object(
         "The event name: a built-in such as `pageview`, `click` or `error`, or your own custom name.",
     }),
     ts: Type.String({
-      format: "date-time",
+      ...Timestamp,
       description:
         "When the event happened, by the sender's clock. Ingest shifts it by the gap between `sentAt` and the time the batch arrived, so a wrong clock does not misplace it.",
     }),
@@ -215,7 +215,7 @@ export const IngestEnvelope = Type.Object(
   {
     v: Type.Literal(1, { description: "The envelope version; always `1`." }),
     sentAt: Type.String({
-      format: "date-time",
+      ...Timestamp,
       description: "When the sender sent the batch, by its own clock. Used to correct each `ts`.",
     }),
     events: Type.Array(WireEvent, {

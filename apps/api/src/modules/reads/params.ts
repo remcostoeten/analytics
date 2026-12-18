@@ -6,21 +6,25 @@ import {
   isOneOf,
   TrafficFilter,
 } from "@spoar/contract";
-import type { Choices } from "@spoar/contract";
+import type { Choices, List } from "@spoar/contract";
 import { findDimension, invalid } from "@spoar/engine";
 import type { Counted, EngineError, Metric, Offset, Range, ReadFilter } from "@spoar/engine";
 import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 
 import { exportPageSize } from "./export";
+import { dayMs } from "../../lib/days";
 
 export type { Range };
 
 export type Scoped<Scope, Extra = Record<never, never>> = { scope: Scope; range: Range } & Extra;
 
 const hourMs = 60 * 60 * 1000;
-const dayMs = 24 * hourMs;
-const periods = { "24h": 1, "7d": 7, "30d": 30, "90d": 90 } as const;
+const periodDays = new Map([
+  ["7d", 7],
+  ["30d", 30],
+  ["90d", 90],
+]);
 const builtIns = new Set<string>(builtInMetrics);
 // A filter parameter such as filter[country] or filter[prop:plan].
 const filterParameter = /^filter\[([^\]]+)\]$/;
@@ -68,7 +72,7 @@ export function readRange(params: URLSearchParams, now: Date): Result<Range, Eng
     start.setUTCFullYear(start.getUTCFullYear() - 1);
     return ok({ from: start, to: end });
   }
-  const days = periods[period as keyof typeof periods];
+  const days = periodDays.get(period);
   if (!days) return invalid(`Unknown period ${period}`);
   return ok({ from: new Date(end.getTime() - days * dayMs), to: end });
 }
@@ -213,6 +217,50 @@ export function limitCap(params: URLSearchParams): number {
 }
 
 /**
+ * @name readLimit
+ * @description `limit` as a whole number from 1 to `max`, or `fallback` when it is missing.
+ *
+ * @example
+ * readLimit(params, { fallback: 20, max: 100 }); // ok(20)
+ */
+export function readLimit(
+  params: URLSearchParams,
+  { fallback, max }: { fallback: number; max: number },
+): Result<number, EngineError> {
+  const limit = Number(params.get("limit") ?? fallback);
+  return Number.isInteger(limit) && limit >= 1 && limit <= max
+    ? ok(limit)
+    : invalid(`limit must be a whole number from 1 to ${max}`);
+}
+
+/**
+ * @name encodeCursor
+ * @description Writes a list position as an opaque `cursor`: base64url JSON.
+ *
+ * @example
+ * encodeCursor({ o: 3 }); // "eyJvIjozfQ"
+ */
+export function encodeCursor(position: unknown): string {
+  return Buffer.from(JSON.stringify(position)).toString("base64url");
+}
+
+/**
+ * @name decodeCursor
+ * @description Reads the value inside an opaque `cursor`, or null when it is not base64url JSON.
+ * The caller still checks its shape.
+ *
+ * @example
+ * decodeCursor("eyJvIjozfQ"); // { o: 3 }
+ */
+export function decodeCursor(cursor: string): unknown {
+  try {
+    return JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
+/**
  * @name readPage
  * @description `limit` (1 to 100, default 20) and the offset in an opaque `cursor`.
  *
@@ -220,22 +268,15 @@ export function limitCap(params: URLSearchParams): number {
  * readPage(params); // ok({ limit: 20, offset: 0 })
  */
 export function readPage(params: URLSearchParams): Result<Offset, EngineError> {
-  const limit = Number(params.get("limit") ?? defaultLimit);
-  const cap = limitCap(params);
-  if (!Number.isInteger(limit) || limit < 1 || limit > cap) {
-    return invalid(`limit must be a whole number from 1 to ${cap}`);
-  }
+  const limit = readLimit(params, { fallback: defaultLimit, max: limitCap(params) });
+  if (!limit.ok) return limit;
   const cursor = params.get("cursor");
-  if (!cursor) return ok({ limit, offset: 0 });
-  try {
-    const decoded: unknown = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
-    const offset =
-      typeof decoded === "object" && decoded !== null && "o" in decoded ? decoded.o : null;
-    if (typeof offset === "number" && Number.isInteger(offset) && offset >= 0)
-      return ok({ limit, offset });
-  } catch {
-    return invalid("cursor is not valid");
-  }
+  if (!cursor) return ok({ limit: limit.value, offset: 0 });
+  const decoded = decodeCursor(cursor);
+  const offset =
+    typeof decoded === "object" && decoded !== null && "o" in decoded ? decoded.o : null;
+  if (typeof offset === "number" && Number.isInteger(offset) && offset >= 0)
+    return ok({ limit: limit.value, offset });
   return invalid("cursor is not valid");
 }
 
@@ -248,7 +289,7 @@ export function readPage(params: URLSearchParams): Result<Offset, EngineError> {
  */
 export function nextCursor(offset: number, count: number, total: number): string | null {
   const next = offset + count;
-  return next < total ? Buffer.from(JSON.stringify({ o: next })).toString("base64url") : null;
+  return next < total ? encodeCursor({ o: next }) : null;
 }
 
 /**
@@ -284,7 +325,7 @@ export function pageOut<Row, Shaped>(
   page: Offset,
   found: Counted<Row>,
   shape: (row: Row) => Shaped,
-): { data: Shaped[]; nextCursor: string | null } {
+): List<Shaped> {
   return {
     data: found.rows.map((row) => shape(row)),
     nextCursor: nextCursor(page.offset, found.rows.length, found.total),

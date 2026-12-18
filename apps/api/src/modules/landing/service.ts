@@ -1,6 +1,8 @@
-import type { Nullable, Path, Timestamp } from "@spoar/shared/semantic";
+import type { Milliseconds, Nullable, Path, Timestamp } from "@spoar/shared/semantic";
 import { Type } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
+
+import type { GeoStatus } from "../../geo";
 
 export type ApiRoute = {
   method: string;
@@ -14,14 +16,16 @@ export type RouteEntry = { method: string; path: Path; summary: string };
 
 export type RouteGroup = ApiTag & { routes: RouteEntry[] };
 
+export type DatabaseCheck = { ok: boolean; latencyMs: Milliseconds };
+
 export type HealthView = {
   ok: true;
   version: string;
   time: Timestamp;
   runtime: string;
   bootedAt: Timestamp;
-  geo: { city: Nullable<string>; asn: Nullable<string>; loadMs: number };
-  database: Nullable<{ ok: boolean; latencyMs: number }>;
+  geo: GeoStatus;
+  database: Nullable<DatabaseCheck>;
   commit: Nullable<string>;
 };
 

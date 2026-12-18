@@ -2,6 +2,7 @@ import type { ApiToken, Member, ProjectResponse } from "@spoar/contract";
 import type { ClientError } from "@spoar/client";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
+import type { ProjectID } from "@spoar/shared/semantic";
 import { cacheLife } from "next/cache";
 
 import { serverClient } from "@/shared/api/server-client";
@@ -54,7 +55,7 @@ export async function listMembers(): Promise<Result<Member[], ClientError>> {
  * if (found.ok) render(found.value);
  */
 export async function readProject(
-  project: string,
+  project: ProjectID,
 ): Promise<Result<ProjectResponse["data"], ClientError>> {
   "use cache: private";
   const api = await serverClient();

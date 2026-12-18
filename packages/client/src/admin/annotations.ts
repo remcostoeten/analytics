@@ -6,12 +6,12 @@ import type {
   AnnotationsQuery,
 } from "@spoar/contract";
 import type { Json } from "@spoar/shared/http";
-import type { Nullable } from "@spoar/shared/semantic";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import { iso } from "../scope";
 import type { ClientResult, Send } from "../types";
 
-type CalendarDate = `${number}-${number}-${number}`;
+export type CalendarDate = `${number}-${number}-${number}`;
 
 export type AnnotationDate = Date | CalendarDate | `${CalendarDate}T${string}`;
 
@@ -30,7 +30,7 @@ export type AnnotationChanges = {
   [Key in keyof AnnotationInput]-?: Required<Pick<AnnotationInput, Key>> & Partial<AnnotationInput>;
 }[keyof AnnotationInput];
 
-export type AnnotationsAdmin<Projects extends string> = {
+export type AnnotationsAdmin<Projects extends ProjectID> = {
   list: (project: Projects, query?: AnnotationsQuery) => ClientResult<AnnotationList>;
   create: (project: Projects, annotation: AnnotationInput) => ClientResult<Annotation>;
   update: (project: Projects, id: string, changes: AnnotationChanges) => ClientResult<Annotation>;
@@ -60,7 +60,9 @@ function annotationBody(fields: Partial<AnnotationInput>) {
  * const annotations = annotationsAdmin<"skriuw">(send);
  * await annotations.create("skriuw", { title: "v2.0 released", date: new Date(), kind: "release" });
  */
-export function annotationsAdmin<Projects extends string>(send: Send): AnnotationsAdmin<Projects> {
+export function annotationsAdmin<Projects extends ProjectID>(
+  send: Send,
+): AnnotationsAdmin<Projects> {
   function listPath(project: Projects) {
     return `/v2/projects/${encodeURIComponent(project)}/annotations`;
   }

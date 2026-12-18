@@ -13,7 +13,7 @@ import { Elysia, t } from "elysia";
 
 import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { errorResponses } from "../../plugins/error-responses";
+import { readResponses } from "../../plugins/error-responses";
 import { readGate } from "../reads/guard";
 import type { ReadsOptions } from "../reads/guard";
 import {
@@ -28,7 +28,6 @@ import {
 import { issuesQuery, pagingQuery } from "../reads/query";
 
 const tags = ["Issues"];
-const responses = { ...errorResponses, 429: errorResponses[400] };
 const issueParams = t.Composite([
   ProjectParams,
   t.Object({ issue: t.String({ description: "The issue id (`iss_...`)." }) }),
@@ -67,8 +66,8 @@ export function issuesModule(deps: AccessDeps, options: ReadsOptions, docsBase: 
       {
         query: issuesQuery,
         params: ProjectParams,
-        access: "detail",
-        response: { 200: IssueList, ...responses },
+        projectAccess: "detail",
+        response: { 200: IssueList, ...readResponses },
         detail: {
           summary: "Issues",
           description: "Grouped errors, most recently seen first; `status` narrows the list.",
@@ -84,8 +83,8 @@ export function issuesModule(deps: AccessDeps, options: ReadsOptions, docsBase: 
         ),
       {
         params: issueParams,
-        access: "detail",
-        response: { 200: IssueResponse, ...responses },
+        projectAccess: "detail",
+        response: { 200: IssueResponse, ...readResponses },
         detail: { summary: "One issue", description: "By its `iss_` id.", tags },
       },
     )
@@ -98,8 +97,8 @@ export function issuesModule(deps: AccessDeps, options: ReadsOptions, docsBase: 
       {
         query: pagingQuery,
         params: issueParams,
-        access: "detail",
-        response: { 200: IssueEventList, ...responses },
+        projectAccess: "detail",
+        response: { 200: IssueEventList, ...readResponses },
         detail: {
           summary: "An issue's events",
           description: "Newest first, with the parsed stack, breadcrumbs, release and device.",
@@ -115,9 +114,9 @@ export function issuesModule(deps: AccessDeps, options: ReadsOptions, docsBase: 
         ),
       {
         params: issueParams,
-        access: "admin",
+        projectAccess: "admin",
         body: UpdateIssue,
-        response: { 200: UpdatedIssue, ...responses },
+        response: { 200: UpdatedIssue, ...readResponses },
         detail: {
           summary: "Resolve, ignore or reopen an issue",
           description: "A resolved issue that happens again reopens as a regression.",
@@ -131,8 +130,8 @@ export function issuesModule(deps: AccessDeps, options: ReadsOptions, docsBase: 
         gate.answer(request, caller, project, set, "private", (_, id) => listErrorRules(store, id)),
       {
         params: ProjectParams,
-        access: "admin",
-        response: { 200: ErrorRuleList, ...responses },
+        projectAccess: "admin",
+        response: { 200: ErrorRuleList, ...readResponses },
         detail: {
           summary: "Error rules",
           description:
@@ -152,9 +151,9 @@ export function issuesModule(deps: AccessDeps, options: ReadsOptions, docsBase: 
       },
       {
         params: ProjectParams,
-        access: "admin",
+        projectAccess: "admin",
         body: CreateErrorRule,
-        response: { 201: ErrorRuleResponse, ...responses },
+        response: { 201: ErrorRuleResponse, ...readResponses },
         detail: {
           summary: "Add an error rule",
           description:
@@ -173,8 +172,8 @@ export function issuesModule(deps: AccessDeps, options: ReadsOptions, docsBase: 
       },
       {
         params: ruleParams,
-        access: "admin",
-        response: { 204: t.Void(), ...responses },
+        projectAccess: "admin",
+        response: { 204: t.Void(), ...readResponses },
         detail: {
           summary: "Remove an error rule",
           description: "Deleting a `mute_iss_<id>` rule unmutes and reopens the issue.",

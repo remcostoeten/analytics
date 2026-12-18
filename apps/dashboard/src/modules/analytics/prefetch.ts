@@ -1,4 +1,5 @@
 import type { Client } from "@spoar/client";
+import type { ProjectID } from "@spoar/shared/semantic";
 import type { QueryClient } from "@tanstack/react-query";
 
 import { prefetchReads } from "@/shared/query/read";
@@ -42,7 +43,7 @@ function tail(rest: string, prefix: string) {
  * @example
  * prefetchHref(queryClient, browserClient(), "/projects/skriuw/speed/inp?device=mobile");
  */
-export function prefetchHref(client: QueryClient, api: Client<string>, href: string) {
+export function prefetchHref(client: QueryClient, api: Client<ProjectID>, href: string) {
   const target = parseTarget(href);
   const match = projectPath.exec(target.pathname);
   if (!match?.[1]) return;

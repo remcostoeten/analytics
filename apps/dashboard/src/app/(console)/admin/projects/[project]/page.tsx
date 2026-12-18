@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import type { ProjectID } from "@spoar/shared/semantic";
 
 import { ConnectionStatus } from "@/modules/admin/components/connection-status";
 import { KeyCheck } from "@/modules/admin/components/key-check";
@@ -16,14 +17,14 @@ import { serverClient } from "@/shared/api/server-client";
 import { Heading } from "@/shared/ui/heading";
 import { Tip } from "@/shared/ui/tip";
 
-type Props = { params: Promise<{ project: string }> };
+type Props = { params: Promise<{ project: ProjectID }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { project } = await params;
   return { title: decodeURIComponent(project) };
 }
 
-async function Connection({ project }: { project: string }) {
+async function Connection({ project }: { project: ProjectID }) {
   const api = await serverClient();
   const overview = await api.project(project).overview();
   return overview.ok ? (
@@ -33,7 +34,7 @@ async function Connection({ project }: { project: string }) {
   );
 }
 
-async function KeyCheckSection({ project }: { project: string }) {
+async function KeyCheckSection({ project }: { project: ProjectID }) {
   const api = await serverClient();
   const status = await api.projects.keyStatus(project);
   return status.ok ? (

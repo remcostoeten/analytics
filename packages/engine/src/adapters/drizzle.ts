@@ -1,6 +1,5 @@
 import type { Props } from "@spoar/contract";
 import { hasKeys, orNull } from "@spoar/shared/records";
-import { err, ok } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 import { and, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
@@ -17,12 +16,12 @@ import {
 } from "../db/schema";
 import type { EventDraft } from "../draft";
 import { groupsKey } from "../groups";
-import { engineError } from "../errors";
 import type { EventStore, ProjectStore, RateLimiter } from "../ports";
 import { serverVisitor } from "../reads/server-visitor";
 import { botLabel } from "../signals/verdict";
 import { vitalRow } from "../speed/vitals";
 import type { VitalRow } from "../speed/vitals";
+import { attempt, selectRows } from "./drizzle-rows";
 
 export type Database = PgDatabase<PgQueryResultHKT>;
 
@@ -146,17 +145,6 @@ function timestamp(value: string) {
   return sql`${value}::timestamptz`;
 }
 
-type Row = { [column: string]: unknown };
-
-async function rowsOf(db: Database, query: SQL): Promise<Row[]> {
-  const result: unknown = await db.execute(query);
-  if (Array.isArray(result)) return result;
-  if (typeof result === "object" && result !== null && "rows" in result) {
-    return Array.isArray(result.rows) ? result.rows : [];
-  }
-  return [];
-}
-
 function experiment(props: Props): Nullable<Meta> {
   const { experiment: name, variant } = props;
   return typeof name === "string" && typeof variant === "string" ? { [name]: variant } : null;
@@ -273,7 +261,7 @@ async function upsertSessionAndVisitor(db: Database, group: EventDraft[]) {
   if (!first || !last) return { visitorInternal: false, sessionInternal: false };
   const session = sessionUpsert(db, first, last, group);
   const visitor = visitorUpsert(db, last, group);
-  const [row] = await rowsOf(
+  const [row] = await selectRows(
     db,
     sql`WITH upserted_session AS (${session.getSQL()}) ${visitor.getSQL()}`,
   );
@@ -310,22 +298,6 @@ async function markInternal(db: Database, group: EventDraft[]) {
     );
 }
 
-function describe(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
-}
-
-/**
- * @name unavailable
- * @description An `UNAVAILABLE` engine error for a failed database call, keeping the driver's
- * message as the cause for the logs.
- *
- * @example
- * return unavailable("Could not read projects", error);
- */
-export function unavailable(message: string, error: unknown) {
-  return err({ ...engineError("UNAVAILABLE", message), cause: new Error(describe(error)) });
-}
-
 const sampleAfter = 100;
 
 function issueGroups(drafts: EventDraft[]) {
@@ -340,7 +312,7 @@ async function groupIssue(db: Database, group: EventDraft[]) {
   const last = group.at(-1);
   if (!first?.issue || !last?.issue) return;
   const releases = group.map((draft) => draft.issue?.release).filter((release) => release);
-  const [row] = await rowsOf(
+  const [row] = await selectRows(
     db,
     sql`
     INSERT INTO issues (project_id, fingerprint, title, culprit, level, count, visitors, first_seen, last_seen,
@@ -460,7 +432,7 @@ async function insertRows(db: Database, drafts: EventDraft[]) {
     .returning({ id: events.fingerprint });
   const vitals = vitalsUpsert(db, drafts);
   if (!vitals) return new Set((await insert).map((row) => row.id));
-  const rows = await rowsOf(
+  const rows = await selectRows(
     db,
     sql`WITH upserted_vitals AS (${vitals.getSQL()}) ${insert.getSQL()}`,
   );
@@ -486,8 +458,8 @@ async function insertRows(db: Database, drafts: EventDraft[]) {
  */
 export function drizzleStore(db: Database): EventStore {
   return {
-    insertEvents: async (drafts) => {
-      try {
+    insertEvents: (drafts) =>
+      attempt("Could not store events", async () => {
         const inserted = await insertRows(db, drafts);
         await groupIssues(
           db,
@@ -496,25 +468,18 @@ export function drizzleStore(db: Database): EventStore {
           ),
         );
         const ids = drafts.map((draft) => draft.event.id);
-        return ok({
+        return {
           inserted: ids.filter((id) => inserted.has(id)),
           duplicates: ids.filter((id) => !inserted.has(id)),
-        });
-      } catch (error) {
-        return unavailable("Could not store events", error);
-      }
-    },
-    upsertSessions: async (drafts) => {
-      try {
+        };
+      }),
+    upsertSessions: (drafts) =>
+      attempt("Could not store sessions", async () => {
         for (const group of groupBySession(drafts)) {
           const upserted = await upsertSessionAndVisitor(db, group);
           if (upserted.visitorInternal && !upserted.sessionInternal) await markInternal(db, group);
         }
-        return ok(undefined);
-      } catch (error) {
-        return unavailable("Could not store sessions", error);
-      }
-    },
+      }),
   };
 }
 
@@ -530,8 +495,8 @@ const keyUsageWindowMs = 60_000;
  * await projects.byPublicKey("pk_live_3f9c2a7d");
  */
 export function drizzleProjects(db: Database): ProjectStore {
-  async function find(where: SQL) {
-    try {
+  function find(where: SQL) {
+    return attempt("Could not read projects", async () => {
       const [row] = await db
         .select({
           id: projects.id,
@@ -543,10 +508,8 @@ export function drizzleProjects(db: Database): ProjectStore {
         .from(projects)
         .where(where)
         .limit(1);
-      return ok(row ?? null);
-    } catch (error) {
-      return unavailable("Could not read projects", error);
-    }
+      return row ?? null;
+    });
   }
   return {
     byPublicKey: (key) => find(eq(projects.publicKey, key)),
@@ -560,7 +523,7 @@ export function drizzleProjects(db: Database): ProjectStore {
           ? { publicKeyUsedAt: at, publicKeyUsedOrigin: origin }
           : { secretKeyUsedAt: at, secretKeyUsedOrigin: origin };
       const stale = new Date(at.getTime() - keyUsageWindowMs);
-      try {
+      return attempt("Could not record the key usage", async () => {
         await db
           .update(projects)
           .set(set)
@@ -576,10 +539,7 @@ export function drizzleProjects(db: Database): ProjectStore {
               ),
             ),
           );
-        return ok(undefined);
-      } catch (error) {
-        return unavailable("Could not record the key usage", error);
-      }
+      });
     },
   };
 }

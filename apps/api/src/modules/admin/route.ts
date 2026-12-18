@@ -1,16 +1,17 @@
 import { AdminMetrics } from "@spoar/contract";
-import type { BotReason } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
 import type { OpsStore } from "@spoar/engine";
+import { err } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 import { Elysia } from "elysia";
 
 import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { failure } from "../../plugins/error-handler";
+import { rejectWith } from "../../plugins/error-handler";
 import { errorResponses } from "../../plugins/error-responses";
+import { dayMs } from "../../lib/days";
 
-const dayMs = 24 * 60 * 60 * 1000;
+type AdminOptions = { ops: Nullable<OpsStore>; clock: () => Date };
 
 /**
  * @name adminModule
@@ -21,23 +22,17 @@ const dayMs = 24 * 60 * 60 * 1000;
  * @example
  * app.use(adminModule(deps, { ops, clock }, docsBase));
  */
-export function adminModule(
-  deps: AccessDeps,
-  options: { ops: Nullable<OpsStore>; clock: () => Date },
-  docsBase: string,
-) {
+export function adminModule(deps: AccessDeps, options: AdminOptions, docsBase: string) {
+  const reject = rejectWith(docsBase);
+
   return new Elysia({ name: "admin" }).use(access(deps, docsBase)).get(
     "/admin/metrics",
     async ({ set }) => {
       set.headers["cache-control"] = "private, no-store";
       const found = options.ops
         ? await options.ops.metrics(new Date(options.clock().getTime() - dayMs))
-        : { ok: false as const, error: engineError("UNAVAILABLE", "No operations store") };
-      if (!found.ok) {
-        const failed = failure(found.error, set.headers, docsBase);
-        set.status = failed.status;
-        return failed.body;
-      }
+        : err(engineError("UNAVAILABLE", "No operations store"));
+      if (!found.ok) return reject(found.error, set);
       const metrics = found.value;
       return {
         data: {
@@ -46,7 +41,7 @@ export function adminModule(
             last24h: {
               scoredAbove50: metrics.bots.scoredAbove50,
               topReasons: metrics.bots.topReasons.map((row) => ({
-                reason: row.reason as BotReason,
+                reason: row.reason,
                 events: row.events,
               })),
             },

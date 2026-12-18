@@ -2,6 +2,7 @@
 
 import type { ProjectScope } from "@spoar/client";
 import type { SeoAudit, SeoCheck, SeoPage } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 import { Fragment, useState } from "react";
 
 import { ReadFailure, RefreshNote } from "@/modules/session/components/read-failure";
@@ -124,7 +125,7 @@ function PageFacts({ page }: { page: SeoPage }) {
 }
 
 function PageTable({ pages }: { pages: readonly SeoPage[] }) {
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<Nullable<string>>(null);
   return (
     <div className="table-scroll">
       <table className="data-table">

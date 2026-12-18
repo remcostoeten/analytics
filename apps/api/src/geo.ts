@@ -6,12 +6,13 @@ import { maxmindLocation, maxmindNetwork } from "@spoar/engine/adapters/maxmind"
 import type { GeoLookup } from "@spoar/engine";
 import type { Nullable } from "@spoar/shared/semantic";
 
-export type GeoSource = {
-  lookup: GeoLookup;
+export type GeoStatus = {
   city: Nullable<string>;
   asn: Nullable<string>;
   loadMs: number;
 };
+
+export type GeoSource = GeoStatus & { lookup: GeoLookup };
 
 type Props = {
   explicit: Nullable<string>;

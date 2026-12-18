@@ -1,6 +1,7 @@
 import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
+import { ProjectId } from "./common";
 import { Visibility } from "./enums";
 import { Count, dataOf, listOf, nullable, oneOf, Timestamp } from "./schema";
 import checkKeys from "../fixtures/CheckKeys/valid/with-secret.json";
@@ -15,13 +16,6 @@ import rotatedKey from "../fixtures/RotatedKey/valid/secret.json";
 import updateProject from "../fixtures/UpdateProject/valid/make-public.json";
 import updatedProject from "../fixtures/UpdatedProject/valid/make-public.json";
 
-const ProjectId = Type.String({
-  minLength: 1,
-  maxLength: 64,
-  pattern: "^[a-z0-9][a-z0-9.-]*$",
-  description:
-    "The project id used in every `/v2/projects/{project}` path: lowercase letters, digits, dots and dashes. It cannot be changed.",
-});
 const ProjectName = Type.String({ minLength: 1, maxLength: 128, description: "Display name." });
 const Domain = Type.String({
   minLength: 1,
@@ -80,7 +74,7 @@ const PublicKey = Type.String({
 const KeyUse = Type.Object(
   {
     lastUsedAt: nullable(
-      Type.String({ format: "date-time", description: "When the key last authorized a batch." }),
+      Type.String({ ...Timestamp, description: "When the key last authorized a batch." }),
     ),
     lastUsedOrigin: nullable(
       Type.String({
@@ -311,7 +305,7 @@ export const KeyCheck = Type.Object(
     accepted: Count,
     rejected: Count,
     since: Type.String({
-      format: "date-time",
+      ...Timestamp,
       description:
         "Where the counts start: when the public key was generated, or 7 days back when that is longer.",
     }),

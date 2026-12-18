@@ -15,10 +15,11 @@ import { splitTitle } from "../issues";
 import { issuesQuery } from "../queries";
 import { clearFiltersHref, issueStatuses, viewQuery } from "../view-state";
 import type { ProjectView } from "../use-view";
+import type { ViewProps } from "../view-state";
 import { StatusBadge } from "./status-badge";
 import { NextPage } from "./next-page";
 
-type Props = Pick<ProjectView, "scope" | "state" | "cursor"> & { path: string };
+type Props = ViewProps & Pick<ProjectView, "cursor">;
 
 export function IssueStatusTabs({ path, state }: Pick<Props, "path" | "state">) {
   return (

@@ -3,6 +3,7 @@ import type { PropType } from "@spoar/contract";
 import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
+import { sqlList } from "../db/sql";
 import { groupsKey } from "../groups";
 import type {
   CatalogEntry,
@@ -45,13 +46,6 @@ function humanEvents() {
   // The literal threshold and flags let Postgres prove the events_human_idx partial predicate.
   return sql.raw(
     `e.bot_score < ${botThreshold} AND e.is_internal = false AND e.is_localhost = false AND e.is_preview = false`,
-  );
-}
-
-function hiddenKeys() {
-  return sql.join(
-    systemKeys.map((key) => sql`${key}`),
-    sql`, `,
   );
 }
 
@@ -120,10 +114,7 @@ function isPropType(value: string): value is PropType {
 }
 
 function catalogQuery(scope: CatalogScope, options: CatalogOptions, scanLimit: number) {
-  const builtins = sql.join(
-    builtInEvents.map((name) => sql`${name}`),
-    sql`, `,
-  );
+  const builtins = sqlList(builtInEvents);
   const kept = options.builtin ? sql`true` : sql`event NOT IN (${builtins})`;
   const samples = options.samples
     ? sql`UNION ALL
@@ -147,7 +138,7 @@ function catalogQuery(scope: CatalogScope, options: CatalogOptions, scanLimit: n
     pairs AS (
       SELECT kept.event, prop.key, jsonb_typeof(prop.value) AS kind, prop.value #>> '{}' AS text
       FROM kept CROSS JOIN LATERAL jsonb_each(kept.meta) prop
-      WHERE prop.key NOT IN (${hiddenKeys()}) AND prop.key ~ ${propKeyPattern}
+      WHERE prop.key NOT IN (${sqlList(systemKeys)}) AND prop.key ~ ${propKeyPattern}
     )
     SELECT 'event'::text AS row, event, NULL::text AS key, NULL::text AS value, count(*) AS n,
       min(ts) AS first_seen, max(ts) AS last_seen
@@ -265,7 +256,7 @@ export function discoveryReads(db: Database): Pick<ReadStore, "eventNames" | "pr
     propKeys: (scope, event) =>
       attempt("Could not read the prop keys", async () => {
         const { sources, scanned, scanLimit } = keptEvents(scope, event);
-        const hidden = hiddenKeys();
+        const hidden = sqlList(systemKeys);
         const rows = await selectRows(
           db,
           sql`WITH ${sources},

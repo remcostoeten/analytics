@@ -1,7 +1,7 @@
+import type { VitalMetric } from "@spoar/contract";
 import type { Nullable } from "@spoar/shared/semantic";
 
 import type { EngineReply } from "../errors";
-import type { VitalName } from "../speed/score";
 import type { Counted, Offset } from "./paging";
 import type { ReadScope } from "./reads";
 
@@ -9,7 +9,7 @@ export type ReleaseScope = Pick<ReadScope, "projectIds" | "from" | "to">;
 
 export type ReleaseSpan = { name: string; firstSeen: Date; lastSeen: Date };
 
-export type ReleaseVital = { metric: VitalName; samples: number; value: number };
+export type ReleaseVital = { metric: VitalMetric; samples: number; value: number };
 
 export type ReleaseFacts = ReleaseSpan & {
   visitors: number;

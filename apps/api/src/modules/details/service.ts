@@ -15,18 +15,17 @@ import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 
-import { limitCap, nextCursor, readPage } from "../reads/params";
+import {
+  decodeCursor,
+  encodeCursor,
+  limitCap,
+  nextCursor,
+  readLimit,
+  readPage,
+} from "../reads/params";
 import { readScope } from "../reads/service";
 
 const defaultLimit = 20;
-
-function readLimit(params: URLSearchParams): Result<number, EngineError> {
-  const limit = Number(params.get("limit") ?? defaultLimit);
-  const cap = limitCap(params);
-  return Number.isInteger(limit) && limit >= 1 && limit <= cap
-    ? ok(limit)
-    : invalid(`limit must be a whole number from 1 to ${cap}`);
-}
 
 /**
  * @name readKeyset
@@ -38,27 +37,23 @@ function readLimit(params: URLSearchParams): Result<number, EngineError> {
 function readKeyset(params: URLSearchParams): Result<Nullable<Keyset>, EngineError> {
   const cursor = params.get("cursor");
   if (!cursor) return ok(null);
-  try {
-    const decoded: unknown = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
-    if (typeof decoded === "object" && decoded !== null && "ts" in decoded && "id" in decoded) {
-      const { ts, id } = decoded;
-      if (
-        typeof ts === "string" &&
-        typeof id === "string" &&
-        !Number.isNaN(Date.parse(ts)) &&
-        /^\d+$/.test(id)
-      ) {
-        return ok({ ts, id });
-      }
+  const decoded = decodeCursor(cursor);
+  if (typeof decoded === "object" && decoded !== null && "ts" in decoded && "id" in decoded) {
+    const { ts, id } = decoded;
+    if (
+      typeof ts === "string" &&
+      typeof id === "string" &&
+      !Number.isNaN(Date.parse(ts)) &&
+      /^\d+$/.test(id)
+    ) {
+      return ok({ ts, id });
     }
-  } catch {
-    return invalid("cursor is not valid");
   }
   return invalid("cursor is not valid");
 }
 
 function keysetCursor(next: Nullable<Keyset>) {
-  return next ? Buffer.from(JSON.stringify(next)).toString("base64url") : null;
+  return next ? encodeCursor(next) : null;
 }
 
 /**
@@ -76,7 +71,7 @@ export async function listEvents(
 ): EngineReply<EventList> {
   const scoped = readScope(params, projects, now);
   if (!scoped.ok) return scoped;
-  const limit = readLimit(params);
+  const limit = readLimit(params, { fallback: defaultLimit, max: limitCap(params) });
   if (!limit.ok) return limit;
   const after = readKeyset(params);
   if (!after.ok) return after;
@@ -184,7 +179,7 @@ export async function sessionTrail(
   project: string,
   session: string,
 ): EngineReply<SessionEvents> {
-  const limit = readLimit(params);
+  const limit = readLimit(params, { fallback: defaultLimit, max: limitCap(params) });
   if (!limit.ok) return limit;
   const after = readKeyset(params);
   if (!after.ok) return after;

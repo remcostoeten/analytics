@@ -2,6 +2,7 @@ import type {
   BreakdownResponse,
   LiveEvent,
   LiveEvents,
+  LiveEventsQuery,
   RealtimeResponse,
   StatsResponse,
   TimeseriesQuery,
@@ -26,7 +27,7 @@ export type BreakdownOptions = Page & { metrics?: readonly Metric[] };
 
 export type RealtimeOptions = { include?: "visitors"; limit?: number };
 
-export type LiveEventsOptions = { limit?: number; after?: string; signal?: AbortSignal };
+export type LiveEventsOptions = LiveEventsQuery & { signal?: AbortSignal };
 
 export type AggregateReads = {
   stats: () => ClientResult<StatsResponse>;

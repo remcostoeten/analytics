@@ -10,7 +10,8 @@ import { cachedProjects } from "../src/access/cached-projects";
 import { throttledTokens } from "../src/access/throttled-tokens";
 import type { Caller } from "../src/access/types";
 import { readGate } from "../src/modules/reads/guard";
-import type { Cache, ReadMemo, Set } from "../src/modules/reads/guard";
+import type { Cache, ReadMemo } from "../src/modules/reads/guard";
+import type { ReplySet } from "../src/plugins/error-handler";
 
 const docsBase = "https://api.example.test/v2/openapi";
 const anonymous: Caller = { kind: "anonymous" };
@@ -141,7 +142,7 @@ describe("readGate memo", () => {
     cache: Cache,
     project: ProjectRecord = site,
   ) {
-    const set: Set = { headers: {} };
+    const set: ReplySet = { headers: {} };
     const runs = { count: 0 };
     const body = await reads.answer(
       new Request(`https://api.example.test${path}`),

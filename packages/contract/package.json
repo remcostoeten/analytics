@@ -1,53 +1,57 @@
 {
-	"name": "@spoar/contract",
-	"version": "0.0.0",
-	"private": true,
-	"devDependencies": {
-		"tsdown": "catalog:tsdown"
-	},
-	"exports": {
-		".": {
-			"types": "./src/index.ts",
-			"default": "./src/index.ts"
-		},
-		"./limits": {
-			"types": "./src/limits.ts",
-			"default": "./src/limits.ts"
-		},
-		"./signals": {
-			"types": "./src/signals.ts",
-			"default": "./src/signals.ts"
-		}
-	},
-	"description": "Schemas, types and the error catalog for the v2 analytics API.",
-	"files": [
-		"dist"
-	],
-	"license": "MIT",
-	"publishConfig": {
-		"exports": {
-			".": {
-				"types": "./dist/index.d.mts",
-				"default": "./dist/index.mjs"
-			},
-			"./limits": {
-				"types": "./dist/limits.d.mts",
-				"default": "./dist/limits.mjs"
-			},
-			"./signals": {
-				"types": "./dist/signals.d.mts",
-				"default": "./dist/signals.mjs"
-			}
-		}
-	},
-	"scripts": {
-		"build": "tsdown",
-		"typecheck": "tsgo --noEmit",
-		"test": "bun test"
-	},
-	"sideEffects": false,
-	"type": "module",
-	"dependencies": {
-		"@sinclair/typebox": "catalog:typebox"
-	}
+  "name": "@spoar/contract",
+  "version": "0.0.0",
+  "private": true,
+  "devDependencies": {
+    "tsdown": "catalog:tsdown"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./limits": {
+      "types": "./src/limits.ts",
+      "default": "./src/limits.ts"
+    },
+    "./signals": {
+      "types": "./src/signals.ts",
+      "default": "./src/signals.ts"
+    },
+    "./values": {
+      "types": "./src/values.ts",
+      "default": "./src/values.ts"
+    }
+  },
+  "description": "Schemas, types and the error catalog for the v2 analytics API.",
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "./limits": {
+        "types": "./dist/limits.d.mts",
+        "default": "./dist/limits.mjs"
+      },
+      "./signals": {
+        "types": "./dist/signals.d.mts",
+        "default": "./dist/signals.mjs"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsgo --noEmit",
+    "test": "bun test"
+  },
+  "sideEffects": false,
+  "type": "module",
+  "dependencies": {
+    "@sinclair/typebox": "catalog:typebox"
+  }
 }

@@ -46,7 +46,7 @@ function HelpLink({ label, className = "", ...link }: EmptyStateLink) {
   return (
     <a
       {...link}
-      className={`inline-flex items-center gap-1.5 rounded-sm text-xs/normal font-medium text-(color:--es-muted) no-underline transition-colors duration-150 ease-[ease] hover:text-(color:--es-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--es-foreground)/25 ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-sm text-xs/normal font-medium text-(color:--es-muted) no-underline transition-colors duration-150 ease-[ease] hover:text-(color:--es-foreground) focus-visible:text-(color:--es-foreground) focus-visible:outline-none ${className}`}
     >
       <svg
         viewBox="0 0 24 24"

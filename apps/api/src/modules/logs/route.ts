@@ -4,30 +4,28 @@ import {
   ClientLogResult,
   LogList,
   LogsQuery,
+  maxReportBytes,
   ProjectParams,
 } from "@spoar/contract";
 import { storeClientReports } from "@spoar/engine";
-import type { EngineError, LogStore, ProjectRecord } from "@spoar/engine";
+import type { EngineReply, LogStore } from "@spoar/engine";
 import { ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import { Elysia, t } from "elysia";
 
-import type { AccessDeps, Caller } from "../../access/types";
+import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { failure } from "../../plugins/error-handler";
-import { errorResponses } from "../../plugins/error-responses";
+import { rejectWith } from "../../plugins/error-handler";
+import { textJson } from "../../plugins/text-json";
+import { ingestErrors, readResponses } from "../../plugins/error-responses";
 import { ingestCredentials } from "../events/service";
 import { readGate } from "../reads/guard";
-import type { ReadsOptions, Set } from "../reads/guard";
+import type { ReadsOptions, Route } from "../reads/guard";
 import { eventStream } from "../reads/live";
 import type { WidgetDeps } from "../widget/service";
-import { logLines, logQuery, logStream, readReport } from "./service";
+import { logLines, logQuery, logStream } from "./service";
 
 const tags = ["Dev widget"];
-const responses = { ...errorResponses, 429: errorResponses[400] };
 const windowSeconds = 60;
-
-type Route = { request: Request; caller: Caller; project: ProjectRecord | null; set: Set };
 
 /**
  * @name logsModule
@@ -47,6 +45,7 @@ export function logsModule(
   docsBase: string,
 ) {
   const gate = readGate(reads, docsBase);
+  const reject = rejectWith(docsBase);
 
   function read(store: LogStore) {
     return ({ request, caller, project, set }: Route) =>
@@ -56,7 +55,7 @@ export function logsModule(
         project,
         set,
         "private",
-        async (params, id): Promise<Result<LogList | Response, EngineError>> => {
+        async (params, id): EngineReply<LogList | Response> => {
           const query = logQuery(params, id, request.headers.get("last-event-id"));
           if (!query.ok) return query;
           if (request.headers.get("accept")?.includes("text/event-stream")) {
@@ -73,8 +72,8 @@ export function logsModule(
     .get("/projects/:project/logs", read(widget.logs), {
       params: ProjectParams,
       query: LogsQuery,
-      access: "logs",
-      response: { 200: t.Union([LogList, eventStream]), ...responses },
+      projectAccess: "logs",
+      response: { 200: t.Union([LogList, eventStream]), ...readResponses },
       detail: {
         summary: "Log stream",
         description:
@@ -102,38 +101,14 @@ export function logsModule(
           { limit: widget.reportsPerMinute, windowSeconds },
         );
         if (stored.ok) return status(202, stored.value);
-        const failed = failure(stored.error, set.headers, docsBase);
-        set.status = failed.status;
-        return failed.body;
+        return reject(stored.error, set);
       },
       {
         parse: "text",
-        transform: (context) => {
-          const raw: unknown = context.body;
-          if (typeof raw !== "string") return;
-          const parsed = readReport(raw);
-          if (parsed.ok) {
-            Object.assign(context, { body: parsed.value });
-            return;
-          }
-          const failed = failure(parsed.error, context.set.headers, docsBase);
-          // Transform cannot return a response; a thrown status is Elysia's documented early exit.
-          throw parsed.error.code === "PAYLOAD_TOO_LARGE"
-            ? context.status(413, failed.body)
-            : context.status(400, failed.body);
-        },
+        transform: textJson(maxReportBytes, docsBase),
         params: ProjectParams,
         body: ClientLogBatch,
-        response: {
-          202: ClientLogResult,
-          400: "ApiError",
-          401: "ApiError",
-          403: "ApiError",
-          413: "ApiError",
-          429: "ApiError",
-          500: "ApiError",
-          503: "ApiError",
-        },
+        response: { 202: ClientLogResult, ...ingestErrors },
         detail: {
           summary: "Report SDK outcomes",
           security: [{ projectKey: [] }, { apiToken: [] }],

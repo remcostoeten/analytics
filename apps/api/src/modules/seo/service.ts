@@ -21,6 +21,7 @@ import type { SearchScope } from "./google-search";
 import type { GoogleConnection, GoogleSource } from "./google-connection";
 import { siteHost } from "./host";
 import { siteFetcher } from "./site-fetcher";
+import { dayMs, isoDay } from "../../lib/days";
 
 export type SeoDeps = {
   send: Fetcher;
@@ -33,7 +34,6 @@ type Connection = {
   shown: Pick<SearchConsole["data"], "state" | "account" | "property">;
 };
 
-const dayMs = 24 * 60 * 60 * 1000;
 const visitedDays = 30;
 const visitedLimit = 20;
 const inspectedLimit = 10;
@@ -110,10 +110,6 @@ async function connect(google: GoogleConnection, host: string): EngineReply<Conn
       property: property.value,
     },
   });
-}
-
-function isoDay(at: number) {
-  return new Date(at).toISOString().slice(0, 10);
 }
 
 function searchRange(params: URLSearchParams, now: Date) {

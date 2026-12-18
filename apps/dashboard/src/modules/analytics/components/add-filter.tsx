@@ -3,14 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
+import { isOption } from "@/shared/options";
 import { PlusCircleIcon } from "@/shared/ui/icons";
 import { Select } from "@/shared/ui/select";
 import { useDismiss } from "@/shared/ui/use-dismiss";
 
 import { dimensions, viewQuery, withFilter } from "../view-state";
-import type { FilterDimension, ViewState } from "../view-state";
+import type { ControlProps, FilterDimension } from "../view-state";
 
-type Props = { path: string; state: ViewState; dimensions?: readonly FilterDimension[] };
+type Props = ControlProps & { dimensions?: readonly FilterDimension[] };
 
 const operators = [
   { value: "is", label: "equals" },
@@ -19,9 +20,7 @@ const operators = [
 
 const allDimensions = dimensions.map((entry) => entry.value);
 
-function isDimension(value: string): value is FilterDimension {
-  return dimensions.some((dimension) => dimension.value === value);
-}
+const isDimension = isOption(dimensions);
 
 export function AddFilter({ path, state, dimensions: offered = allDimensions }: Props) {
   const router = useRouter();

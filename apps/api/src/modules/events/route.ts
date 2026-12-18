@@ -1,11 +1,12 @@
-import { ApiError, WireEvent } from "@spoar/contract";
+import { ApiError, maxBodyBytes, WireEvent } from "@spoar/contract";
 import type { Engine, IngestCount, Logger } from "@spoar/engine";
 import { Elysia } from "elysia";
 
-import { failure } from "../../plugins/error-handler";
+import { rejectWith } from "../../plugins/error-handler";
 import { readRequestId } from "../../plugins/request-id";
+import { textJson } from "../../plugins/text-json";
 import { IngestBody, ingestResponses } from "./model";
-import { ingestEvents, readBody } from "./service";
+import { ingestEvents } from "./service";
 
 export type EventsOptions = {
   engine: (logger: Logger) => Engine;
@@ -30,6 +31,8 @@ const none = { requests: 1, accepted: 0, duplicates: 0, rejected: 0, rateLimited
  * new Elysia({ prefix: "/v2" }).use(eventsModule({ engine, logger, clock: () => new Date(), docsBase }));
  */
 export function eventsModule(options: EventsOptions) {
+  const reject = rejectWith(options.docsBase);
+
   return new Elysia({ name: "events" }).model({ WireEvent, ApiError }).post(
     "/events",
     async ({ body, request, set, status }) => {
@@ -55,26 +58,11 @@ export function eventsModule(options: EventsOptions) {
           cause: result.error.cause.message,
         });
       }
-      const failed = failure(result.error, set.headers, options.docsBase);
-      set.status = failed.status;
-      return failed.body;
+      return reject(result.error, set);
     },
     {
       parse: "text",
-      transform: (context) => {
-        const raw: unknown = context.body;
-        if (typeof raw !== "string") return;
-        const read = readBody(raw);
-        if (read.ok) {
-          Object.assign(context, { body: read.value });
-          return;
-        }
-        const failed = failure(read.error, context.set.headers, options.docsBase);
-        // Transform cannot return a response; a thrown status is Elysia's documented early exit.
-        throw read.error.code === "PAYLOAD_TOO_LARGE"
-          ? context.status(413, failed.body)
-          : context.status(400, failed.body);
-      },
+      transform: textJson(maxBodyBytes, options.docsBase),
       body: IngestBody,
       response: ingestResponses,
       detail: {

@@ -2,13 +2,14 @@
 
 import { notify } from "@remcostoeten/notifier";
 import { useEffect, useState } from "react";
+import type { ProjectID } from "@spoar/shared/semantic";
 
 import { Button } from "@/shared/ui/button";
 import { Tip } from "@/shared/ui/tip";
 import { removeProject } from "../actions";
 import { failureMessage } from "@/shared/api/failure";
 
-type Props = { project: string; name: string };
+type Props = { project: ProjectID; name: string };
 
 export function DeleteProjectPanel({ project, name }: Props) {
   const [asking, setAsking] = useState(false);

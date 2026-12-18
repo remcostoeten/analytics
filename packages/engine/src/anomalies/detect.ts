@@ -1,7 +1,8 @@
 import type { AnomalyDirection, TrafficAnomaly } from "@spoar/contract";
 import type { Day, Nullable } from "@spoar/shared/semantic";
 
-import { median, shiftDay } from "./days";
+import { shiftDay } from "../utilities/days";
+import { median } from "../utilities/median";
 
 export type { AnomalyDirection };
 

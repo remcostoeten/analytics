@@ -6,7 +6,8 @@ import type { Day, ProjectID } from "@spoar/shared/semantic";
 
 import type { EngineError } from "../errors";
 import type { AnomalySource, DayTotals, ValueCounts } from "../ports/anomalies";
-import { median, shiftDay } from "./days";
+import { shiftDay } from "../utilities/days";
+import { median } from "../utilities/median";
 import { baselineDays, detectAnomaly } from "./detect";
 import { explainAnomaly } from "./explain";
 import type { Detection } from "./detect";

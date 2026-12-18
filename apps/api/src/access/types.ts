@@ -43,6 +43,8 @@ export type Level =
   | "admin"
   | "cron";
 
+export type ProjectLevel = Exclude<Level, "cron">;
+
 export type AccessDeps = {
   projects: ProjectAdmin;
   tokens: TokenStore;

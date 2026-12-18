@@ -1,13 +1,14 @@
 import { PrivacyPage, PrivacyQuery, ProjectParams } from "@spoar/contract";
-import { engineError, privacyMarkdown } from "@spoar/engine";
+import { privacyMarkdown } from "@spoar/engine";
 import { Elysia, t } from "elysia";
 
 import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { failure } from "../../plugins/error-handler";
+import { rejectWith } from "../../plugins/error-handler";
 import { errorResponses } from "../../plugins/error-responses";
 import { readPrivacyPage } from "./service";
 import type { PrivacyOptions } from "./service";
+import { projectNotFound } from "../../access/rules";
 
 const markdown = t.String({ description: "The same facts as Markdown, with `format=md`." });
 
@@ -22,24 +23,14 @@ const markdown = t.String({ description: "The same facts as Markdown, with `form
  * app.use(privacyModule(deps, options, docsBase));
  */
 export function privacyModule(deps: AccessDeps, options: PrivacyOptions, docsBase: string) {
+  const reject = rejectWith(docsBase);
+
   return new Elysia({ name: "privacy" }).use(access(deps, docsBase)).get(
     "/projects/:project/privacy",
     async ({ project, query, set }) => {
-      if (!project?.privacyPage) {
-        const failed = failure(
-          engineError("NOT_FOUND", "Project not found"),
-          set.headers,
-          docsBase,
-        );
-        set.status = failed.status;
-        return failed.body;
-      }
+      if (!project.privacyPage) return reject(projectNotFound(), set);
       const page = await readPrivacyPage(options, project);
-      if (!page.ok) {
-        const failed = failure(page.error, set.headers, docsBase);
-        set.status = failed.status;
-        return failed.body;
-      }
+      if (!page.ok) return reject(page.error, set);
       set.headers["cache-control"] = "public, max-age=3600";
       if (query.format !== "md") return page.value;
       set.headers["content-type"] = "text/markdown; charset=utf-8";
@@ -48,7 +39,7 @@ export function privacyModule(deps: AccessDeps, options: PrivacyOptions, docsBas
     {
       params: ProjectParams,
       query: PrivacyQuery,
-      access: "public",
+      projectAccess: "public",
       response: { 200: t.Union([PrivacyPage, markdown]), ...errorResponses },
       detail: {
         summary: "Read the privacy page",

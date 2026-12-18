@@ -7,7 +7,7 @@ import { conversionScope, scopedEvents } from "../reads/scope";
 import type { Database } from "./drizzle";
 import { catalogReads, discoveryReads } from "./drizzle-discovery";
 import { exploreReads } from "./drizzle-explore";
-import { attempt, numeric, rounded, selectRows, textual } from "./drizzle-rows";
+import { attempt, dated, numeric, rounded, selectRows, textual } from "./drizzle-rows";
 import type { Row } from "./drizzle-rows";
 
 const headlineMetrics: Metric[] = [
@@ -86,7 +86,7 @@ export function drizzleReads(db: Database): ReadStore {
             ORDER BY 1`,
         );
         return rows.map((row) => ({
-          bucket: new Date(textual(row.bucket)),
+          bucket: dated(row.bucket),
           value: rounded(numeric(row.value), 3),
         }));
       }),

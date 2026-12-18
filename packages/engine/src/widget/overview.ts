@@ -1,8 +1,9 @@
-import type { Overview } from "@spoar/contract";
+import type { Overview, TrafficFilter } from "@spoar/contract";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
+import { rounded } from "../adapters/drizzle-rows";
 import type { Dimension } from "../define";
 import { findDimension } from "../dimensions";
 import { engineError } from "../errors";
@@ -15,10 +16,10 @@ import type {
   ReadScope,
   ReadStore,
   SpeedStore,
-  Traffic,
   VitalStat,
   WidgetStore,
 } from "../ports";
+import { dayMs, startOfDay } from "../utilities/days";
 import { rawVitalsFrom } from "../speed/retention";
 
 export type OverviewPorts = {
@@ -30,7 +31,6 @@ export type OverviewPorts = {
 };
 
 const minuteMs = 60_000;
-const dayMs = 24 * 60 * minuteMs;
 const realtimeMinutes = 5;
 const sparkMinutes = 10;
 const errorMinutes = 30;
@@ -43,20 +43,11 @@ const visitorsMetric: Metric = { kind: "built-in", name: "visitors" };
 const pageviewsMetric: Metric = { kind: "built-in", name: "pageviews" };
 const eventsMetric: Metric = { kind: "built-in", name: "events" };
 
-function round(value: number, digits: number) {
-  const factor = 10 ** digits;
-  return Math.round(value * factor) / factor;
-}
-
 function share(part: number, whole: number) {
-  return whole > 0 ? Math.min(1, round(part / whole, 3)) : 0;
+  return whole > 0 ? Math.min(1, rounded(part / whole, 3)) : 0;
 }
 
-function startOfDay(at: Date) {
-  return new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()));
-}
-
-function scope(project: ProjectID, from: Date, to: Date, traffic: Traffic): ReadScope {
+function scope(project: ProjectID, from: Date, to: Date, traffic: TrafficFilter): ReadScope {
   return { projectIds: [project], from, to, traffic, environment: "production", filters: [] };
 }
 
@@ -72,7 +63,7 @@ function counted(page: BreakdownPage, value: string) {
 function vital(stats: VitalStat[], metric: VitalStat["metric"]): Nullable<number> {
   const stat = stats.find((entry) => entry.metric === metric);
   if (!stat || stat.samples < minSamples) return null;
-  return metric === "cls" ? round(stat.value, 3) : Math.round(stat.value);
+  return metric === "cls" ? rounded(stat.value, 3) : Math.round(stat.value);
 }
 
 /**
@@ -179,7 +170,7 @@ export async function composeOverview(
     today: {
       visitors: headline.value.visitors,
       pageviews: headline.value.pageviews,
-      bounceRate: round(headline.value.bounceRate, 3),
+      bounceRate: rounded(headline.value.bounceRate, 3),
       avgSessionSeconds: Math.round(headline.value.sessionDurationMs / 1000),
     },
     ingest: { last24h: ingest.value },

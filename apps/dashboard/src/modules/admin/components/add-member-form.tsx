@@ -1,7 +1,8 @@
 "use client";
 
 import { notify } from "@remcostoeten/notifier";
-import type { GithubProfile } from "@spoar/contract";
+import { grantedRoles } from "@spoar/contract/values";
+import type { GithubProfile, GrantedRole } from "@spoar/contract";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/shared/ui/button";
@@ -10,7 +11,7 @@ import { Select } from "@/shared/ui/select";
 import { addMember, lookupGithubLogin } from "../actions";
 import { fieldErrors } from "../form";
 import type { FieldErrors } from "../form";
-import { grantedRoleOf, isLogin, loginOf, projectsOf } from "../member-form";
+import { isLogin, loginOf, projectsOf } from "../member-form";
 import { ProjectsField } from "./projects-field";
 import { failureMessage } from "@/shared/api/failure";
 
@@ -21,17 +22,19 @@ type Check =
   | { state: "missing" }
   | { state: "failed"; message: string };
 
-const roles = [
-  { value: "viewer", label: "viewer: aggregates of the listed projects" },
-  { value: "analyst", label: "analyst: adds visitor-level data and SQL" },
-  { value: "admin", label: "admin: also changes the listed projects" },
-];
+const roleLabels: { [Role in GrantedRole]: string } = {
+  viewer: "viewer: aggregates of the listed projects",
+  analyst: "analyst: adds visitor-level data and SQL",
+  admin: "admin: also changes the listed projects",
+};
+
+const roles = [...grantedRoles].reverse().map((role) => ({ value: role, label: roleLabels[role] }));
 
 const lookupDelayMs = 400;
 
 export function AddMemberForm() {
   const [login, setLogin] = useState("");
-  const [role, setRole] = useState("viewer");
+  const [role, setRole] = useState<GrantedRole>("viewer");
   const [everyProject, setEveryProject] = useState(false);
   const [projects, setProjects] = useState("");
   const [check, setCheck] = useState<Check>({ state: "idle" });
@@ -78,7 +81,7 @@ export function AddMemberForm() {
         setErrors({});
         const result = await addMember({
           login: typed,
-          role: grantedRoleOf(role),
+          role,
           projectIds: projectsOf(everyProject, projects),
         });
         setBusy(false);

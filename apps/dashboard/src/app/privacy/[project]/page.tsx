@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import type { ProjectID } from "@spoar/shared/semantic";
 
 import { PrivacyDocument } from "@/modules/privacy/components/privacy-document";
 import { readPrivacy } from "@/modules/privacy/reads";
 
-type Props = { params: Promise<{ project: string }> };
+type Props = { params: Promise<{ project: ProjectID }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { project } = await params;

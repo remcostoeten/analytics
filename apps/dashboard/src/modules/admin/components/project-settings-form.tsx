@@ -114,7 +114,7 @@ export function ProjectSettingsForm({ project, canReplay }: Props) {
             <div className="flex items-center gap-2">
               <input
                 id="retentionDays"
-                className="control max-w-28 font-mono [--control-focus-background:color-mix(in_srgb,var(--accent)_10%,var(--surface))] [--control-focus-shadow:0_1px_2px_rgb(60_30_10/0.04)]"
+                className="control max-w-28 font-mono [--control-focus-background:color-mix(in_srgb,var(--accent)_10%,var(--surface))]"
                 type="number"
                 min={1}
                 max={3650}

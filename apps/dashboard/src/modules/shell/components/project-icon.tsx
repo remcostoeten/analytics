@@ -1,15 +1,15 @@
 "use client";
 
-import type { Nullable } from "@spoar/shared/semantic";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { CSSProperties } from "react";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import { basePath } from "@/shared/config/site";
 
 type Props = { id: string; name: string; domain: string };
 
-function projectHue(id: string) {
+function projectHue(id: ProjectID) {
   let hash = 0;
   for (const character of id) hash = (hash * 31 + character.charCodeAt(0)) % 360;
   return hash;

@@ -1,24 +1,25 @@
 "use client";
 
 import { notify } from "@remcostoeten/notifier";
+import { annotationKinds } from "@spoar/contract/values";
 import type { AnnotationKind } from "@spoar/contract";
+import type { ProjectID } from "@spoar/shared/semantic";
 import { useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
 import { browserClient } from "@/shared/api/browser-client";
 import { invalidateRoute } from "@/shared/query/read";
+import { isOption } from "@/shared/options";
 import { PlusCircleIcon } from "@/shared/ui/icons";
 import { Select } from "@/shared/ui/select";
 import { useDismiss } from "@/shared/ui/use-dismiss";
 
-import { annotationKinds, calendarDay, isCalendarDate, kindLabels } from "../annotations";
+import { calendarDay, isCalendarDate, kindLabels } from "../annotations";
 import { failureMessage } from "@/shared/api/failure";
 
-type Props = { project: string };
+type Props = { project: ProjectID };
 
-function isKind(value: string): value is AnnotationKind {
-  return annotationKinds.some((kind) => kind === value);
-}
+const isKind = isOption(annotationKinds);
 
 export function AddAnnotation({ project }: Props) {
   const queryClient = useQueryClient();

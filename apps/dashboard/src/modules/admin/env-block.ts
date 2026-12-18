@@ -1,8 +1,10 @@
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
+
 export type Keys = {
-  project: string;
+  project: ProjectID;
   endpoint: string;
   publicKey: string;
-  secretKey: string | null;
+  secretKey: Nullable<string>;
 };
 
 /**

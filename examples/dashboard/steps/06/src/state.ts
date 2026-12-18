@@ -6,12 +6,19 @@ export type ViewState = {
   filters: Filters;
 };
 
-export const periods: readonly Period[] = ["24h", "7d", "30d", "90d", "12mo", "all"];
+export const periods = [
+  "24h",
+  "7d",
+  "30d",
+  "90d",
+  "12mo",
+  "all",
+] as const satisfies readonly Period[];
 
 export const defaultState: ViewState = { period: "7d", traffic: "human", filters: {} };
 
 function isPeriod(value: string): value is Period {
-  return (periods as readonly string[]).includes(value);
+  return periods.some((period) => period === value);
 }
 
 function isTraffic(value: string): value is TrafficFilter {

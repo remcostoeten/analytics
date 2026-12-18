@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { Nullable } from "@spoar/shared/semantic";
 
 const targetSelector = ".nav-item, .nav-sub-item";
 
@@ -23,7 +24,7 @@ export function useHoverIndicator<T extends HTMLElement>() {
     const nav = navRef.current;
     const indicator = indicatorRef.current;
     if (!nav || !indicator) return;
-    let target: HTMLElement | null = null;
+    let target: Nullable<HTMLElement> = null;
 
     function place() {
       if (!nav || !indicator || !target) return;

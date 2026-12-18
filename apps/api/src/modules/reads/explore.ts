@@ -20,15 +20,15 @@ import { ok } from "@spoar/shared/result";
 
 import { isoRange, nextCursor, readChoice, readPage } from "./params";
 import type { ReadScoped } from "./service";
-
-const dayMs = 86_400_000;
+import { dayMs } from "../../lib/days";
+import { round } from "../../lib/numbers";
 
 function unknownInterval(interval: string) {
   return `Unknown interval ${interval}`;
 }
 
 function share(part: number, whole: number) {
-  return whole > 0 ? Math.round((part / whole) * 1000) / 1000 : 0;
+  return whole > 0 ? round(part / whole, 3) : 0;
 }
 
 function shared(scoped: ReadScoped) {

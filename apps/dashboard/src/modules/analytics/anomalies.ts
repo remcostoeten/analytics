@@ -1,5 +1,6 @@
 import type { ProjectScope } from "@spoar/client";
 import type { AnomalyDimension, AnomalyMetric, TrafficAnomaly } from "@spoar/contract";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import { formatMetric } from "./format";
 import { metricPath, metricView } from "./metrics";
@@ -27,7 +28,7 @@ const anomalyFilters = {
   device: "device",
   browser: "browser",
   release: "release",
-} as const satisfies { [Dimension in AnomalyDimension]: FilterDimension | null };
+} as const satisfies { [Dimension in AnomalyDimension]: Nullable<FilterDimension> };
 
 const utmLabels = { utm_source: "UTM source", utm_campaign: "UTM campaign" } as const;
 
@@ -51,7 +52,7 @@ export function anomaliesQuery(scope: ProjectScope) {
  * @example
  * anomalyMetricOf(metricView("pageviews")); // "pageviews"
  */
-export function anomalyMetricOf(view: MetricView): AnomalyMetric | null {
+export function anomalyMetricOf(view: MetricView): Nullable<AnomalyMetric> {
   if (view.series === "visitors" || view.series === "pageviews") return view.series;
   return null;
 }
@@ -103,7 +104,7 @@ export function placeAnomalies(
  * anomalyFilter("referrer_domain"); // "referrer_domain"
  * anomalyFilter("utm_source"); // null
  */
-export function anomalyFilter(dimension: AnomalyDimension): FilterDimension | null {
+export function anomalyFilter(dimension: AnomalyDimension): Nullable<FilterDimension> {
   return anomalyFilters[dimension];
 }
 
@@ -217,7 +218,7 @@ export function recentAnomaly(anomalies: readonly TrafficAnomaly[], now = Date.n
  * @example
  * anomalyHref("skriuw", anomaly); // "/projects/skriuw/pageviews?anomaly=anm_..."
  */
-export function anomalyHref(project: string, anomaly: TrafficAnomaly) {
+export function anomalyHref(project: ProjectID, anomaly: TrafficAnomaly) {
   const base = metricPath(`/projects/${encodeURIComponent(project)}`, metricView(anomaly.metric));
   return `${base}?anomaly=${encodeURIComponent(anomaly.id)}`;
 }

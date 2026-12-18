@@ -1,3 +1,5 @@
+import type { Nullable } from "@spoar/shared/semantic";
+
 const diacritics = /\p{M}/gu;
 
 function normalise(value: string) {
@@ -14,7 +16,7 @@ function normalise(value: string) {
  * fuzzyScore("usa", "United States of America"); // a number
  * fuzzyScore("zzz", "Netherlands"); // null
  */
-export function fuzzyScore(query: string, text: string): number | null {
+export function fuzzyScore(query: string, text: string): Nullable<number> {
   const needle = normalise(query);
   const hay = normalise(text);
   if (needle === "") return 0;

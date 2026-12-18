@@ -5,7 +5,7 @@ import type { Nullable, ProjectID, SessionID, VisitorID } from "@spoar/shared/se
 
 import { authorize } from "../authorize";
 import type { Credentials } from "../draft";
-import { engineError } from "../errors";
+import { engineError, invalid } from "../errors";
 import type { EngineError } from "../errors";
 import type { Clock, Hasher, ProjectStore, RateLimiter } from "../ports";
 import type { ReplayBucket, ReplayChunk, ReplayIndex } from "../ports/replay";
@@ -88,8 +88,7 @@ export async function storeReplayChunk(
     });
   }
   const body = await gzipped(upload.body);
-  if (!body)
-    return err(engineError("VALIDATION_FAILED", "The body is not gzip and not a JSON array"));
+  if (!body) return invalid("The body is not gzip and not a JSON array");
   const chunk = { projectId, session, seq };
   const added = await ports.index.add(
     { ...chunk, visitor, bytes: body.length },

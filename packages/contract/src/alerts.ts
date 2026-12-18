@@ -395,7 +395,7 @@ export const AlertDelivery = Type.Object({
   status: DeliveryStatus,
   attempts: Type.Integer({ minimum: 0, description: "Tries so far." }),
   nextAttemptAt: nullable(
-    Type.String({ format: "date-time", description: "When a pending delivery is tried next." }),
+    Type.String({ ...Timestamp, description: "When a pending delivery is tried next." }),
   ),
   lastError: nullable(Type.String({ description: "The error of the last failed try." })),
   sentAt: nullable(Timestamp),

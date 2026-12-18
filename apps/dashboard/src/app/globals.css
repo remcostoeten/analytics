@@ -252,7 +252,6 @@
     outline: none;
     border-color: color-mix(in srgb, var(--accent) 70%, var(--line));
     background: var(--control-focus-background, var(--surface));
-    box-shadow: var(--control-focus-shadow, 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent));
   }
   &[aria-invalid="true"] {
     border-color: var(--err);
@@ -351,12 +350,13 @@
     box-shadow 200ms ease,
     opacity 150ms ease;
 
-  &:hover {
+  &:hover,
+  &:focus-visible {
     box-shadow: 0 10px 24px -12px rgb(255 140 90 / 0.7);
   }
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px var(--lilac);
+    background: var(--auth-button-bottom);
   }
   &:active {
     transform: scale(0.98);
@@ -1739,8 +1739,8 @@
   color: var(--fg);
 
   &:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
-    outline-offset: 3px;
+    outline: none;
+    background: var(--raised);
   }
 }
 
@@ -3640,8 +3640,8 @@
     color: var(--fg);
   }
   &:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
-    outline-offset: 2px;
+    outline: none;
+    background: var(--raised);
   }
 }
 
@@ -3826,10 +3826,9 @@
   }
 
   &:focus-visible {
+    outline: none;
     color: var(--accent-ink);
-    box-shadow:
-      0 0 0 2px var(--surface),
-      0 0 0 4px color-mix(in srgb, var(--accent) 70%, transparent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
   }
 
   &[aria-expanded="true"] {

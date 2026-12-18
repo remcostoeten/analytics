@@ -1,5 +1,6 @@
 import type {
   EventList,
+  EventsQuery,
   PeopleList,
   PersonResponse,
   SessionEvents,
@@ -16,7 +17,7 @@ import { toBody } from "../body";
 import { basePath, toQuery } from "../scope";
 import type { ClientResult, Page, ScopeState, Send } from "../types";
 
-export type EventsOptions = Page & { name?: string };
+export type EventsOptions = Page & EventsQuery;
 
 export type DetailReads = {
   events: (options?: EventsOptions) => ClientResult<EventList>;

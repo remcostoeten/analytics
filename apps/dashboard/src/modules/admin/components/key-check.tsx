@@ -2,6 +2,7 @@
 
 import { notify } from "@remcostoeten/notifier";
 import type { KeyStatus } from "@spoar/contract";
+import type { ProjectID } from "@spoar/shared/semantic";
 import { useState } from "react";
 
 import { Button } from "@/shared/ui/button";
@@ -10,7 +11,7 @@ import { formatDateTime, formatRelative } from "@/modules/analytics/format";
 import { checkKeys } from "../actions";
 import { failureMessage } from "@/shared/api/failure";
 
-type Props = { project: string; status: KeyStatus["data"] };
+type Props = { project: ProjectID; status: KeyStatus["data"] };
 
 const states = {
   connected: {

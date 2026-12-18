@@ -17,7 +17,7 @@ import type {
   UpdateProject,
 } from "@spoar/contract";
 import type { Result } from "@spoar/shared/result";
-import type { TokenID } from "@spoar/shared/semantic";
+import type { Nullable, ProjectID, TokenID } from "@spoar/shared/semantic";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -50,7 +50,7 @@ export async function createProject(
  * await updateProject("example.com", { visibility: "private" });
  */
 export async function updateProject(
-  project: string,
+  project: ProjectID,
   changes: UpdateProject,
 ): Promise<Result<UpdatedProject, ClientError>> {
   const api = await serverClient();
@@ -72,7 +72,7 @@ export async function updateProject(
  * const rotated = await rotateKey("example.com", "secret");
  */
 export async function rotateKey(
-  project: string,
+  project: ProjectID,
   kind: KeyKind,
 ): Promise<Result<RotatedKey, ClientError>> {
   const api = await serverClient();
@@ -90,8 +90,8 @@ export async function rotateKey(
  * const checked = await checkKeys("example.com", "sk_live_9b8a7f6e5d4c3b2a1f0e");
  */
 export async function checkKeys(
-  project: string,
-  secretKey: string | null,
+  project: ProjectID,
+  secretKey: Nullable<string>,
 ): Promise<Result<KeyStatus, ClientError>> {
   const api = await serverClient();
   const result = await api.projects.checkKeys(project, secretKey ? { secretKey } : {});
@@ -107,7 +107,7 @@ export async function checkKeys(
  * @example
  * await removeProject("example.com");
  */
-export async function removeProject(project: string): Promise<Result<null, ClientError>> {
+export async function removeProject(project: ProjectID): Promise<Result<null, ClientError>> {
   const api = await serverClient();
   const result = await api.projects.remove(project);
   if (!result.ok) return result;

@@ -1,16 +1,17 @@
 "use client";
 
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import type { ProjectID } from "@spoar/shared/semantic";
 
 import { useProject } from "@/modules/analytics/use-projects";
 
 import { ProjectHeader } from "./project-header";
 
 type Props = {
-  project: string;
+  project: ProjectID;
   title: string;
-  live?: { project: string; href: string };
+  live?: ComponentProps<typeof ProjectHeader>["live"];
   children: ReactNode;
 };
 

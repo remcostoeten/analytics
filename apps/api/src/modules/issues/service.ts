@@ -9,7 +9,7 @@ import type {
   IssueResponse,
   UpdatedIssue,
 } from "@spoar/contract";
-import { engineError, parseStack } from "@spoar/engine";
+import { engineError, invalid, parseStack } from "@spoar/engine";
 import type {
   EngineReply,
   IgnoreRule,
@@ -267,11 +267,11 @@ export async function createErrorRule(
     return added.ok ? ok({ data: ignoreRule(added.value) }) : added;
   }
   if (body.until === undefined && body.count === undefined) {
-    return err(engineError("VALIDATION_FAILED", "A mute needs until, count or both"));
+    return invalid("A mute needs until, count or both");
   }
   const until = body.until === undefined ? null : new Date(body.until);
   if (until && until <= now) {
-    return err(engineError("VALIDATION_FAILED", "until must be in the future"));
+    return invalid("until must be in the future");
   }
   const issue = await found(store, [projectId], body.issue);
   if (!issue.ok) return issue;

@@ -1,3 +1,5 @@
+import type { Nullable } from "@spoar/shared/semantic";
+
 import world from "./world-shapes.json";
 
 export type CountryCenter = { code: string; name: string; x: number; y: number };
@@ -42,7 +44,7 @@ function largestRing(path: string) {
     .split("M")
     .filter((ring) => ring !== "")
     .map((ring) => centroid(parseRing(ring)))
-    .reduce<ReturnType<typeof centroid> | null>(
+    .reduce<Nullable<ReturnType<typeof centroid>>>(
       (best, ring) => (best === null || ring.area > best.area ? ring : best),
       null,
     );
@@ -65,6 +67,6 @@ for (const shape of world.shapes) {
  * @example
  * const centre = countryCenter("NL");
  */
-export function countryCenter(code: string): CountryCenter | null {
+export function countryCenter(code: string): Nullable<CountryCenter> {
   return centers.get(code) ?? null;
 }

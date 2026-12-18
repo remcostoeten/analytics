@@ -1,32 +1,32 @@
 import type {
-  HeatmapMetric,
+  HeatmapQuery,
   HeatmapResponse,
-  LifecycleInterval,
+  LifecycleQuery,
   LifecycleResponse,
-  MapLevel,
+  MapQuery,
   MapResponse,
-  PathDirection,
+  PathsQuery,
   PathsResponse,
-  RetentionInterval,
+  RetentionQuery,
   RetentionResponse,
-  StickinessInterval,
+  StickinessQuery,
   StickinessResponse,
 } from "@spoar/contract";
 
 import { basePath, toQuery } from "../scope";
 import type { ClientResult, Page, ScopeState, Send } from "../types";
 
-export type PathsOptions = Page & { direction?: PathDirection };
+export type PathsOptions = Page & Omit<PathsQuery, "page">;
 
-export type RetentionOptions = { interval?: RetentionInterval };
+export type RetentionOptions = RetentionQuery;
 
-export type LifecycleOptions = { interval?: LifecycleInterval };
+export type LifecycleOptions = LifecycleQuery;
 
-export type StickinessOptions = { interval?: StickinessInterval };
+export type StickinessOptions = StickinessQuery;
 
-export type HeatmapOptions = { metric?: HeatmapMetric; timezone?: string };
+export type HeatmapOptions = HeatmapQuery;
 
-export type MapOptions = Page & { level?: MapLevel };
+export type MapOptions = Page & MapQuery;
 
 export type ExploreReads = {
   paths: (page: string, options?: PathsOptions) => ClientResult<PathsResponse>;

@@ -1,15 +1,18 @@
 import type {
+  CreatedProject,
   CreateProject,
+  KeyKind,
   KeyStatus,
   KeyUsage,
   Project,
   PublicProject,
+  RotatedKey,
   UpdatedProject,
   UpdateProject,
 } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
 import type {
-  EngineError,
+  EngineReply,
   KeyCheckRecord,
   KeyCheckState,
   KeyState,
@@ -20,16 +23,14 @@ import type {
 } from "@spoar/engine";
 import { organizationId } from "@spoar/engine/adapters/access";
 import { err, ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 
-import { canAdmin, isListed, isOwner } from "../../access/rules";
+import { canAdmin, isListed, isOwner, projectNotFound } from "../../access/rules";
 import { randomSecret } from "../../access/secrets";
+import { dayMs } from "../../lib/days";
 import type { AccessDeps, Caller } from "../../access/types";
 
-type Created = Project & { secretKey: string };
-
-const keyCheckWindowMs = 7 * 24 * 60 * 60 * 1000;
+const keyCheckWindowMs = 7 * dayMs;
 
 /**
  * @name publicShape
@@ -119,7 +120,7 @@ export async function listProjects(
   deps: AccessDeps,
   caller: Caller,
   visibility: Nullable<Visibility>,
-): Promise<Result<(Project | PublicProject)[], EngineError>> {
+): EngineReply<(Project | PublicProject)[]> {
   const everyone = canAdmin(caller, null);
   const found = await deps.projects.list(everyone ? visibility : null);
   if (!found.ok) return found;
@@ -144,7 +145,7 @@ export async function listProjects(
 export async function createProject(
   deps: AccessDeps,
   input: CreateProject,
-): Promise<Result<Created, EngineError>> {
+): EngineReply<CreatedProject["data"]> {
   const secretKey = randomSecret("sk_live_", 16);
   const created = await deps.projects.create({
     id: input.id,
@@ -175,10 +176,10 @@ export async function updateProject(
   deps: AccessDeps,
   id: string,
   patch: UpdateProject,
-): Promise<Result<UpdatedProject["data"], EngineError>> {
+): EngineReply<UpdatedProject["data"]> {
   const updated = await deps.projects.update(id, patch);
   if (!updated.ok) return updated;
-  if (!updated.value) return err(engineError("NOT_FOUND", "Project not found"));
+  if (!updated.value) return err(projectNotFound());
   const shaped = adminShape(updated.value);
   return ok({
     id,
@@ -211,13 +212,13 @@ export async function updateProject(
 export async function rotateKey(
   deps: AccessDeps,
   id: string,
-  kind: "public" | "secret",
-): Promise<Result<{ kind: "public" | "secret"; key: string; rotatedAt: string }, EngineError>> {
+  kind: KeyKind,
+): EngineReply<RotatedKey["data"]> {
   const key = kind === "public" ? randomSecret("pk_live_", 8) : randomSecret("sk_live_", 16);
   const stored = kind === "public" ? key : await deps.hasher.sha256(key);
   const rotated = await deps.projects.rotate(id, kind, stored);
   if (!rotated.ok) return rotated;
-  if (!rotated.value) return err(engineError("NOT_FOUND", "Project not found"));
+  if (!rotated.value) return err(projectNotFound());
   return ok({ kind, key, rotatedAt: rotated.value.toISOString() });
 }
 
@@ -234,11 +235,11 @@ export async function removeProject(
   deps: AccessDeps,
   caller: Caller,
   id: string,
-): Promise<Result<null, EngineError>> {
+): EngineReply<null> {
   if (!isOwner(caller)) return err(engineError("FORBIDDEN", "Deleting a project needs the owner"));
   const removed = await deps.projects.remove(id);
   if (!removed.ok) return removed;
-  if (!removed.value) return err(engineError("NOT_FOUND", "Project not found"));
+  if (!removed.value) return err(projectNotFound());
   return ok(null);
 }
 
@@ -263,13 +264,10 @@ function stateOf(accepted: number, refused: number): KeyCheckState {
  * @example
  * await keyStatus(deps, "docs");
  */
-export async function keyStatus(
-  deps: AccessDeps,
-  id: string,
-): Promise<Result<KeyStatus["data"], EngineError>> {
+export async function keyStatus(deps: AccessDeps, id: string): EngineReply<KeyStatus["data"]> {
   const found = await deps.projects.keyState(id);
   if (!found.ok) return found;
-  if (!found.value) return err(engineError("NOT_FOUND", "Project not found"));
+  if (!found.value) return err(projectNotFound());
   return ok(keyStatusOf(found.value));
 }
 
@@ -288,11 +286,11 @@ export async function checkKeys(
   logs: Nullable<LogStore>,
   id: string,
   secretKey: Nullable<string>,
-): Promise<Result<KeyStatus["data"], EngineError>> {
+): EngineReply<KeyStatus["data"]> {
   const found = await deps.projects.keyState(id);
   if (!found.ok) return found;
   const state = found.value;
-  if (!state) return err(engineError("NOT_FOUND", "Project not found"));
+  if (!state) return err(projectNotFound());
   const now = deps.clock();
   const since = new Date(
     Math.max(state.publicKeyCreatedAt.getTime(), now.getTime() - keyCheckWindowMs),
@@ -318,6 +316,6 @@ export async function checkKeys(
   };
   const stored = await deps.projects.recordKeyCheck(id, check);
   if (!stored.ok) return stored;
-  if (!stored.value) return err(engineError("NOT_FOUND", "Project not found"));
+  if (!stored.value) return err(projectNotFound());
   return ok(keyStatusOf({ ...state, check }));
 }

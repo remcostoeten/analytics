@@ -2,6 +2,7 @@ import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 
+import { messageOf } from "../errors";
 import { splitStatements } from "./split-statements";
 
 export type Migration = {
@@ -90,16 +91,12 @@ export function planMigrations(
   return ok(plan);
 }
 
-function describe(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
-}
-
 async function applyMigration(client: MigrationClient, migration: Migration) {
   for (const statement of splitStatements(migration.sql)) {
     try {
       await client.execute(statement);
     } catch (error) {
-      return err({ kind: "failed" as const, name: migration.name, message: describe(error) });
+      return err({ kind: "failed" as const, name: migration.name, message: messageOf(error) });
     }
   }
   await client.record({ name: migration.name, checksum: migration.checksum });

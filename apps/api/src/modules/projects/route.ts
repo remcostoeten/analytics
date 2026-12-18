@@ -13,7 +13,6 @@ import {
   UpdatedProject,
   UpdateProject,
 } from "@spoar/contract";
-import { engineError } from "@spoar/engine";
 import type { LogStore } from "@spoar/engine";
 import type { Nullable } from "@spoar/shared/semantic";
 import { Elysia, t } from "elysia";
@@ -88,41 +87,27 @@ export function projectsModule(deps: AccessDeps, docsBase: string, logs: Nullabl
         },
       },
     )
-    .get(
-      "/projects/:project",
-      ({ caller, project, set }) =>
-        project
-          ? { data: shapeFor(caller, project) }
-          : reject(engineError("NOT_FOUND", "Project not found"), set),
-      {
-        params: ProjectParams,
-        access: "project",
-        response: { 200: ProjectResponse, ...errorResponses },
-        detail: {
-          summary: "Get a project",
-          description: "Settings are included for the project's admins.",
-          tags,
-        },
+    .get("/projects/:project", ({ caller, project }) => ({ data: shapeFor(caller, project) }), {
+      params: ProjectParams,
+      projectAccess: "project",
+      response: { 200: ProjectResponse, ...errorResponses },
+      detail: {
+        summary: "Get a project",
+        description: "Settings are included for the project's admins.",
+        tags,
       },
-    )
-    .get(
-      "/projects/:project/key-usage",
-      ({ project, set }) =>
-        project
-          ? { data: keyUsageOf(project) }
-          : reject(engineError("NOT_FOUND", "Project not found"), set),
-      {
-        params: ProjectParams,
-        access: "logs",
-        response: { 200: KeyUsageResponse, ...errorResponses },
-        detail: {
-          summary: "Read when the keys were last used",
-          description:
-            "When and from which origin the public and the secret key last authorized an ingest batch. For project admins and the debug console's widget token.",
-          tags,
-        },
+    })
+    .get("/projects/:project/key-usage", ({ project }) => ({ data: keyUsageOf(project) }), {
+      params: ProjectParams,
+      projectAccess: "logs",
+      response: { 200: KeyUsageResponse, ...errorResponses },
+      detail: {
+        summary: "Read when the keys were last used",
+        description:
+          "When and from which origin the public and the secret key last authorized an ingest batch. For project admins and the debug console's widget token.",
+        tags,
       },
-    )
+    })
     .patch(
       "/projects/:project",
       async ({ body, params, set }) => {
@@ -132,7 +117,7 @@ export function projectsModule(deps: AccessDeps, docsBase: string, logs: Nullabl
       },
       {
         params: ProjectParams,
-        access: "admin",
+        projectAccess: "admin",
         body: UpdateProject,
         response: { 200: UpdatedProject, ...errorResponses },
         detail: {
@@ -152,7 +137,7 @@ export function projectsModule(deps: AccessDeps, docsBase: string, logs: Nullabl
       },
       {
         params: ProjectParams,
-        access: "admin",
+        projectAccess: "admin",
         body: RotateKey,
         response: { 200: RotatedKey, ...errorResponses },
         detail: {
@@ -172,7 +157,7 @@ export function projectsModule(deps: AccessDeps, docsBase: string, logs: Nullabl
       },
       {
         params: ProjectParams,
-        access: "admin",
+        projectAccess: "admin",
         response: { 200: KeyStatus, ...errorResponses },
         detail: {
           summary: "Get the key status",
@@ -191,7 +176,7 @@ export function projectsModule(deps: AccessDeps, docsBase: string, logs: Nullabl
       },
       {
         params: ProjectParams,
-        access: "admin",
+        projectAccess: "admin",
         body: CheckKeys,
         response: { 200: KeyStatus, ...errorResponses },
         detail: {
@@ -210,7 +195,7 @@ export function projectsModule(deps: AccessDeps, docsBase: string, logs: Nullabl
       },
       {
         params: ProjectParams,
-        access: "admin",
+        projectAccess: "admin",
         response: { 204: t.Void(), ...errorResponses },
         detail: {
           summary: "Delete a project",

@@ -2,12 +2,13 @@
 
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
+import type { Nullable } from "@spoar/shared/semantic";
 
 export type Prefetcher = (href: string) => void;
 
 type Props = { prefetch: Prefetcher; children: ReactNode };
 
-const PrefetchContext = createContext<Prefetcher | null>(null);
+const PrefetchContext = createContext<Nullable<Prefetcher>>(null);
 
 export function PrefetchProvider({ prefetch, children }: Props) {
   return <PrefetchContext value={prefetch}>{children}</PrefetchContext>;

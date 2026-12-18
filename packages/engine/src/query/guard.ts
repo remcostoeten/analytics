@@ -1,10 +1,11 @@
+import type { QueryParams } from "@spoar/contract";
 import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 
 import type { EngineError } from "../errors";
 import { invalid } from "../errors";
 
-export type QueryParams = { from?: string; to?: string; project?: string };
+export type { QueryParams };
 
 export type PreparedQuery = { text: string; params: string[] };
 

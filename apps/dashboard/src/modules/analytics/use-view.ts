@@ -1,4 +1,5 @@
 import type { ProjectScope } from "@spoar/client";
+import type { ProjectID } from "@spoar/shared/semantic";
 import { useParams, useSearchParams } from "next/navigation";
 import type { ReadonlyURLSearchParams } from "next/navigation";
 
@@ -9,7 +10,7 @@ import { readViewState } from "./view-state";
 import type { ViewState } from "./view-state";
 
 type RouteParams = {
-  project: string;
+  project: ProjectID;
   metric?: string[];
   traffic?: string[];
   tab?: string[];
@@ -19,7 +20,7 @@ type RouteParams = {
 };
 
 export type ProjectView = {
-  project: string;
+  project: ProjectID;
   params: RouteParams;
   state: ViewState;
   cursor: string | undefined;

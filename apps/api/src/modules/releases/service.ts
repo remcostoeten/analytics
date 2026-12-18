@@ -5,6 +5,7 @@ import type {
   ReleaseComparison,
   ReleaseList,
   ReleaseMetric,
+  VitalMetric,
 } from "@spoar/contract";
 import { experienceScore, markRelease, metricScore } from "@spoar/engine";
 import type {
@@ -14,7 +15,6 @@ import type {
   ReleaseFacts,
   ReleaseScope,
   ReleaseStore,
-  VitalName,
 } from "@spoar/engine";
 import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
@@ -23,38 +23,30 @@ import type { ProjectID } from "@spoar/shared/semantic";
 import { annotationShape } from "../annotations/service";
 import { isoRange, pageOut, readPage, readRange } from "../reads/params";
 import type { Scoped } from "../reads/params";
-import { minSamples } from "../speed/service";
+import { minSamples, vitalDigits } from "../speed/service";
+import { round } from "../../lib/numbers";
 
 export type ReleasesScoped = Scoped<ReleaseScope>;
 
-type VitalValues = { [Name in VitalName]: number | null };
+type VitalValues = { [Name in VitalMetric]: number | null };
 
 const defaultPeriod = "90d";
-
-function round(value: number, digits: number) {
-  const factor = 10 ** digits;
-  return Math.round(value * factor) / factor;
-}
-
-function vitalDigits(metric: VitalName) {
-  return metric === "cls" ? 3 : 0;
-}
 
 function errorRate(facts: ReleaseFacts) {
   return facts.pageviews > 0 ? round((facts.errors / facts.pageviews) * 1000, 2) : null;
 }
 
-function samplesOf(facts: ReleaseFacts, metric: VitalName) {
+function samplesOf(facts: ReleaseFacts, metric: VitalMetric) {
   return facts.vitals.find((vital) => vital.metric === metric)?.samples ?? 0;
 }
 
-function valueOf(facts: ReleaseFacts, metric: VitalName) {
+function valueOf(facts: ReleaseFacts, metric: VitalMetric) {
   const vital = facts.vitals.find((found) => found.metric === metric);
   return vital ? round(vital.value, vitalDigits(metric)) : null;
 }
 
 function scoreOf(values: VitalValues) {
-  function scored(metric: VitalName) {
+  function scored(metric: VitalMetric) {
     const value = values[metric];
     return value === null ? null : metricScore(metric, value);
   }
@@ -66,7 +58,7 @@ function scoreOf(values: VitalValues) {
   });
 }
 
-function shownValues(facts: ReleaseFacts, shown: (metric: VitalName) => boolean): VitalValues {
+function shownValues(facts: ReleaseFacts, shown: (metric: VitalMetric) => boolean): VitalValues {
   return {
     lcp: shown("lcp") ? valueOf(facts, "lcp") : null,
     inp: shown("inp") ? valueOf(facts, "inp") : null,
@@ -78,7 +70,7 @@ function shownValues(facts: ReleaseFacts, shown: (metric: VitalName) => boolean)
 
 function releaseRow(facts: ReleaseFacts): Release {
   const values = shownValues(facts, (metric) => samplesOf(facts, metric) >= minSamples);
-  function vital(metric: VitalName) {
+  function vital(metric: VitalMetric) {
     return { value: values[metric], samples: samplesOf(facts, metric) };
   }
   return {
@@ -173,12 +165,12 @@ export async function releaseComparison(
   const found = await store.compare(scoped.scope, params.get("base"), params.get("head"));
   if (!found.ok) return found;
   const { base, head } = found.value;
-  function comparable(metric: VitalName) {
+  function comparable(metric: VitalMetric) {
     return samplesOf(base, metric) >= minSamples && samplesOf(head, metric) >= minSamples;
   }
   const baseValues = shownValues(base, comparable);
   const headValues = shownValues(head, comparable);
-  function vital(metric: VitalName) {
+  function vital(metric: VitalMetric) {
     return {
       ...compared(baseValues[metric], headValues[metric], vitalDigits(metric)),
       samples: { base: samplesOf(base, metric), head: samplesOf(head, metric) },

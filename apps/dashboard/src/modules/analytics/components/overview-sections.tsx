@@ -15,7 +15,7 @@ import { sumPoints } from "../logs";
 import { metricPath, metricViews } from "../metrics";
 import { outcomesQuery, statsQuery, timeseriesQuery, topListQuery } from "../queries";
 import { viewQuery, withFilter } from "../view-state";
-import type { FilterDimension, ViewState } from "../view-state";
+import type { FilterDimension, ViewProps, ViewState } from "../view-state";
 import { useTopList } from "./breakdown-sections";
 import { ChangeBadge } from "./change-badge";
 import { DeviceDonut } from "./device-donut";
@@ -23,7 +23,7 @@ import { SeriesChart } from "./series-chart";
 import { Sparkline } from "./sparkline";
 import { TopList } from "./top-list";
 
-type Props = { scope: ProjectScope; state: ViewState; base: string; path: string };
+type Props = ViewProps & { base: string };
 
 const tileViews = metricViews.slice(0, 4);
 

@@ -1,6 +1,7 @@
 import { DeliveryStatus, isOneOf } from "@spoar/contract";
 import type {
   AlertDelivery,
+  AlertDeliveryList,
   AlertTarget,
   AlertsStatus,
   ChannelName,
@@ -208,7 +209,7 @@ export async function rotateTarget(
   const target = await found(deps, project, name);
   if (!target.ok) return target;
   if (target.value.channel !== "webhook") {
-    return err(engineError("VALIDATION_FAILED", "Only webhook targets have a signing secret"));
+    return invalid("Only webhook targets have a signing secret");
   }
   const rotated = await deps.store.rotateSecret(project, name);
   if (!rotated.ok) return rotated;
@@ -253,9 +254,7 @@ export async function testTarget(
   if (!target.ok) return target;
   const driver = deps.plugin.channel(target.value.channel);
   if (!driver) {
-    return err(
-      engineError("VALIDATION_FAILED", `${target.value.channel} is not enabled on this deployment`),
-    );
+    return invalid(`${target.value.channel} is not enabled on this deployment`);
   }
   const event = sampleEvent(deps, project, now);
   const ready = driver.ready();
@@ -303,7 +302,7 @@ export async function listDeliveries(
   deps: AlertsDeps,
   project: ProjectID,
   params: URLSearchParams,
-): EngineReply<{ data: AlertDelivery[]; nextCursor: Nullable<string> }> {
+): EngineReply<AlertDeliveryList> {
   const status = params.get("status");
   if (status !== null && !isStatus(status)) {
     return invalid("status must be pending, sent or failed", "/status");

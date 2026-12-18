@@ -2,6 +2,7 @@
 
 import { notify } from "@remcostoeten/notifier";
 import type { CreatedProject, Visibility } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -75,7 +76,7 @@ export function CreateProjectForm() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const queryClient = useQueryClient();
-  const [created, setCreated] = useState<CreatedProject | null>(null);
+  const [created, setCreated] = useState<Nullable<CreatedProject>>(null);
 
   if (created) return <Created project={created} />;
 

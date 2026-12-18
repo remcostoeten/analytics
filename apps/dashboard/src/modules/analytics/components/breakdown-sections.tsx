@@ -12,17 +12,12 @@ import type { Prefetchable } from "@/shared/query/read";
 import type { MetricView } from "../metrics";
 import { topListQuery } from "../queries";
 import { clearFiltersHref, dimensionLabel, viewQuery, withFilter } from "../view-state";
-import type { FilterDimension, ViewState } from "../view-state";
+import type { FilterDimension, ViewProps, ViewState } from "../view-state";
 import { HeatMap } from "./heat-map";
 import { ListSizeSelect } from "./list-size-select";
 import { TopList } from "./top-list";
 
-type Props = {
-  scope: ProjectScope;
-  view: MetricView;
-  state: ViewState;
-  path: string;
-};
+type Props = ViewProps & { view: MetricView };
 
 const countryRows = 10;
 const mapRows = 100;

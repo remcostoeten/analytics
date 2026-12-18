@@ -1,14 +1,14 @@
 import { ExportFormat, isOneOf } from "@spoar/contract";
-import type { EngineError } from "@spoar/engine";
+import type { List } from "@spoar/contract";
+import type { EngineError, EngineReply } from "@spoar/engine";
 import { ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import { t } from "elysia";
 
 import { csvLines } from "./csv";
 
 export type { ExportFormat };
 
-export type Listing = { data: unknown[]; nextCursor: string | null };
+export type Listing = List<unknown>;
 
 type Cell = string | number | boolean | null;
 
@@ -180,8 +180,8 @@ export async function exportList(
   name: string,
   format: ExportFormat,
   params: URLSearchParams,
-  read: (params: URLSearchParams) => Promise<Result<Listing, EngineError>>,
-): Promise<Result<Response, EngineError>> {
+  read: (params: URLSearchParams) => EngineReply<Listing>,
+): EngineReply<Response> {
   const first = await read(pageParams(params, format, null));
   if (!first.ok) return first;
   const encoder = new TextEncoder();

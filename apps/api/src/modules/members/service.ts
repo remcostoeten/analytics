@@ -1,5 +1,5 @@
 import type { AddMember, GithubProfile, Member, UpdateMember } from "@spoar/contract";
-import { engineError } from "@spoar/engine";
+import { engineError, invalid } from "@spoar/engine";
 import type { EngineError, EngineReply, MemberRecord } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
@@ -42,9 +42,7 @@ async function checkProjects(
 ): EngineReply<null> {
   const missing = await unknownProject(deps, projectIds);
   if (!missing.ok) return missing;
-  return missing.value === null
-    ? ok(null)
-    : err(engineError("VALIDATION_FAILED", `Project ${missing.value} does not exist`));
+  return missing.value === null ? ok(null) : invalid(`Project ${missing.value} does not exist`);
 }
 
 /**
@@ -105,7 +103,7 @@ export async function addMember(
   const profile = await github.lookup(input.login);
   if (!profile.ok) return profile;
   if (!profile.value) {
-    return err(engineError("VALIDATION_FAILED", `GitHub has no user ${input.login}`));
+    return invalid(`GitHub has no user ${input.login}`);
   }
   const added = await deps.members.allow({
     login: profile.value.login,

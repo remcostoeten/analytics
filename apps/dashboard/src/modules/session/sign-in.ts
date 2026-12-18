@@ -2,6 +2,7 @@ import { request } from "@spoar/shared/http";
 import type { HttpError, Json } from "@spoar/shared/http";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
+import type { Nullable } from "@spoar/shared/semantic";
 
 import { apiEndpoint } from "@/shared/api/endpoint";
 import { withCredentials } from "@/shared/api/with-credentials";
@@ -15,7 +16,7 @@ function reasonOf(error: HttpError) {
   return "The API didn't answer. Check your connection, then try again.";
 }
 
-function redirectUrl(body: Json): string | null {
+function redirectUrl(body: Json): Nullable<string> {
   if (typeof body !== "object" || body === null || Array.isArray(body)) return null;
   return typeof body.url === "string" ? body.url : null;
 }

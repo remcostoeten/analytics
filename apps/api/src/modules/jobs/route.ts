@@ -9,7 +9,7 @@ import {
 import type {
   AnnotationStore,
   AnomalyOutcome,
-  EngineError,
+  EngineReply,
   IssueStore,
   JobName,
   LogStore,
@@ -19,8 +19,7 @@ import type {
   SavedAnomaly,
   SpeedStore,
 } from "@spoar/engine";
-import { ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
+import { err, ok } from "@spoar/shared/result";
 import {
   runAlerts,
   runAnomalyAlerts,
@@ -32,12 +31,14 @@ import { Elysia, t } from "elysia";
 
 import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { failure } from "../../plugins/error-handler";
+import { rejectWith } from "../../plugins/error-handler";
+import type { ReplySet } from "../../plugins/error-handler";
 import { errorResponses } from "../../plugins/error-responses";
 import type { AlertsDeps } from "../alerts/service";
 import type { AnomaliesDeps } from "../anomalies/service";
 import { checkCrux } from "./crux";
 import type { CruxOptions } from "./crux";
+import { dayMs, isoDay } from "../../lib/days";
 
 export type JobsOptions = {
   speed: SpeedStore;
@@ -53,20 +54,10 @@ export type JobsOptions = {
   replay?: Nullable<ReplayStore>;
 };
 
-type Set = { status?: unknown; headers: { [name: string]: unknown } };
-
-type Outcome = {
-  startDay?: string;
-  days?: number;
-  rowsWritten?: number;
-  rowsDeleted?: number;
-  releasesMarked?: number;
-  anomalies?: number;
-};
+type Outcome = Omit<JobResult["data"], "job" | "status" | "durationMs">;
 
 type Checks = Map<ProjectID, AnomalyOutcome>;
 
-const dayMs = 24 * 60 * 60 * 1000;
 const maxDays = 90;
 const cleanupBatch = 50_000;
 const replayBatch = 5000;
@@ -85,16 +76,12 @@ function startOfDay(at: Date) {
 }
 
 function previousDay(now: Date): Day {
-  return new Date(startOfDay(now).getTime() - dayMs).toISOString().slice(0, 10);
+  return isoDay(startOfDay(now).getTime() - dayMs);
 }
 
 function validDay(value: string) {
   const time = Date.parse(`${value}T00:00:00.000Z`);
-  return (
-    dayPattern.test(value) &&
-    !Number.isNaN(time) &&
-    new Date(time).toISOString().slice(0, 10) === value
-  );
+  return dayPattern.test(value) && !Number.isNaN(time) && isoDay(time) === value;
 }
 
 /**
@@ -115,16 +102,12 @@ function validDay(value: string) {
  * app.use(jobsModule(deps, { speed, issues, ops, alerts: null, crux: null, clock }, docsBase));
  */
 export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: string) {
-  function reject(error: EngineError, set: Set) {
-    const failed = failure(error, set.headers, docsBase);
-    set.status = failed.status;
-    return failed.body;
-  }
+  const reject = rejectWith(docsBase);
 
   async function run(
     job: JobName,
-    set: Set,
-    work: () => Promise<Result<Outcome, EngineError>>,
+    set: ReplySet,
+    work: () => EngineReply<Outcome>,
     checks: Nullable<Checks> = null,
   ) {
     const startedAt = options.clock();
@@ -182,23 +165,23 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
     );
   }
 
-  function unset(name: string): Promise<Result<Outcome, EngineError>> {
-    return Promise.resolve({ ok: false, error: engineError("UNAVAILABLE", `${name} is not set`) });
+  function unset(name: string): EngineReply<Outcome> {
+    return Promise.resolve(err(engineError("UNAVAILABLE", `${name} is not set`)));
   }
 
-  async function scoreYesterday(now: Date): Promise<Result<number, EngineError>> {
+  async function scoreYesterday(now: Date): EngineReply<number> {
     if (!options.ops) return ok(0);
     const to = startOfDay(now);
     const scored = await options.ops.scoreSessions(new Date(to.getTime() - dayMs), to);
     return scored.ok ? ok(scored.value.velocity + scored.value.fanout) : scored;
   }
 
-  async function markReleases(from: Date, to: Date): Promise<Result<number, EngineError>> {
+  async function markReleases(from: Date, to: Date): EngineReply<number> {
     if (!options.annotations) return ok(0);
     return markNewReleases(options.annotations, from, to);
   }
 
-  async function queueSpeedDrops(now: Date): Promise<Result<{ queued: number }, EngineError>> {
+  async function queueSpeedDrops(now: Date): EngineReply<{ queued: number }> {
     if (!options.alerts) return ok({ queued: 0 });
     return runSpeedAlerts(
       options.alerts.plugin,
@@ -212,9 +195,7 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
     );
   }
 
-  async function queueReleaseRegressions(
-    now: Date,
-  ): Promise<Result<{ queued: number }, EngineError>> {
+  async function queueReleaseRegressions(now: Date): EngineReply<{ queued: number }> {
     if (!options.alerts || !options.releases) return ok({ queued: 0 });
     return runReleaseAlerts(
       options.alerts.plugin,
@@ -223,10 +204,7 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
     );
   }
 
-  async function checkAnomalies(
-    day: Day,
-    checks: Checks,
-  ): Promise<Result<SavedAnomaly[], EngineError>> {
+  async function checkAnomalies(day: Day, checks: Checks): EngineReply<SavedAnomaly[]> {
     if (!options.anomalies) return ok([]);
     const checked = await runDailyAnomalies(options.anomalies, day);
     if (!checked.ok) return checked;
@@ -243,10 +221,7 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
     return options.anomalies ? { anomalies: saved.length } : {};
   }
 
-  async function queueAnomalies(
-    saved: SavedAnomaly[],
-    now: Date,
-  ): Promise<Result<{ queued: number }, EngineError>> {
+  async function queueAnomalies(saved: SavedAnomaly[], now: Date): EngineReply<{ queued: number }> {
     if (!options.alerts) return ok({ queued: 0 });
     return runAnomalyAlerts(
       options.alerts.plugin,
@@ -294,7 +269,7 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
             const changed = await queueAnomalies(found.value, now);
             if (!changed.ok) return changed;
             return ok({
-              startDay: from.toISOString().slice(0, 10),
+              startDay: isoDay(from),
               days,
               rowsWritten: result.value.rowsWritten + scored.value,
               rowsDeleted: result.value.rowsDeleted,
@@ -327,7 +302,7 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
       "/admin/jobs/anomalies",
       ({ query, set }) => {
         const day = query.day ?? previousDay(options.clock());
-        if (!validDay(day) || day >= options.clock().toISOString().slice(0, 10)) {
+        if (!validDay(day) || day >= isoDay(options.clock())) {
           return reject(
             engineError("VALIDATION_FAILED", "day must be a past UTC date written as YYYY-MM-DD"),
             set,
@@ -396,13 +371,9 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
       ({ set }) =>
         run("alerts", set, async () => {
           if (!options.alerts) {
-            return {
-              ok: false as const,
-              error: engineError(
-                "UNAVAILABLE",
-                "Alerts are off: alerts() is not in analytics.config.ts",
-              ),
-            };
+            return err(
+              engineError("UNAVAILABLE", "Alerts are off: alerts() is not in analytics.config.ts"),
+            );
           }
           const result = await runAlerts(
             options.alerts.plugin,

@@ -1,5 +1,6 @@
 import { createClient } from "@spoar/client";
 import type { Client } from "@spoar/client";
+import type { ProjectID } from "@spoar/shared/semantic";
 import { cookies } from "next/headers";
 
 import { apiEndpoint } from "./endpoint";
@@ -14,7 +15,7 @@ import { withCookie } from "./forward-cookie";
  * const api = await serverClient();
  * const projects = await api.projects.list();
  */
-export async function serverClient(): Promise<Client<string>> {
+export async function serverClient(): Promise<Client<ProjectID>> {
   const jar = await cookies();
   return createClient({ endpoint: apiEndpoint(), fetch: withCookie(jar.toString()) });
 }

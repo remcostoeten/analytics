@@ -1,4 +1,5 @@
 import type { VisitorRow } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 
 export type ActivityBucket = "now" | "today" | "yesterday" | "week" | "earlier";
 
@@ -28,7 +29,7 @@ const dayMs = 86_400_000;
  * countryFlag("NL"); // "🇳🇱"
  * countryFlag(null); // ""
  */
-export function countryFlag(code: string | null) {
+export function countryFlag(code: Nullable<string>) {
   if (!code || !/^[A-Z]{2}$/.test(code)) return "";
   const base = 0x1f1e6 - 65;
   return String.fromCodePoint(base + code.charCodeAt(0), base + code.charCodeAt(1));

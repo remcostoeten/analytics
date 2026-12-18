@@ -2,15 +2,16 @@ import { clientIp, engineError, hashIp } from "@spoar/engine";
 import type {
   DetailStore,
   EngineError,
+  EngineReply,
   Hasher,
+  IssueStore,
+  LlmStore,
   ProjectRecord,
   RateLimiter,
   ReadStore,
   RealtimeFeed,
-  LlmStore,
   ReleaseStore,
   SpeedStore,
-  IssueStore,
   WidgetStore,
 } from "@spoar/engine";
 import type { Result } from "@spoar/shared/result";
@@ -18,7 +19,8 @@ import type { Result } from "@spoar/shared/result";
 import type { Caller } from "../../access/types";
 import { remember } from "../../cache/remember";
 import type { Remembered } from "../../cache/remember";
-import { failure } from "../../plugins/error-handler";
+import { rejectWith } from "../../plugins/error-handler";
+import type { ReplySet } from "../../plugins/error-handler";
 import { exportFormat, exportList } from "./export";
 import type { Listing } from "./export";
 import type { LiveOptions } from "./live";
@@ -48,7 +50,18 @@ type GateOptions = Pick<
   "limiter" | "hasher" | "ipSecret" | "publicLimit" | "clock" | "memo"
 >;
 
-export type Set = { status?: unknown; headers: { [name: string]: unknown } };
+export type Route = {
+  request: Request;
+  caller: Caller;
+  project: ProjectRecord;
+  set: ReplySet;
+};
+
+export type ScopedRead<Store, Scope, Value> = (
+  store: Store,
+  scope: Scope,
+  params: URLSearchParams,
+) => EngineReply<Value>;
 
 export type Cache = "aggregate" | "live" | "live-private" | "private";
 
@@ -84,8 +97,7 @@ function requestKey(request: Request) {
 
 /**
  * @name readGate
- * @description What every read route does before and after its query: a missing project is
- * `NOT_FOUND`; aggregate and live reads of a public project get `Cache-Control: public,
+ * @description What every read route does before and after its query: aggregate and live reads of a public project get `Cache-Control: public,
  * s-maxage=60`, those of a private project `private, max-age=60` (aggregate) or `private,
  * max-age=15` (live), and everything else `private, no-store` (for reads across projects, only
  * anonymous aggregate reads are public, as the answer depends on who asks); anonymous callers are
@@ -93,7 +105,9 @@ function requestKey(request: Request) {
  * `memo`, successful answers other than downloads are kept per instance by path and query,
  * `aggregateMs` for aggregate reads and `liveMs` for live ones, so repeated reads skip the
  * database. `list` and `listMany` also answer `format=csv|json|sql` (or `Accept: text/csv`) with
- * the whole list as one download.
+ * the whole list as one download. `route(cache, run)` builds a route handler that passes the
+ * query and the project to `run`; `scoped(store, scopeOf)` builds aggregate route handlers that
+ * read the request's scope first and pass it to a read on `store`.
  *
  * @example
  * const gate = readGate(options, docsBase);
@@ -110,19 +124,15 @@ export function readGate(options: GateOptions, docsBase: string) {
   async function recall<Value>(
     cache: Cache,
     key: string,
-    load: () => Promise<Result<Value, EngineError>>,
-  ): Promise<Result<Value, EngineError>> {
+    load: () => EngineReply<Value>,
+  ): EngineReply<Value> {
     const memo = memos[cache];
     if (!memo) return load();
     // The memo holds only what load returned for this key, so the stored type is Value.
-    return memo.read(key, load, (result) => result.ok) as Promise<Result<Value, EngineError>>;
+    return memo.read(key, load, (result) => result.ok) as EngineReply<Value>;
   }
 
-  function reject(error: EngineError, set: Set) {
-    const failed = failure(error, set.headers, docsBase);
-    set.status = failed.status;
-    return failed.body;
-  }
+  const reject = rejectWith(docsBase);
 
   async function limited(request: Request, caller: Caller): Promise<EngineError | null> {
     if (caller.kind !== "anonymous") return null;
@@ -148,12 +158,11 @@ export function readGate(options: GateOptions, docsBase: string) {
   async function answer<Value>(
     request: Request,
     caller: Caller,
-    project: ProjectRecord | null,
-    set: Set,
+    project: ProjectRecord,
+    set: ReplySet,
     cache: Cache,
-    run: (params: URLSearchParams, projectId: string) => Promise<Result<Value, EngineError>>,
+    run: (params: URLSearchParams, projectId: string) => EngineReply<Value>,
   ) {
-    if (!project) return reject(engineError("NOT_FOUND", "Project not found"), set);
     set.headers["cache-control"] = cacheControl(cache, project.visibility === "public");
     const refused = await limited(request, caller);
     if (refused) return reject(refused, set);
@@ -169,9 +178,9 @@ export function readGate(options: GateOptions, docsBase: string) {
   async function answerMany<Value>(
     request: Request,
     caller: Caller,
-    set: Set,
+    set: ReplySet,
     cache: Cache,
-    run: (params: URLSearchParams) => Promise<Result<Value, EngineError>>,
+    run: (params: URLSearchParams) => EngineReply<Value>,
   ) {
     set.headers["cache-control"] = cacheControl(cache, caller.kind === "anonymous");
     const refused = await limited(request, caller);
@@ -186,11 +195,11 @@ export function readGate(options: GateOptions, docsBase: string) {
   function list<Page extends Listing>(
     request: Request,
     caller: Caller,
-    project: ProjectRecord | null,
-    set: Set,
+    project: ProjectRecord,
+    set: ReplySet,
     cache: Cache,
     name: string,
-    run: (params: URLSearchParams, projectId: string) => Promise<Result<Page, EngineError>>,
+    run: (params: URLSearchParams, projectId: string) => EngineReply<Page>,
   ) {
     const format = exportFormat(request);
     if (!format) return answer(request, caller, project, set, cache, run);
@@ -202,10 +211,10 @@ export function readGate(options: GateOptions, docsBase: string) {
   function listMany<Page extends Listing>(
     request: Request,
     caller: Caller,
-    set: Set,
+    set: ReplySet,
     cache: Cache,
     name: string,
-    run: (params: URLSearchParams) => Promise<Result<Page, EngineError>>,
+    run: (params: URLSearchParams) => EngineReply<Page>,
   ) {
     const format = exportFormat(request);
     if (!format) return answerMany(request, caller, set, cache, run);
@@ -214,5 +223,36 @@ export function readGate(options: GateOptions, docsBase: string) {
     );
   }
 
-  return { answer, answerMany, list, listMany, reject };
+  function route<Value>(
+    cache: Cache,
+    run: (params: URLSearchParams, project: ProjectRecord) => EngineReply<Value>,
+  ) {
+    return ({ request, caller, project, set }: Route) =>
+      answer(request, caller, project, set, cache, (params) => run(params, project));
+  }
+
+  function scoped<Store, Scope>(
+    store: Store,
+    scopeOf: (params: URLSearchParams, projectId: string) => Result<Scope, EngineError>,
+  ) {
+    function run<Value>(read: ScopedRead<Store, Scope, Value>) {
+      return async (params: URLSearchParams, projectId: string): EngineReply<Value> => {
+        const scope = scopeOf(params, projectId);
+        return scope.ok ? read(store, scope.value, params) : scope;
+      };
+    }
+
+    return {
+      answer:
+        <Value>(read: ScopedRead<Store, Scope, Value>) =>
+        ({ request, caller, project, set }: Route) =>
+          answer(request, caller, project, set, "aggregate", run(read)),
+      list:
+        <Page extends Listing>(name: string, read: ScopedRead<Store, Scope, Page>) =>
+        ({ request, caller, project, set }: Route) =>
+          list(request, caller, project, set, "aggregate", name, run(read)),
+    };
+  }
+
+  return { answer, answerMany, list, listMany, reject, route, scoped };
 }

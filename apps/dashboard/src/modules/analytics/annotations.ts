@@ -1,9 +1,11 @@
+import type { CalendarDate } from "@spoar/client";
 import type { Annotation, AnnotationKind } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 
 export type PlacedAnnotation = {
   annotation: Annotation;
   index: number;
-  endIndex: number | null;
+  endIndex: Nullable<number>;
 };
 
 export const kindLabels: { [Kind in AnnotationKind]: string } = {
@@ -13,16 +15,6 @@ export const kindLabels: { [Kind in AnnotationKind]: string } = {
   incident: "Incident",
   other: "Note",
 };
-
-export const annotationKinds = [
-  "release",
-  "post",
-  "content",
-  "incident",
-  "other",
-] as const satisfies readonly AnnotationKind[];
-
-export type CalendarDate = `${number}-${number}-${number}`;
 
 /**
  * @name isCalendarDate

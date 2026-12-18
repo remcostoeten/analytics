@@ -1,5 +1,5 @@
 import type { AllScope, Client } from "@spoar/client";
-import type { Nullable } from "@spoar/shared/semantic";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 import { useSearchParams } from "next/navigation";
 
 import { metricView, metricViews } from "@/modules/analytics/metrics";
@@ -11,7 +11,7 @@ import type { FilterDimension, SearchParams, ViewState } from "@/modules/analyti
 export type HomeState = {
   view: ViewState;
   metric: MetricView;
-  project: Nullable<string>;
+  project: Nullable<ProjectID>;
   byProject: boolean;
 };
 
@@ -91,7 +91,7 @@ export function toggleHomeFilter(
  * const scope = homeScope(browserClient(), state);
  * await scope.stats();
  */
-export function homeScope(api: Client<string>, state: HomeState): AllScope {
+export function homeScope(api: Client<ProjectID>, state: HomeState): AllScope {
   const scope = api.period(state.view.period).human().where(state.view.filters);
   return state.project === null ? scope : scope.where({ project: state.project });
 }
@@ -104,7 +104,7 @@ export function homeScope(api: Client<string>, state: HomeState): AllScope {
  * @example
  * await homeSpeedScope(browserClient(), state).speed({ percentile: 75 });
  */
-export function homeSpeedScope(api: Client<string>, state: HomeState): AllScope {
+export function homeSpeedScope(api: Client<ProjectID>, state: HomeState): AllScope {
   const scope = api.period(state.view.period).where(speedFilters(state.view.filters));
   return state.project === null ? scope : scope.where({ project: state.project });
 }

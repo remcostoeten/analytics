@@ -4,7 +4,7 @@ import type { Static } from "@sinclair/typebox";
 import { Range } from "./common";
 import { Environment, Percentile, TrafficFilter, VitalMetric, VitalRating } from "./enums";
 import { maxReleaseLength } from "./limits";
-import { listOf, nullable, oneOf, Ratio } from "./schema";
+import { listOf, NextCursor, nullable, oneOf, Ratio, Timestamp } from "./schema";
 import speedElementsLcp from "../fixtures/SpeedElementList/valid/lcp.json";
 import speedMobile from "../fixtures/SpeedResponse/valid/mobile.json";
 import speedRoutesTwo from "../fixtures/SpeedRouteList/valid/two.json";
@@ -29,10 +29,6 @@ export const SpeedGroup = oneOf(["route", "path"], {
     "`route` (the default) groups by the route the SDK reported, falling back to the path; `path` groups by the path.",
 });
 export type SpeedGroup = Static<typeof SpeedGroup>;
-
-const NextCursor = nullable(
-  Type.String({ description: "Pass as `cursor` for the next page; null on the last page." }),
-);
 
 const ChosenPercentile = Type.Union(Percentile.anyOf, {
   description: "The percentile the values show.",
@@ -198,7 +194,7 @@ export const SpeedElementList = Type.Object(
 export type SpeedElementList = Static<typeof SpeedElementList>;
 
 export const SpeedPoint = Type.Object({
-  bucket: Type.String({ format: "date-time", description: "Start of the bucket, in UTC." }),
+  bucket: Type.String({ ...Timestamp, description: "Start of the bucket, in UTC." }),
   value: VitalValue,
   samples: Samples,
 });

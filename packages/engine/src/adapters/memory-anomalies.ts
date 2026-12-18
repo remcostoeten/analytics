@@ -1,7 +1,8 @@
 import { ok } from "@spoar/shared/result";
 import type { Day, ProjectID, VisitorID } from "@spoar/shared/semantic";
 
-import { shiftDay } from "../anomalies/days";
+import { pageOf } from "../ports/paging";
+import { shiftDay } from "../utilities/days";
 import type {
   AnomalyDimension,
   AnomalyRecord,
@@ -172,10 +173,7 @@ export function memoryAnomalyStore(now: () => Date): AnomalyStore {
             (window.status === "all" || row.status === window.status),
         )
         .sort(byDayDesc);
-      return ok({
-        rows: matching.slice(window.offset, window.offset + window.limit),
-        total: matching.length,
-      });
+      return ok(pageOf(matching, window));
     },
     setStatus: async (project, id, status) => {
       const index = rows.findIndex((row) => row.projectId === project && row.id === id);

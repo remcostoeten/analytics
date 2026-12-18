@@ -1,12 +1,15 @@
 import { errorCatalog } from "@spoar/contract";
 import type { ApiError } from "@spoar/contract";
 import type { EngineError, Logger } from "@spoar/engine";
+import type { Result } from "@spoar/shared/result";
 import { Elysia, ValidationError } from "elysia";
 
 import type { Capture } from "./capture";
 import { readRequestId } from "./request-id";
 
 type Headers = { [name: string]: unknown };
+
+export type ReplySet = { status?: unknown; headers: Headers };
 
 export type Failure = {
   status: number;
@@ -54,11 +57,26 @@ export function failure(error: EngineError, headers: Headers, docsBase: string):
  * return listed.ok ? { data: listed.value } : reject(listed.error, set);
  */
 export function rejectWith(docsBase: string) {
-  return (error: EngineError, set: { status?: unknown; headers: Headers }) => {
+  return (error: EngineError, set: ReplySet) => {
     const failed = failure(error, set.headers, docsBase);
     set.status = failed.status;
     return failed.body;
   };
+}
+
+/**
+ * @name replyWith
+ * @description Builds the reply for a route's `Result`: the value when it succeeded, otherwise the
+ * error envelope with the status from the error catalog, as `rejectWith` answers it.
+ *
+ * @example
+ * const reply = replyWith(docsBase);
+ * return reply(await listSaved(store), set);
+ */
+export function replyWith(docsBase: string) {
+  const reject = rejectWith(docsBase);
+  return <Value>(result: Result<Value, EngineError>, set: ReplySet) =>
+    result.ok ? result.value : reject(result.error, set);
 }
 
 function closestVariant(item: ValueErrorWithSummary): FieldError[] {
@@ -103,6 +121,7 @@ export function errorHandler(options: {
   logger: (requestId: string) => Logger;
   capture?: Capture;
 }) {
+  const reject = rejectWith(options.docsBase);
   return new Elysia({ name: "error-handler" }).onError(
     { as: "global" },
     async ({ code, error, set, request }) => {
@@ -128,9 +147,7 @@ export function errorHandler(options: {
         });
         await options.capture?.(error, request, readRequestId(set.headers));
       }
-      const { status, body } = failure(engineError, set.headers, options.docsBase);
-      set.status = status;
-      return body;
+      return reject(engineError, set);
     },
   );
 }

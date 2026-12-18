@@ -1,4 +1,5 @@
 import type {
+  GrantedRole,
   KeyCheck,
   KeyCheckState,
   KeyKind,
@@ -120,7 +121,7 @@ export type TokenStore = {
   touch: (id: TokenID, at: Date) => EngineReply<void>;
 };
 
-export type GrantedRole = Exclude<Role, "owner">;
+export type { GrantedRole };
 
 export type MemberRecord = {
   login: string;

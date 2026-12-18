@@ -1,7 +1,6 @@
 import { isOneOf, LineKind, LineLevel, LineSource } from "@spoar/contract";
 import type { LogData, LogValue } from "@spoar/contract";
 import { ok } from "@spoar/shared/result";
-import type { Nullable } from "@spoar/shared/semantic";
 import { and, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
@@ -9,16 +8,20 @@ import { logs } from "../db/schema";
 import type { LogFilter, LogPage, LogQuery, LogRecord, LogStore } from "../ports";
 import { batchCode, rateLimitedCode } from "../logs/lines";
 import type { Database } from "./drizzle";
-import { attempt, longPoll, numeric, selectRows, textual } from "./drizzle-rows";
+import {
+  attempt,
+  dated,
+  longPoll,
+  nullableText,
+  numeric,
+  selectRows,
+  textual,
+} from "./drizzle-rows";
 import type { Row } from "./drizzle-rows";
 
 const isLevel = isOneOf(LineLevel);
 const isKind = isOneOf(LineKind);
 const isSource = isOneOf(LineSource);
-
-function nullableText(value: unknown): Nullable<string> {
-  return value === null || value === undefined ? null : textual(value);
-}
 
 function logValue(value: unknown): LogValue {
   if (value === null || typeof value === "boolean" || typeof value === "number") return value;
@@ -38,7 +41,7 @@ function record(row: Row): LogRecord {
   return {
     id: textual(row.id),
     project: textual(row.project),
-    ts: new Date(textual(row.ts)),
+    ts: dated(row.ts),
     level: isLevel(level) ? level : "info",
     kind: isKind(kind) ? kind : "pipeline",
     source: isSource(source) ? source : "engine",

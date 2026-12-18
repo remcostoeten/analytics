@@ -2,7 +2,7 @@ import { err, ok } from "@spoar/shared/result";
 import type { ProjectID } from "@spoar/shared/semantic";
 
 import type { EngineError } from "../errors";
-import { engineError } from "../errors";
+import { engineError, messageOf } from "../errors";
 import type { Cell, Hasher, QueryRunner } from "../ports";
 import type { PreparedQuery } from "./guard";
 
@@ -35,10 +35,6 @@ function errorCode(error: unknown) {
   return typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
 }
 
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function failure(error: unknown, limits: QueryLimits): EngineError {
   const code = errorCode(error);
   if (code === "57014") {
@@ -50,15 +46,15 @@ function failure(error: unknown, limits: QueryLimits): EngineError {
   if (code === "42501") {
     return engineError(
       "VALIDATION_FAILED",
-      `Only the views in /v2/query/schema can be read (${errorMessage(error)})`,
+      `Only the views in /v2/query/schema can be read (${messageOf(error)})`,
     );
   }
   if (userErrorClasses.some((prefix) => code.startsWith(prefix))) {
-    return engineError("VALIDATION_FAILED", errorMessage(error));
+    return engineError("VALIDATION_FAILED", messageOf(error));
   }
   return {
     ...engineError("UNAVAILABLE", "Could not run the query"),
-    cause: new Error(errorMessage(error)),
+    cause: new Error(messageOf(error)),
   };
 }
 

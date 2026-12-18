@@ -1,4 +1,5 @@
 import type { Client, ProjectScope } from "@spoar/client";
+import type { ProjectID } from "@spoar/shared/semantic";
 
 import { speedFilters } from "./speed";
 import type { ViewState } from "./view-state";
@@ -12,7 +13,11 @@ import type { ViewState } from "./view-state";
  * const scope = viewScope(browserClient(), "skriuw", state);
  * useQuery({ queryKey: scope.key("stats"), queryFn: () => scope.stats() });
  */
-export function viewScope(api: Client<string>, project: string, state: ViewState): ProjectScope {
+export function viewScope(
+  api: Client<ProjectID>,
+  project: ProjectID,
+  state: ViewState,
+): ProjectScope {
   return api
     .project(project)
     .period(state.period)
@@ -31,8 +36,8 @@ export function viewScope(api: Client<string>, project: string, state: ViewState
  * const vitals = await scope.speed({ percentile: state.percentile, device: "all" });
  */
 export function speedViewScope(
-  api: Client<string>,
-  project: string,
+  api: Client<ProjectID>,
+  project: ProjectID,
   state: ViewState,
 ): ProjectScope {
   return api.project(project).period(state.period).where(speedFilters(state.filters));
@@ -48,8 +53,8 @@ export function speedViewScope(
  * const releases = await scope.releases();
  */
 export function releaseViewScope(
-  api: Client<string>,
-  project: string,
+  api: Client<ProjectID>,
+  project: ProjectID,
   state: ViewState,
 ): ProjectScope {
   return api.project(project).period(state.period);

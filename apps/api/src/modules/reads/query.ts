@@ -1,27 +1,31 @@
 import {
   AnomaliesQuery,
   BreakdownQuery,
+  EventNamesQuery,
   ExportFormat,
   FilterQuery,
-  HeatmapMetric,
+  HeatmapQuery,
   IssueStatus,
-  LifecycleInterval,
-  MapLevel,
+  LifecycleQuery,
+  LiveEventsQuery,
+  MapQuery,
   oneOf,
-  PathDirection,
+  PathsQuery,
   ProjectParams,
+  PropKeysQuery,
   RangeQuery,
-  RetentionInterval,
+  RetentionQuery,
   SpeedDevice,
   SpeedEnvironment,
   SpeedGroup,
   SpeedInterval,
   SpeedRelease,
-  StickinessInterval,
+  StickinessQuery,
   TimeseriesQuery,
   VitalMetric,
 } from "@spoar/contract";
 import { Type } from "@sinclair/typebox";
+import type { TInteger } from "@sinclair/typebox";
 import { t } from "elysia";
 
 import { exportPageSize } from "./export";
@@ -39,6 +43,14 @@ const format = Type.Union(ExportFormat.anyOf, {
   description:
     "Returns every row as one download instead of a page, up to 1,000,000 rows: `csv` with a header row and nested fields as dotted columns, `json` as the normal answer with all rows in `data`, `sql` as `CREATE TABLE` and `INSERT` statements for Postgres or SQLite. `Accept: text/csv` also asks for CSV.",
 });
+
+function queryInteger(schema: TInteger) {
+  return t.Integer({
+    minimum: schema.minimum,
+    maximum: schema.maximum,
+    description: schema.description,
+  });
+}
 
 const pageFields = { limit: Type.Optional(limit), cursor: Type.Optional(cursor) };
 const listFields = { ...pageFields, format: Type.Optional(format) };
@@ -85,21 +97,13 @@ export const breakdownQuery = Type.Composite([scopeQuery, BreakdownQuery, Type.O
 
 /**
  * @name pathsQuery
- * @description `scopeQuery` plus the `page` to start from, `direction`, paging and `format`.
+ * @description `scopeQuery` plus the contract's `PathsQuery` (`page` and `direction`), paging and
+ * `format`.
  *
  * @example
  * app.get("/projects/:project/paths", handler, { query: pathsQuery });
  */
-export const pathsQuery = Type.Composite([
-  scopeQuery,
-  Type.Object({
-    page: Type.Optional(
-      Type.String({ minLength: 1, description: "The page path to start from; required." }),
-    ),
-    direction: Type.Optional(PathDirection),
-    ...listFields,
-  }),
-]);
+export const pathsQuery = Type.Composite([scopeQuery, PathsQuery, Type.Object(listFields)]);
 
 /**
  * @name retentionQuery
@@ -108,10 +112,7 @@ export const pathsQuery = Type.Composite([
  * @example
  * app.get("/projects/:project/retention", handler, { query: retentionQuery });
  */
-export const retentionQuery = Type.Composite([
-  scopeQuery,
-  Type.Object({ interval: Type.Optional(RetentionInterval) }),
-]);
+export const retentionQuery = Type.Composite([scopeQuery, RetentionQuery]);
 
 /**
  * @name lifecycleQuery
@@ -120,10 +121,7 @@ export const retentionQuery = Type.Composite([
  * @example
  * app.get("/projects/:project/lifecycle", handler, { query: lifecycleQuery });
  */
-export const lifecycleQuery = Type.Composite([
-  scopeQuery,
-  Type.Object({ interval: Type.Optional(LifecycleInterval) }),
-]);
+export const lifecycleQuery = Type.Composite([scopeQuery, LifecycleQuery]);
 
 /**
  * @name stickinessQuery
@@ -133,16 +131,9 @@ export const lifecycleQuery = Type.Composite([
  * @example
  * app.get("/projects/:project/stickiness", handler, { query: stickinessQuery });
  */
-export const stickinessQuery = Type.Composite([
-  scopeQuery,
-  Type.Object({ interval: Type.Optional(StickinessInterval) }),
-]);
+export const stickinessQuery = Type.Composite([scopeQuery, StickinessQuery]);
 
-const discoveryLimit = t.Integer({
-  minimum: 1,
-  maximum: 500,
-  description: "Values to return, 1 to 500; default 100.",
-});
+const discoveryLimit = queryInteger(EventNamesQuery.properties.limit);
 
 /**
  * @name eventNamesQuery
@@ -162,9 +153,7 @@ export const eventNamesQuery = Type.Object({ limit: Type.Optional(discoveryLimit
  */
 export const propKeysQuery = Type.Object({
   limit: Type.Optional(discoveryLimit),
-  event: Type.Optional(
-    Type.String({ minLength: 1, maxLength: 200, description: "Keep one event name." }),
-  ),
+  event: PropKeysQuery.properties.event,
 });
 
 /**
@@ -174,15 +163,7 @@ export const propKeysQuery = Type.Object({
  * @example
  * app.get("/projects/:project/heatmap", handler, { query: heatmapQuery });
  */
-export const heatmapQuery = Type.Composite([
-  scopeQuery,
-  Type.Object({
-    metric: Type.Optional(HeatmapMetric),
-    timezone: Type.Optional(
-      Type.String({ minLength: 1, description: "An IANA timezone; default UTC." }),
-    ),
-  }),
-]);
+export const heatmapQuery = Type.Composite([scopeQuery, HeatmapQuery]);
 
 /**
  * @name mapQuery
@@ -191,10 +172,7 @@ export const heatmapQuery = Type.Composite([
  * @example
  * app.get("/projects/:project/map", handler, { query: mapQuery });
  */
-export const mapQuery = Type.Composite([
-  scopeQuery,
-  Type.Object({ level: Type.Optional(MapLevel), ...listFields }),
-]);
+export const mapQuery = Type.Composite([scopeQuery, MapQuery, Type.Object(listFields)]);
 
 /**
  * @name liveEventsQuery
@@ -207,20 +185,8 @@ export const mapQuery = Type.Composite([
 export const liveEventsQuery = Type.Composite([
   FilterQuery,
   Type.Object({
-    limit: Type.Optional(
-      t.Integer({
-        minimum: 1,
-        maximum: 100,
-        description: "Events per poll, 1 to 100; default 50.",
-      }),
-    ),
-    after: Type.Optional(
-      Type.String({
-        minLength: 1,
-        description:
-          "The `nextCursor` of the previous poll; without it the last five minutes come at once. A reconnecting event stream sends `Last-Event-ID` instead.",
-      }),
-    ),
+    limit: Type.Optional(queryInteger(LiveEventsQuery.properties.limit)),
+    after: LiveEventsQuery.properties.after,
   }),
 ]);
 

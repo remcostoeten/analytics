@@ -10,17 +10,15 @@ import {
   VisitorDetail,
   VisitorList,
 } from "@spoar/contract";
-import { createEngine, defaultEnrichers, defaultSignals, defaultStages } from "@spoar/engine";
-import { fixedClock, memoryLogger } from "@spoar/engine/adapters/memory";
-import { pgliteAccess, pgliteAdapters } from "@spoar/engine/adapters/pglite";
+import { fixedClock } from "@spoar/engine/adapters/memory";
+import { pgliteAccess } from "@spoar/engine/adapters/pglite";
 import { webCryptoHasher } from "@spoar/engine/adapters/system";
 import { runMigrations } from "@spoar/engine/db/migrate";
 import { migrationsDirectory, readMigrations } from "@spoar/engine/db/migration-files";
 import type { TSchema } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 
-import { createApp } from "../src/app";
-import { openGeo } from "../src/geo";
+import { testApp } from "./fixtures/app";
 
 type Json = { [key: string]: unknown };
 
@@ -28,60 +26,13 @@ const now = new Date("2026-09-27T16:40:00.000Z");
 const clock = fixedClock(now);
 const database = new PGlite();
 const hasher = webCryptoHasher();
-const geo = openGeo([], []);
 const stores = pgliteAccess(database);
 const visitor = "8c4e1f0a-2b3c-4d5e-8f60-718293a4b5c6";
 const read = { authorization: "Bearer at_test_read" };
 const admin = { authorization: "Bearer at_test_admin" };
 const week = "from=2026-09-21T00:00:00.000Z&to=2026-09-28T00:00:00.000Z";
 
-const api = createApp({
-  engine: (logger) =>
-    createEngine(
-      { ...pgliteAdapters(database, clock), geo: geo.lookup, hasher, clock, logger },
-      {
-        stages: defaultStages,
-        signals: defaultSignals,
-        enrichers: defaultEnrichers,
-        dimensions: [],
-      },
-      { ipSecret: "x".repeat(48), rateLimit: { limit: 1000, windowSeconds: 60 } },
-    ),
-  logger: () => memoryLogger(),
-  clock: () => clock.now(),
-  dashboardOrigin: null,
-  docsBase: "https://api.example.test/v2/openapi",
-  geo: { city: geo.city, asn: geo.asn, loadMs: geo.loadMs },
-  access: {
-    ...stores,
-    sessions: async () => null,
-    hasher,
-    clock: () => clock.now(),
-    cronSecret: null,
-  },
-  reads: {
-    store: stores.reads,
-    details: stores.details,
-    feed: stores.feed,
-    speed: stores.speed,
-    issues: stores.issues,
-    live: { waitMs: 50, streamMs: 200 },
-    limiter: pgliteAdapters(database, clock).limiter,
-    hasher,
-    ipSecret: "x".repeat(48),
-    publicLimit: 1000,
-    clock: () => clock.now(),
-  },
-  query: {
-    runner: stores.queries,
-    log: stores.queryLog,
-    saved: stores.savedQueries,
-    limiter: pgliteAdapters(database, clock).limiter,
-    perMinute: 30,
-  },
-  annotations: stores.annotations,
-  authHandler: null,
-});
+const api = testApp({ database, clock, stores });
 
 type Init = { method?: string; body?: string; headers?: { [name: string]: string } };
 

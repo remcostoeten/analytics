@@ -1,7 +1,7 @@
 import type { ActiveVisitors, LiveSessions, Overview, WidgetSession } from "@spoar/contract";
 import { composeOverview, engineError } from "@spoar/engine";
 import type {
-  EngineError,
+  EngineReply,
   LogStore,
   OverviewPorts,
   ProjectRecord,
@@ -10,13 +10,13 @@ import type {
   WidgetStore,
 } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 
 import { memberCaller } from "../../access/caller";
 import { canAdmin } from "../../access/rules";
 import { randomSecret } from "../../access/secrets";
 import type { AccessDeps } from "../../access/types";
+import { readLimit } from "../reads/params";
 
 export type WidgetDeps = {
   store: WidgetStore;
@@ -33,7 +33,15 @@ const maxLimit = 200;
 const overviewMs = 10_000;
 const features = { logs: true, speed: true, issues: true };
 
-function originOf(value: string): Nullable<string> {
+/**
+ * @name originOf
+ * @description The origin of an address, or null when it is missing or not a valid URL.
+ *
+ * @example
+ * originOf("https://noorderlicht.nl/blog"); // "https://noorderlicht.nl"
+ */
+export function originOf(value: Nullable<string> | undefined): Nullable<string> {
+  if (!value) return null;
   try {
     return new URL(value).origin;
   } catch {
@@ -55,8 +63,8 @@ function listsOrigin(project: ProjectRecord, origin: string) {
 export async function projectForOrigin(
   deps: AccessDeps,
   origin: Nullable<string>,
-): Promise<Result<Nullable<ProjectRecord>, EngineError>> {
-  const normalized = origin ? originOf(origin) : null;
+): EngineReply<Nullable<ProjectRecord>> {
+  const normalized = originOf(origin);
   if (!normalized) return ok(null);
   const projects = await deps.projects.list(null);
   if (!projects.ok) return projects;
@@ -91,7 +99,7 @@ export async function startWidget(
   widget: WidgetDeps,
   origin: Nullable<string>,
   headers: Headers,
-): Promise<Result<WidgetSession, EngineError>> {
+): EngineReply<WidgetSession> {
   const signedIn = hasSessionCookie(headers) ? await deps.sessions(headers) : null;
   if (!signedIn) return err(engineError("AUTH_REQUIRED", "Sign in to open the debug console"));
   const found = await projectForOrigin(deps, origin);
@@ -134,13 +142,6 @@ export async function startWidget(
   });
 }
 
-function readLimit(params: URLSearchParams): Result<number, EngineError> {
-  const limit = Number(params.get("limit") ?? defaultLimit);
-  return Number.isInteger(limit) && limit >= 1 && limit <= maxLimit
-    ? ok(limit)
-    : err(engineError("VALIDATION_FAILED", `limit must be a whole number from 1 to ${maxLimit}`));
-}
-
 /**
  * @name liveSessions
  * @description One row per session with an event in the last five minutes, most recently active
@@ -155,8 +156,8 @@ export async function liveSessions(
   project: string,
   params: URLSearchParams,
   now: Date,
-): Promise<Result<LiveSessions, EngineError>> {
-  const limit = readLimit(params);
+): EngineReply<LiveSessions> {
+  const limit = readLimit(params, { fallback: defaultLimit, max: maxLimit });
   if (!limit.ok) return limit;
   const from = new Date(now.getTime() - realtimeMs);
   const found = await store.sessions(project, from, now, limit.value);
@@ -180,8 +181,8 @@ export async function activeVisitors(
   project: string,
   params: URLSearchParams,
   now: Date,
-): Promise<Result<ActiveVisitors, EngineError>> {
-  const limit = readLimit(params);
+): EngineReply<ActiveVisitors> {
+  const limit = readLimit(params, { fallback: defaultLimit, max: maxLimit });
   if (!limit.ok) return limit;
   const from = new Date(now.getTime() - realtimeMs);
   const found = await store.active(project, from, now, limit.value);
@@ -203,7 +204,7 @@ export async function activeVisitors(
  */
 export function overviewCache(ports: OverviewPorts, clock: () => Date) {
   const cached = new Map<string, { at: number; value: Overview }>();
-  return async function overview(project: string): Promise<Result<Overview, EngineError>> {
+  return async function overview(project: string): EngineReply<Overview> {
     const now = clock();
     const hit = cached.get(project);
     if (hit && now.getTime() - hit.at < overviewMs) return ok(hit.value);

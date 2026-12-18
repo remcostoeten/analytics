@@ -2,7 +2,7 @@ import { engineError } from "@spoar/engine";
 import type { Nullable } from "@spoar/shared/semantic";
 import { Elysia } from "elysia";
 
-import { failure } from "../../plugins/error-handler";
+import { rejectWith } from "../../plugins/error-handler";
 
 /**
  * @name setupModule
@@ -15,20 +15,19 @@ import { failure } from "../../plugins/error-handler";
  * app.use(setupModule("https://docs.analytics.remcostoeten.nl", docsBase));
  */
 export function setupModule(dashboardOrigin: Nullable<string>, docsBase: string) {
+  const reject = rejectWith(docsBase);
+
   return new Elysia({ name: "setup" }).get(
     "/setup",
     ({ redirect, set }) => {
       if (dashboardOrigin) return redirect(`${dashboardOrigin}/dashboard/admin/projects`, 302);
-      const failed = failure(
+      return reject(
         engineError(
           "NOT_FOUND",
           "The setup page moved to the dashboard. Set DASHBOARD_ORIGIN to its origin, or create projects with bun run setup.",
         ),
-        set.headers,
-        docsBase,
+        set,
       );
-      set.status = failed.status;
-      return failed.body;
     },
     { detail: { hide: true } },
   );

@@ -1,8 +1,9 @@
+import { vitalMetrics } from "@spoar/contract";
 import type { VitalMetric, VitalRating } from "@spoar/contract";
 
 export type { VitalRating };
 
-export type VitalName = VitalMetric;
+export type VitalScores = { [Name in VitalMetric]?: number | null };
 
 type Threshold = { good: number; poor: number; weight: number };
 
@@ -14,7 +15,7 @@ type Threshold = { good: number; poor: number; weight: number };
  * @example
  * vitalThresholds.lcp.good; // 2500
  */
-export const vitalThresholds: { [Name in VitalName]: Threshold } = {
+export const vitalThresholds: { [Name in VitalMetric]: Threshold } = {
   lcp: { good: 2500, poor: 4000, weight: 0.3 },
   inp: { good: 200, poor: 500, weight: 0.3 },
   cls: { good: 0.1, poor: 0.25, weight: 0.25 },
@@ -48,7 +49,7 @@ function erfc(x: number): number {
  * @example
  * vitalRating("lcp", 2710); // "needs-improvement"
  */
-export function vitalRating(metric: VitalName, value: number): VitalRating {
+export function vitalRating(metric: VitalMetric, value: number): VitalRating {
   const threshold = vitalThresholds[metric];
   if (value <= threshold.good) return "good";
   return value <= threshold.poor ? "needs-improvement" : "poor";
@@ -63,7 +64,7 @@ export function vitalRating(metric: VitalName, value: number): VitalRating {
  * @example
  * metricScore("lcp", 2500); // 90
  */
-export function metricScore(metric: VitalName, value: number): number | null {
+export function metricScore(metric: VitalMetric, value: number): number | null {
   const threshold = vitalThresholds[metric];
   if (threshold.weight === 0) return null;
   if (value <= 0) return 100;
@@ -82,11 +83,12 @@ export function metricScore(metric: VitalName, value: number): number | null {
  * @example
  * experienceScore({ lcp: 90, inp: 90, cls: 90, fcp: 90 }); // 90
  */
-export function experienceScore(scores: { [Name in VitalName]?: number | null }): number | null {
+export function experienceScore(scores: VitalScores): number | null {
   let total = 0;
   let weights = 0;
-  for (const [name, threshold] of Object.entries(vitalThresholds)) {
-    const score = scores[name as VitalName];
+  for (const name of vitalMetrics) {
+    const threshold = vitalThresholds[name];
+    const score = scores[name];
     if (threshold.weight > 0 && typeof score === "number") {
       total += score * threshold.weight;
       weights += threshold.weight;
@@ -118,10 +120,10 @@ export function scoreRating(score: number): VitalRating {
  * statsScore([{ metric: "lcp", samples: 40, value: 2500 }], 20); // { score: 90, scores: { lcp: 90 } }
  */
 export function statsScore(
-  stats: { metric: VitalName; samples: number; value: number }[],
+  stats: { metric: VitalMetric; samples: number; value: number }[],
   minSamples: number,
-): { score: number | null; scores: { [Name in VitalName]?: number | null } } {
-  const scores: { [Name in VitalName]?: number | null } = {};
+): { score: number | null; scores: VitalScores } {
+  const scores: VitalScores = {};
   for (const stat of stats) {
     scores[stat.metric] = stat.samples >= minSamples ? metricScore(stat.metric, stat.value) : null;
   }

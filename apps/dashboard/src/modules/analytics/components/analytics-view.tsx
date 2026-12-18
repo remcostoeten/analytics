@@ -1,5 +1,7 @@
 "use client";
 
+import type { ProjectID } from "@spoar/shared/semantic";
+
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostTile } from "@/modules/shell/components/ghost";
 import { Link } from "@/shared/ui/link";
@@ -26,7 +28,7 @@ import { useSpeedSummary } from "./speed-sections";
 import { SummarySection } from "./summary-section";
 import { VitalsCard } from "./vitals-card";
 
-type Props = { project: string; state: ViewState; base: string };
+type Props = { project: ProjectID; state: ViewState; base: string };
 
 function Vitals({ project, state, base }: Props) {
   const scope = speedViewScope(browserClient(), project, state);
