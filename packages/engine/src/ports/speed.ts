@@ -1,8 +1,13 @@
-import type { SpeedDevice, SpeedEnvironment, SpeedGroup, SpeedInterval } from "@spoar/contract";
+import type {
+  SpeedDevice,
+  SpeedEnvironment,
+  SpeedGroup,
+  SpeedInterval,
+  VitalMetric,
+} from "@spoar/contract";
 import type { Nullable } from "@spoar/shared/semantic";
 
 import type { EngineReply } from "../errors";
-import type { VitalName } from "../speed/score";
 import type { Counted, Offset } from "./paging";
 import type { ReadScope } from "./reads";
 
@@ -18,7 +23,7 @@ export type SpeedScope = Pick<ReadScope, "projectIds" | "from" | "to" | "environ
 };
 
 export type VitalStat = {
-  metric: VitalName;
+  metric: VitalMetric;
   samples: number;
   value: number;
   good: number;
@@ -28,7 +33,7 @@ export type VitalStat = {
 
 export type VitalPoint = { bucket: Date; samples: number; value: number | null };
 
-export type RouteStat = { route: string; metric: VitalName; samples: number; value: number };
+export type RouteStat = { route: string; metric: VitalMetric; samples: number; value: number };
 
 export type ElementStat = { selector: string; route: string; samples: number; value: number };
 
@@ -37,14 +42,14 @@ export type SpeedStore = {
   series: (
     scope: SpeedScope,
     percentile: number,
-    metric: VitalName,
+    metric: VitalMetric,
     interval: SpeedInterval,
   ) => EngineReply<VitalPoint[]>;
   routes: (scope: SpeedScope, percentile: number, group: SpeedGroup) => EngineReply<RouteStat[]>;
   elements: (
     scope: SpeedScope,
     percentile: number,
-    metric: VitalName,
+    metric: VitalMetric,
     minSamples: number,
     page: Offset,
   ) => EngineReply<Counted<ElementStat>>;

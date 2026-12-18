@@ -1,4 +1,4 @@
-import type { CruxMetric, JobName, JobStatus } from "@spoar/contract";
+import type { BotReason, CruxMetric, JobName, JobStatus } from "@spoar/contract";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import type { EngineReply } from "../errors";
@@ -35,7 +35,7 @@ export type SpeedCheck = {
 
 export type OpsMetrics = {
   ingest: IngestCount;
-  bots: { scoredAbove50: number; topReasons: { reason: string; events: number }[] };
+  bots: { scoredAbove50: number; topReasons: { reason: BotReason; events: number }[] };
   jobs: JobRunRecord[];
   speedChecks: SpeedCheck[];
 };

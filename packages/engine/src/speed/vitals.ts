@@ -1,16 +1,16 @@
 import type { Nullable } from "@spoar/shared/semantic";
 import { botThreshold, isOneOf, maxReleaseLength, VitalMetric, VitalRating } from "@spoar/contract";
 
+import { filledText } from "../utilities/text";
 import type { EventDraft } from "../draft";
 import { vitalRating } from "./score";
-import type { VitalName } from "./score";
 
 export type VitalRow = {
   id: string;
   projectId: string;
   sessionId: Nullable<string>;
   ts: Date;
-  metric: VitalName;
+  metric: VitalMetric;
   value: number;
   rating: VitalRating;
   route: Nullable<string>;
@@ -31,10 +31,6 @@ const isRating = isOneOf(VitalRating);
 const maxTimingMs = 120_000;
 const maxShift = 10;
 const pathSuffix = /[?#].*$/;
-
-function text(value: unknown): Nullable<string> {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
 
 function release(value: string | undefined): Nullable<string> {
   const trimmed = value?.trim().slice(0, maxReleaseLength) ?? "";
@@ -82,14 +78,14 @@ export function vitalRow(draft: EventDraft): VitalRow | null {
     metric,
     value,
     rating: vitalRating(metric, value),
-    route: text(props.route) ?? event.page.route ?? null,
+    route: filledText(props.route) ?? event.page.route ?? null,
     path: event.page.path.replace(pathSuffix, "") || "/",
     device: device(draft),
     country: draft.enrichment.geo?.country ?? null,
-    connection: text(props.connection),
-    selector: text(props.selector),
+    connection: filledText(props.connection),
+    selector: filledText(props.selector),
     sampleRate: sampleRate > 0 && sampleRate <= 1 ? sampleRate : 1,
-    navigationType: text(props.navigationType),
+    navigationType: filledText(props.navigationType),
     botScore: draft.bot.score,
     isPreview: flags.preview,
     release: release(event.context?.release),

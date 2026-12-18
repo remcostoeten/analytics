@@ -1,5 +1,5 @@
 import type { SearchConnection } from "@spoar/contract";
-import { engineError } from "@spoar/engine";
+import { engineError, invalid } from "@spoar/engine";
 import type { EngineReply, GoogleConnectionStore } from "@spoar/engine";
 import type { Fetcher } from "@spoar/shared/http";
 import { noop } from "@spoar/shared/noop";
@@ -192,9 +192,7 @@ export function googleConnection(options: GoogleConnectionOptions): GoogleConnec
         );
       }
       if (!URL.canParse(returnTo) || !options.origins.includes(new URL(returnTo).origin)) {
-        return err(
-          engineError("VALIDATION_FAILED", "returnTo must be an address of the dashboard"),
-        );
+        return invalid("returnTo must be an address of the dashboard");
       }
       const verifier = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString(
         "base64url",
@@ -218,7 +216,7 @@ export function googleConnection(options: GoogleConnectionOptions): GoogleConnec
     finish: async (userId, params) => {
       const state = readState(await sealer.open(params.get("state") ?? "", "state"));
       if (!state) {
-        return err(engineError("VALIDATION_FAILED", "This Google sign-in was not started here"));
+        return invalid("This Google sign-in was not started here");
       }
       const failed = ok(withOutcome(state.returnTo, "failed"));
       if (state.userId !== userId || state.until < clock().getTime()) return failed;

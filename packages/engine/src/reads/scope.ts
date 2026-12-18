@@ -1,39 +1,79 @@
 import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { botThreshold } from "@spoar/contract";
+import type { TrafficFilter } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 
+import { projectIn } from "../db/sql";
 import type { Dimension, DimensionJoin } from "../define";
-import type { Environment, ReadFilter, ReadScope, Traffic } from "../ports";
+import type { Environment, ReadFilter, ReadScope } from "../ports";
 import { countedSession, countedVisitor } from "./server-visitor";
+
+type TrafficColumns = {
+  botScore: SQL;
+  internal: SQL;
+  localhost: Nullable<SQL>;
+  preview: SQL;
+};
+
+const eventTraffic: TrafficColumns = {
+  botScore: sql`e.bot_score`,
+  internal: sql`COALESCE(e.is_internal, false)`,
+  localhost: sql`COALESCE(e.is_localhost, false)`,
+  preview: sql`COALESCE(e.is_preview, false)`,
+};
+
+/**
+ * @name vitalTraffic
+ * @description The traffic columns of `web_vitals w`, which are never null and have no localhost
+ * flag, for `trafficCondition` and `environmentCondition`.
+ *
+ * @example
+ * trafficCondition("human", vitalTraffic);
+ */
+export const vitalTraffic: TrafficColumns = {
+  botScore: sql`w.bot_score`,
+  internal: sql`w.is_internal`,
+  localhost: null,
+  preview: sql`w.is_preview`,
+};
 
 /**
  * @name trafficCondition
  * @description The one definition of each traffic filter: `human` is a bot score under 50 and not
- * internal or localhost traffic; `bots` is 50 or more; `internal` is the owner's own.
+ * internal or localhost traffic; `bots` is 50 or more; `internal` is the owner's own. Reads
+ * `events e` unless other columns are given.
  *
  * @example
  * trafficCondition("human");
  */
-function trafficCondition(traffic: Traffic): SQL {
-  if (traffic === "bots") return sql`e.bot_score >= ${botThreshold}`;
-  if (traffic === "internal") return sql`COALESCE(e.is_internal, false)`;
+export function trafficCondition(
+  traffic: TrafficFilter,
+  columns: TrafficColumns = eventTraffic,
+): SQL {
+  if (traffic === "bots") return sql`${columns.botScore} >= ${botThreshold}`;
+  if (traffic === "internal") return columns.internal;
   if (traffic === "all") return sql`true`;
-  return sql`e.bot_score < ${botThreshold} AND NOT COALESCE(e.is_internal, false) AND NOT COALESCE(e.is_localhost, false)`;
+  const human = [sql`${columns.botScore} < ${botThreshold}`, sql`NOT ${columns.internal}`];
+  if (columns.localhost) human.push(sql`NOT ${columns.localhost}`);
+  return sql.join(human, sql` AND `);
 }
 
 /**
  * @name environmentCondition
  * @description The deployment filter, applied on top of the traffic filter: `production` leaves
- * preview deployments out, `preview` keeps only them, `all` keeps both.
+ * preview deployments out, `preview` keeps only them, `all` keeps both. Reads `events e` unless
+ * other columns are given.
  *
  * @example
  * environmentCondition("production");
  */
-function environmentCondition(environment: Environment): SQL {
+export function environmentCondition(
+  environment: Environment,
+  columns: TrafficColumns = eventTraffic,
+): SQL {
   if (environment === "all") return sql`true`;
-  return environment === "preview"
-    ? sql`COALESCE(e.is_preview, false)`
-    : sql`NOT COALESCE(e.is_preview, false)`;
+  return environment === "preview" ? columns.preview : sql`NOT ${columns.preview}`;
 }
 
 function filterCondition(filter: ReadFilter, scope: ReadScope): SQL {
@@ -76,15 +116,8 @@ export function scopeParts(
   for (const dimension of [...keyDimensions, ...scope.filters.map((filter) => filter.dimension)]) {
     if (dimension.join) needed.add(dimension.join);
   }
-  const projects =
-    scope.projectIds.length > 0
-      ? sql`e.project_id IN (${sql.join(
-          scope.projectIds.map((id) => sql`${id}`),
-          sql`, `,
-        )})`
-      : sql`false`;
   const conditions = [
-    projects,
+    projectIn(sql`e.project_id`, scope.projectIds),
     sql`e.ts >= ${scope.from.toISOString()}::timestamptz`,
     sql`e.ts < ${scope.to.toISOString()}::timestamptz`,
     trafficCondition(scope.traffic),

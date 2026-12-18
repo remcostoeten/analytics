@@ -210,7 +210,7 @@ function RowTable({
   );
 }
 
-function When({ at }: { at: string | null }) {
+function When({ at }: { at: Nullable<string> }) {
   if (at === null) return <span className="text-muted">Never</span>;
   return (
     <time dateTime={at} title={formatDateTime(at)}>

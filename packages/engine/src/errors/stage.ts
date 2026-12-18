@@ -2,6 +2,7 @@ import type { IssueLevel } from "@spoar/contract";
 import { ok } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 
+import { filledText } from "../utilities/text";
 import { defineStage } from "../define";
 import { fingerprintParts, normaliseFile, topFrame } from "./fingerprint";
 import { scrubText } from "./scrub";
@@ -29,10 +30,6 @@ function scrubCrumbs(trail: string) {
     .join("\n");
 }
 
-function text(value: unknown): Nullable<string> {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
-
 /**
  * @name errorStage
  * @description For `error` events: scrubs the message, stack and breadcrumbs, then fingerprints
@@ -50,15 +47,15 @@ export const errorStage = defineStage({
     const { event } = draft;
     if (event.name !== "error") return ok(draft);
     const props = { ...event.props };
-    const type = text(props.type) ?? "Error";
-    const message = scrubText(text(props.message) ?? "");
-    const stack = scrubText(text(props.stack) ?? "");
+    const type = filledText(props.type) ?? "Error";
+    const message = scrubText(filledText(props.message) ?? "");
+    const stack = scrubText(filledText(props.stack) ?? "");
     props.message = message;
-    if (text(props.stack)) props.stack = stack;
-    const breadcrumbs = text(props.breadcrumbs);
+    if (filledText(props.stack)) props.stack = stack;
+    const breadcrumbs = filledText(props.breadcrumbs);
     if (breadcrumbs) props.breadcrumbs = scrubCrumbs(breadcrumbs);
     const frames = parseStack(stack);
-    const custom = text(props.fingerprint);
+    const custom = filledText(props.fingerprint);
     const fingerprint = await context.ports.hasher.sha256(
       custom ? `custom\n${custom}` : fingerprintParts(type, message, frames).join("\n"),
     );
@@ -71,7 +68,7 @@ export const errorStage = defineStage({
         title: (message ? `${type}: ${message}` : type).slice(0, maxTitle),
         culprit: frame ? `${normaliseFile(frame.file)} in ${frame.function ?? "?"}` : null,
         level: props.level === "warning" ? "warning" : "error",
-        release: text(props.release) ?? event.context?.release ?? null,
+        release: filledText(props.release) ?? event.context?.release ?? null,
       },
     });
   },

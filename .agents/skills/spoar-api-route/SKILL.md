@@ -30,7 +30,7 @@ The API is `apps/api`. A route touches up to six workspaces; do them in this ord
 - `service.ts`: plain functions taking the store and parsed input, returning `Result`. Read routes parse `URLSearchParams` themselves with `readRange`, `readPage` and `readScope` from `modules/reads/params.ts`; the Elysia `query` schema mostly feeds OpenAPI.
 - `route.ts`: a factory `xModule(deps, options, ..., docsBase)` returning `new Elysia({ name: "<area>" }).use(access(deps, docsBase))`. Model it on `modules/annotations/route.ts`. Each route sets:
   - `params`, `query`, `body` from the contract.
-  - `access: "<level>"`. Levels are in `src/access/decide.ts`: `public`, `project`, `detail`, `logs`, `annotate`, `admin`, `cron`. Rules in `src/access/rules.ts`. Visitor-level data needs `detail` (decision 7).
+  - `access: "<level>"`, or `projectAccess: "<level>"` on routes under `/projects/:project` so the handler gets a non-null project. Levels are in `src/access/decide.ts`: `public`, `project`, `detail`, `logs`, `annotate`, `admin`, `cron`. Rules in `src/access/rules.ts`. Visitor-level data needs `detail` (decision 7).
   - `response: { 200: Schema, ...errorResponses }` from `plugins/error-responses.ts`. Add `429: errorResponses[400]` when the route is rate limited.
   - `detail: { summary, description, tags }`; the tag must exist in `apiTags` in `plugins/docs.ts`.
 - Project reads go through `readGate(options, docsBase).answer(request, caller, project, set, cacheKind, run)` so caching, rate limits and errors behave like the other reads. Errors become the envelope with `failure(error, set.headers, docsBase)`.

@@ -9,6 +9,8 @@ import type {
 } from "@spoar/contract";
 import type { Nullable } from "@spoar/shared/semantic";
 
+import { dayMs, dayStart } from "../utilities/days";
+
 export type AlertEvents = {
   "issue.new": IssueAlert;
   "issue.regression": IssueAlert;
@@ -101,7 +103,7 @@ function dayLabel(day: string) {
 }
 
 function nextDay(day: string) {
-  return new Date(Date.parse(`${day}T00:00:00.000Z`) + 86_400_000).toISOString();
+  return new Date(dayStart(day).getTime() + dayMs).toISOString();
 }
 
 function anomalyChange({ observed, expected, direction }: AnomalyAlert["anomaly"]) {

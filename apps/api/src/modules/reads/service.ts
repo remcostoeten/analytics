@@ -4,9 +4,9 @@ import type {
   StatsResponse,
   TimeseriesResponse,
 } from "@spoar/contract";
-import { engineError, findDimension } from "@spoar/engine";
-import type { EngineError, Metric, ReadScope, ReadStore } from "@spoar/engine";
-import { err, ok } from "@spoar/shared/result";
+import { findDimension, invalid } from "@spoar/engine";
+import type { EngineError, EngineReply, Metric, ReadScope, ReadStore } from "@spoar/engine";
+import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 
 import {
@@ -23,6 +23,7 @@ import {
   readTraffic,
 } from "./params";
 import type { Scoped } from "./params";
+import { round } from "../../lib/numbers";
 
 export type ReadScoped = Scoped<ReadScope, { echo: { [name: string]: string } }>;
 
@@ -38,11 +39,6 @@ const responseKeys: { [name: string]: string } = {
 const defaultMetrics: { [dimension: string]: string[] } = {
   page: ["visitors", "pageviews", "bounce_rate", "time_on_page"],
 };
-
-function round(value: number, digits: number) {
-  const factor = 10 ** digits;
-  return Math.round(value * factor) / factor;
-}
 
 function compared(value: number, previous: number) {
   return {
@@ -60,9 +56,7 @@ function convertible(metrics: Metric[], scope: ReadScope): Result<null, EngineEr
     (filter) => filter.dimension.name === "event" && !filter.exclude,
   );
   return wanted && !defined
-    ? err(
-        engineError("VALIDATION_FAILED", "conversion_rate needs filter[event] for the conversion"),
-      )
+    ? invalid("conversion_rate needs filter[event] for the conversion")
     : ok(null);
 }
 
@@ -120,10 +114,7 @@ export function readScope(
  * @example
  * await stats(store, scoped);
  */
-export async function stats(
-  store: ReadStore,
-  scoped: ReadScoped,
-): Promise<Result<StatsResponse, EngineError>> {
+export async function stats(store: ReadStore, scoped: ReadScoped): EngineReply<StatsResponse> {
   const before = previousRange(scoped.range);
   const [current, previous] = await Promise.all([
     store.headline(scoped.scope),
@@ -162,9 +153,9 @@ export async function timeseries(
   store: ReadStore,
   scoped: ReadScoped,
   params: URLSearchParams,
-): Promise<Result<TimeseriesResponse, EngineError>> {
+): EngineReply<TimeseriesResponse> {
   const name = params.get("metric");
-  if (!name) return err(engineError("VALIDATION_FAILED", "metric is required"));
+  if (!name) return invalid("metric is required");
   const metric = readMetric(name);
   if (!metric.ok) return metric;
   const ready = convertible([metric.value], scoped.scope);
@@ -214,9 +205,9 @@ export async function breakdown(
   scoped: ReadScoped,
   name: string,
   params: URLSearchParams,
-): Promise<Result<BreakdownResponse, EngineError>> {
+): EngineReply<BreakdownResponse> {
   const dimension = findDimension(name);
-  if (!dimension) return err(engineError("VALIDATION_FAILED", `Unknown dimension ${name}`));
+  if (!dimension) return invalid(`Unknown dimension ${name}`);
   const metrics = readMetrics(
     params.get("metrics"),
     defaultMetrics[name] ?? ["visitors", "pageviews"],
@@ -262,7 +253,7 @@ export async function realtime(
   store: ReadStore,
   projectIds: string[],
   now: Date,
-): Promise<Result<RealtimeResponse, EngineError>> {
+): EngineReply<RealtimeResponse> {
   const from = new Date(now.getTime() - realtimeMs);
   const found = await store.realtime(projectIds, from, now);
   if (!found.ok) return found;

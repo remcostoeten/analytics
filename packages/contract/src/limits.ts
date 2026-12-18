@@ -7,6 +7,9 @@ export const maxGroupId = 128;
 export const maxReleaseLength = 2048;
 // A group type: a lowercase letter, then up to 31 lowercase letters, digits or underscores.
 export const groupTypePattern = "^[a-z][a-z0-9_]{0,31}$";
+export const maxProjectIdLength = 64;
+// A project id: a lowercase letter or digit, then lowercase letters, digits, dots and dashes.
+export const projectIdPattern = "^[a-z0-9][a-z0-9.-]*$";
 export const maxReplayChunkBytes = 1024 * 1024;
 export const maxReplaySeq = 999;
 export const maxProps = 25;

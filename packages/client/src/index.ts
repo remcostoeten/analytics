@@ -3,6 +3,7 @@ export type {
   AnnotationDate,
   AnnotationInput,
   AnnotationsAdmin,
+  CalendarDate,
   WebUrl,
 } from "./admin/annotations";
 export type { AnomaliesAdmin } from "./admin/anomalies";

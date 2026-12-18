@@ -22,9 +22,10 @@ import { visitorsQuery } from "../queries";
 import { clearFiltersHref, hasFilters, viewQuery } from "../view-state";
 import type { ProjectView } from "../use-view";
 import { countryFlag, groupVisitors, visitorHue } from "../visitor-presentation";
+import type { ViewProps } from "../view-state";
 import { NextPage } from "./next-page";
 
-type Props = Pick<ProjectView, "scope" | "state" | "cursor"> & { path: string };
+type Props = ViewProps & Pick<ProjectView, "cursor">;
 
 type CountProps = { value: number; max: number };
 

@@ -4,6 +4,7 @@ import type {
   AnomaliesQuery,
   EventCatalog,
   AnomalyList,
+  EventNamesQuery,
   EventNamesResponse,
   LogsQuery,
   LiveSessions,
@@ -11,6 +12,7 @@ import type {
   Overview,
   PrivacyPage,
   ProjectBreakdownResponse,
+  PropKeysQuery,
   PropKeysResponse,
   QueryParams,
   QueryResult,
@@ -32,9 +34,9 @@ export type AnomaliesOptions = Page & Pick<AnomaliesQuery, "status">;
 
 export type LogsOptions = Pick<LogsQuery, "level" | "kind" | "q">;
 
-export type EventNamesOptions = { limit?: number };
+export type EventNamesOptions = EventNamesQuery;
 
-export type PropKeysOptions = EventNamesOptions & { event?: string };
+export type PropKeysOptions = PropKeysQuery;
 
 export type EventCatalogOptions = { builtin?: boolean };
 

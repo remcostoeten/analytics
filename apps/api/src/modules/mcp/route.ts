@@ -54,8 +54,8 @@ function toQuery(query: { [name: string]: unknown } | undefined) {
 
 function forwardWith(headers: Headers, dispatch: (request: Request) => Promise<Response>): Forward {
   return (input) => {
-    const init: RequestInit = { method: input.method, headers: new Headers() };
-    const sent = init.headers as Headers;
+    const sent = new Headers();
+    const init: RequestInit = { method: input.method, headers: sent };
     const authorization = headers.get("authorization");
     const cookie = headers.get("cookie");
     if (authorization) sent.set("authorization", authorization);

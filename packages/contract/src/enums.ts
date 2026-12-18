@@ -2,6 +2,7 @@ import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
 import { oneOf } from "./schema";
+import { percentiles } from "./values";
 
 export const visibilities = ["public", "private"] as const;
 
@@ -38,13 +39,7 @@ export const Period = oneOf(["24h", "7d", "30d", "90d", "12mo", "all"], {
 });
 export type Period = Static<typeof Period>;
 
-export const Percentile = Type.Union([
-  Type.Literal(50),
-  Type.Literal(75),
-  Type.Literal(90),
-  Type.Literal(95),
-  Type.Literal(99),
-]);
+export const Percentile = oneOf(percentiles);
 export type Percentile = Static<typeof Percentile>;
 
 export const vitalMetrics = ["lcp", "inp", "cls", "fcp", "ttfb"] as const;

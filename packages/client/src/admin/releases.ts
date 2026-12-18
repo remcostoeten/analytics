@@ -1,6 +1,6 @@
 import type { Annotation, AnnotationResponse, MarkRelease } from "@spoar/contract";
 import type { Json } from "@spoar/shared/http";
-import type { Nullable } from "@spoar/shared/semantic";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import { iso } from "../scope";
 import type { ClientResult, Send } from "../types";
@@ -11,7 +11,7 @@ export type ReleaseMark = Omit<MarkRelease, "date" | "url"> & {
   url?: Nullable<WebUrl>;
 };
 
-export type ReleasesAdmin<Projects extends string> = {
+export type ReleasesAdmin<Projects extends ProjectID> = {
   mark: (project: Projects, mark: ReleaseMark) => ClientResult<Annotation>;
 };
 
@@ -25,7 +25,7 @@ export type ReleasesAdmin<Projects extends string> = {
  * const releases = releasesAdmin<"skriuw">(send);
  * await releases.mark("skriuw", { release: "v1.2.0", url: "https://github.com/remcostoeten/skriuw/releases/tag/v1.2.0" });
  */
-export function releasesAdmin<Projects extends string>(send: Send): ReleasesAdmin<Projects> {
+export function releasesAdmin<Projects extends ProjectID>(send: Send): ReleasesAdmin<Projects> {
   return {
     mark: (project, mark) => {
       const body: { [key: string]: Json } = { release: mark.release };

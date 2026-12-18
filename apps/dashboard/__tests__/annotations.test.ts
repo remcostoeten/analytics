@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Annotation } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 
 import {
   calendarDay,
@@ -7,7 +8,7 @@ import {
   placeAnnotations,
 } from "../src/modules/analytics/annotations";
 
-function annotation(id: string, date: string, endDate: string | null = null): Annotation {
+function annotation(id: string, date: string, endDate: Nullable<string> = null): Annotation {
   return {
     id,
     project: "site",

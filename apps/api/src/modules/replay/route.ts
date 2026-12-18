@@ -10,17 +10,16 @@ import {
   ReplayUploadQuery,
 } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
-import type { EngineError, ReplayLimits, ReplayPorts } from "@spoar/engine";
+import type { EngineError, EngineReply, ReplayLimits, ReplayPorts } from "@spoar/engine";
 import { err } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 import { Elysia, t } from "elysia";
 
-import { isListed } from "../../access/rules";
+import { isListed, refusal } from "../../access/rules";
 import type { AccessDeps, Caller } from "../../access/types";
 import { access } from "../../plugins/access";
-import { failure } from "../../plugins/error-handler";
-import { errorResponses } from "../../plugins/error-responses";
+import { rejectWith } from "../../plugins/error-handler";
+import { errorResponses, readResponses } from "../../plugins/error-responses";
 import { readGate } from "../reads/guard";
 import type { ReadsOptions } from "../reads/guard";
 import { listReplays, readChunk, readReplay, removeReplay, uploadChunk } from "./service";
@@ -28,7 +27,6 @@ import { listReplays, readChunk, readReplay, removeReplay, uploadChunk } from ".
 export type ReplayDeps = ReplayPorts & { limits: ReplayLimits };
 
 const tags = ["Session replay"];
-const responses = { ...errorResponses, 429: errorResponses[400] };
 const SessionParams = t.Object({
   ...ProjectParams.properties,
   session: ReplayUploadParams.properties.session,
@@ -43,9 +41,7 @@ function canWatch(caller: Caller, project: ProjectID) {
 }
 
 function refused(caller: Caller): EngineError {
-  return caller.kind === "anonymous"
-    ? engineError("UNAUTHORIZED", "Sign in or send an API token")
-    : engineError("FORBIDDEN", "Recordings need an analyst, admin or API token");
+  return refusal(caller, "Recordings need an analyst, admin or API token");
 }
 
 /**
@@ -66,10 +62,11 @@ export function replayModule(
   docsBase: string,
 ) {
   const gate = readGate(reads, docsBase);
+  const reject = rejectWith(docsBase);
 
   async function withStore<Value>(
-    run: (store: ReplayDeps) => Promise<Result<Value, EngineError>>,
-  ): Promise<Result<Value, EngineError>> {
+    run: (store: ReplayDeps) => EngineReply<Value>,
+  ): EngineReply<Value> {
     return replay ? run(replay) : err(engineError("UNAVAILABLE", "Session replay has no bucket"));
   }
 
@@ -84,16 +81,14 @@ export function replayModule(
           return uploadChunk(store, request, { ...params, visitor: query.visitor });
         });
         if (stored.ok) return status(202, stored.value);
-        const failed = failure(stored.error, set.headers, docsBase);
-        set.status = failed.status;
-        return failed.body;
+        return reject(stored.error, set);
       },
       {
         parse: "none",
         params: UploadParams,
         query: ReplayUploadQuery,
         access: "public",
-        response: { 202: ReplayUploaded, ...responses, 413: errorResponses[400] },
+        response: { 202: ReplayUploaded, ...readResponses, 413: errorResponses[400] },
         detail: {
           summary: "Upload a replay chunk",
           description:
@@ -117,8 +112,8 @@ export function replayModule(
           ...PageQuery.properties,
           visitor: t.Optional(t.String({ description: "Only this visitor's recordings." })),
         }),
-        access: "project",
-        response: { 200: ReplayList, ...responses },
+        projectAccess: "project",
+        response: { 200: ReplayList, ...readResponses },
         detail: {
           summary: "List replays",
           description:
@@ -137,8 +132,8 @@ export function replayModule(
         ),
       {
         params: SessionParams,
-        access: "project",
-        response: { 200: Replay, ...responses },
+        projectAccess: "project",
+        response: { 200: Replay, ...readResponses },
         detail: {
           summary: "Read a replay",
           description: "One recording and the chunks it is made of.",
@@ -149,30 +144,26 @@ export function replayModule(
     .get(
       "/projects/:project/replays/:session/chunks/:seq",
       async ({ caller, project, params, set }) => {
-        const chunk = !project
-          ? err(engineError("NOT_FOUND", "Project not found"))
-          : canWatch(caller, project.id)
-            ? await withStore((store) =>
-                readChunk(store.bucket, {
-                  projectId: project.id,
-                  session: params.session,
-                  seq: params.seq,
-                }),
-              )
-            : err(refused(caller));
+        const chunk = canWatch(caller, project.id)
+          ? await withStore((store) =>
+              readChunk(store.bucket, {
+                projectId: project.id,
+                session: params.session,
+                seq: params.seq,
+              }),
+            )
+          : err(refused(caller));
         if (chunk.ok) {
           set.headers["cache-control"] = "private, no-store";
           set.headers["content-type"] = "application/gzip";
           set.headers["x-content-type-options"] = "nosniff";
           return chunk.value;
         }
-        const failed = failure(chunk.error, set.headers, docsBase);
-        set.status = failed.status;
-        return failed.body;
+        return reject(chunk.error, set);
       },
       {
         params: ChunkParams,
-        access: "project",
+        projectAccess: "project",
         detail: {
           summary: "Read a replay chunk",
           description:
@@ -184,19 +175,13 @@ export function replayModule(
     .delete(
       "/projects/:project/replays/:session",
       async ({ project, params, set, status }) => {
-        const removed = await withStore(async (store) =>
-          project
-            ? removeReplay(store, project.id, params.session)
-            : err(engineError("NOT_FOUND", "Project not found")),
-        );
+        const removed = await withStore((store) => removeReplay(store, project.id, params.session));
         if (removed.ok) return status(204, undefined);
-        const failed = failure(removed.error, set.headers, docsBase);
-        set.status = failed.status;
-        return failed.body;
+        return reject(removed.error, set);
       },
       {
         params: SessionParams,
-        access: "admin",
+        projectAccess: "admin",
         response: { 204: t.Void(), ...errorResponses },
         detail: {
           summary: "Delete a replay",

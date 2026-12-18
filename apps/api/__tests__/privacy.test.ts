@@ -2,75 +2,38 @@ import { beforeAll, describe, expect, test } from "bun:test";
 
 import { PGlite } from "@electric-sql/pglite";
 import { PrivacyPage } from "@spoar/contract";
-import { createEngine } from "@spoar/engine";
-import { fixedClock, memoryLogger } from "@spoar/engine/adapters/memory";
-import { pgliteAccess, pgliteAdapters } from "@spoar/engine/adapters/pglite";
+import { fixedClock } from "@spoar/engine/adapters/memory";
+import { pgliteAccess } from "@spoar/engine/adapters/pglite";
 import { webCryptoHasher } from "@spoar/engine/adapters/system";
 import { runMigrations } from "@spoar/engine/db/migrate";
 import { migrationsDirectory, readMigrations } from "@spoar/engine/db/migration-files";
 import { Value } from "@sinclair/typebox/value";
 
-import { createApp } from "../src/app";
-import { openGeo } from "../src/geo";
+import { testApp } from "./fixtures/app";
 import { privacyDeployment } from "../src/modules/privacy/service";
 
 const now = new Date("2026-12-06T12:00:00.000Z");
 const clock = fixedClock(now);
 const database = new PGlite();
 const hasher = webCryptoHasher();
-const geo = openGeo([], []);
 const stores = pgliteAccess(database);
-const adapters = pgliteAdapters(database, clock);
 const admin = { authorization: "Bearer at_test_admin" };
 
-const api = createApp({
-  engine: (logger) =>
-    createEngine(
-      { ...adapters, geo: geo.lookup, hasher, clock, logger },
-      { stages: [], signals: [], enrichers: [], dimensions: [] },
-      { ipSecret: "x".repeat(48), rateLimit: { limit: 1000, windowSeconds: 60 } },
-    ),
-  logger: () => memoryLogger(),
-  clock: () => clock.now(),
-  dashboardOrigin: null,
-  docsBase: "https://api.example.test/v2/openapi",
-  geo: { city: null, asn: null, loadMs: 0 },
-  access: {
-    ...stores,
-    sessions: async () => null,
-    hasher,
-    clock: () => clock.now(),
-    cronSecret: null,
-  },
-  reads: {
-    store: stores.reads,
-    details: stores.details,
-    feed: stores.feed,
-    speed: stores.speed,
-    issues: stores.issues,
-    live: { waitMs: 50, streamMs: 200 },
-    limiter: adapters.limiter,
-    hasher,
-    ipSecret: "x".repeat(48),
-    publicLimit: 1000,
-    clock: () => clock.now(),
-  },
-  query: {
-    runner: stores.queries,
-    log: stores.queryLog,
-    saved: stores.savedQueries,
-    limiter: adapters.limiter,
-    perMinute: 30,
-  },
-  annotations: stores.annotations,
-  authHandler: null,
-  privacy: {
-    store: stores.privacy,
-    deployment: privacyDeployment({
-      SPOAR_PRIVACY_HOSTING: "Example Cloud, EU",
-      SPOAR_PRIVACY_DATABASE: " ",
-    }),
-    clock: () => clock.now(),
+const api = testApp({
+  database,
+  clock,
+  stores,
+  pipeline: "none",
+  app: {
+    geo: { city: null, asn: null, loadMs: 0 },
+    privacy: {
+      store: stores.privacy,
+      deployment: privacyDeployment({
+        SPOAR_PRIVACY_HOSTING: "Example Cloud, EU",
+        SPOAR_PRIVACY_DATABASE: " ",
+      }),
+      clock: () => clock.now(),
+    },
   },
 });
 

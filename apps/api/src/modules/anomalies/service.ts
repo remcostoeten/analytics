@@ -12,6 +12,7 @@ import { err, ok } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import { pageOut, readChoice, readPage, readRange } from "../reads/params";
+import { isoDay } from "../../lib/days";
 
 export type AnomaliesDeps = { store: AnomalyStore; source: AnomalySource };
 
@@ -69,8 +70,8 @@ export async function listAnomalies(
   const page = readPage(params);
   if (!page.ok) return page;
   const listed = await deps.store.list(project, {
-    from: range.value.from.toISOString().slice(0, 10),
-    to: new Date(range.value.to.getTime() - 1).toISOString().slice(0, 10),
+    from: isoDay(range.value.from),
+    to: isoDay(range.value.to.getTime() - 1),
     status: status.value,
     ...page.value,
   });

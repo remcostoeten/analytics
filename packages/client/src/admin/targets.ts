@@ -12,7 +12,7 @@ import type {
   TargetTest,
 } from "@spoar/contract";
 import type { Json } from "@spoar/shared/http";
-import type { Nullable } from "@spoar/shared/semantic";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import { iso } from "../scope";
 import type { ClientResult, DateInput, Send } from "../types";
@@ -33,7 +33,7 @@ import type {
   WebhookTarget,
 } from "./target-types";
 
-export type AlertsAdmin<Projects extends string> = {
+export type AlertsAdmin<Projects extends ProjectID> = {
   sync: <const Targets extends readonly Target[]>(
     project: Projects,
     targets: UniqueNames<Targets>,
@@ -130,7 +130,7 @@ function externalBody(alert: ExternalAlertInput) {
   return body;
 }
 
-export function alertsAdmin<Projects extends string>(send: Send): AlertsAdmin<Projects> {
+export function alertsAdmin<Projects extends ProjectID>(send: Send): AlertsAdmin<Projects> {
   function targetsPath(project: Projects) {
     return `/v2/projects/${encodeURIComponent(project)}/alerts/targets`;
   }

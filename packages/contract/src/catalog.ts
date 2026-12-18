@@ -3,7 +3,7 @@ import type { Static } from "@sinclair/typebox";
 
 import { Range } from "./common";
 import { Period } from "./enums";
-import { oneOf } from "./schema";
+import { oneOf, Timestamp } from "./schema";
 import catalogPublic from "../fixtures/EventCatalog/valid/public.json";
 import catalogSignup from "../fixtures/EventCatalog/valid/signup.json";
 
@@ -43,8 +43,8 @@ export type CatalogProp = Static<typeof CatalogProp>;
 export const CatalogEvent = Type.Object({
   name: Type.String({ description: "The event name." }),
   count: Type.Integer({ minimum: 0, description: "Events with this name." }),
-  firstSeen: Type.String({ format: "date-time", description: "The oldest event in the range." }),
-  lastSeen: Type.String({ format: "date-time", description: "The newest event in the range." }),
+  firstSeen: Type.String({ ...Timestamp, description: "The oldest event in the range." }),
+  lastSeen: Type.String({ ...Timestamp, description: "The newest event in the range." }),
   props: Type.Array(CatalogProp, { description: "Most used first." }),
 });
 export type CatalogEvent = Static<typeof CatalogEvent>;

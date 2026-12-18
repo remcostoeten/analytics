@@ -1,6 +1,8 @@
-export type ViewColumn = { name: string; type: string; description: string };
+import type { QuerySchema, ViewColumn } from "@spoar/contract";
 
-export type QueryView = { name: string; description: string; columns: ViewColumn[] };
+export type { ViewColumn };
+
+export type QueryView = QuerySchema["data"][number];
 
 type Row = [name: string, type: string, description: string];
 

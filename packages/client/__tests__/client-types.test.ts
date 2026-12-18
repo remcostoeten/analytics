@@ -13,7 +13,7 @@ import type {
   StatsResponse,
   TrafficFilter,
 } from "@spoar/contract";
-import type { Nullable, Timestamp } from "@spoar/shared/semantic";
+import type { Nullable, ProjectID, Timestamp } from "@spoar/shared/semantic";
 
 import { createClient } from "../src/index";
 import type {
@@ -105,7 +105,7 @@ describe("client types", () => {
     const open = createClient({ endpoint: "https://api.example.test" });
     expectTypeOf(open.project("anything")).toEqualTypeOf<ProjectScope>();
     expectTypeOf<keyof typeof open>().toEqualTypeOf<
-      keyof ReturnType<typeof createClient<string>>
+      keyof ReturnType<typeof createClient<ProjectID>>
     >();
     expect(typeof editorCatches).toBe("function");
   });
@@ -124,7 +124,7 @@ describe("client types", () => {
       Same<
         ScopeState,
         {
-          project: Nullable<string>;
+          project: Nullable<ProjectID>;
           from?: Timestamp;
           to?: Timestamp;
           period?: Period;
@@ -163,8 +163,8 @@ describe("client types", () => {
           severity: ExternalSeverity;
           title: string;
           key: string;
-          detail?: string | null;
-          url?: `http://${string}` | `https://${string}` | null;
+          detail?: Nullable<string>;
+          url?: Nullable<`http://${string}` | `https://${string}`>;
           occurredAt?: Date | string;
         }
       >

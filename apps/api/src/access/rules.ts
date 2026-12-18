@@ -1,4 +1,5 @@
-import type { ProjectRecord } from "@spoar/engine";
+import { engineError } from "@spoar/engine";
+import type { EngineError, ProjectRecord } from "@spoar/engine";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import type { Caller } from "./types";
@@ -158,4 +159,40 @@ export function canQuery(caller: Caller, project: ProjectRecord): boolean {
  */
 export function isOwner(caller: Caller): boolean {
   return caller.kind === "user" && caller.role === "owner";
+}
+
+/**
+ * @name projectNotFound
+ * @description The error for a project that does not exist or that the caller may not see; both
+ * answer `NOT_FOUND`, so a private project's id is not revealed.
+ *
+ * @example
+ * if (!project) return err(projectNotFound());
+ */
+export function projectNotFound(): EngineError {
+  return engineError("NOT_FOUND", "Project not found");
+}
+
+/**
+ * @name signInRequired
+ * @description The `UNAUTHORIZED` error for an anonymous caller on a route that needs a session or
+ * an API token.
+ *
+ * @example
+ * if (caller.kind === "anonymous") return err(signInRequired());
+ */
+export function signInRequired(): EngineError {
+  return engineError("UNAUTHORIZED", "Sign in or send an API token");
+}
+
+/**
+ * @name refusal
+ * @description Why a caller may not use a route: `UNAUTHORIZED` for an anonymous caller, so they
+ * know to sign in, otherwise `FORBIDDEN` with `message`.
+ *
+ * @example
+ * return err(refusal(caller, "Recordings need an analyst, admin or API token"));
+ */
+export function refusal(caller: Caller, message: string): EngineError {
+  return caller.kind === "anonymous" ? signInRequired() : engineError("FORBIDDEN", message);
 }

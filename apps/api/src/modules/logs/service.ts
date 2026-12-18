@@ -1,8 +1,8 @@
-import { LineKind, LineLevel, LineSource, maxReportBytes } from "@spoar/contract";
+import { LineKind, LineLevel, LineSource } from "@spoar/contract";
 import type { Choices, LogList } from "@spoar/contract";
-import { engineError, invalid } from "@spoar/engine";
+import { invalid } from "@spoar/engine";
 import type { EngineError, EngineReply, LogPage, LogQuery, LogStore, Wait } from "@spoar/engine";
-import { err, ok } from "@spoar/shared/result";
+import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 
@@ -114,23 +114,4 @@ export function logStream(
     options,
     signal,
   );
-}
-
-/**
- * @name readReport
- * @description Reads a raw client report body: over 16 KB is `PAYLOAD_TOO_LARGE`, text that is not
- * JSON is `VALIDATION_FAILED`, and anything else is the parsed value for the schema to check.
- *
- * @example
- * readReport('{"logs":[]}');
- */
-export function readReport(text: string): Result<unknown, EngineError> {
-  if (new TextEncoder().encode(text).length > maxReportBytes) {
-    return err(engineError("PAYLOAD_TOO_LARGE", `The body is over ${maxReportBytes / 1024} KB`));
-  }
-  try {
-    return ok(JSON.parse(text));
-  } catch {
-    return invalid("The body is not valid JSON");
-  }
 }

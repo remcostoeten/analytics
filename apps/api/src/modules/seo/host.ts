@@ -1,6 +1,6 @@
-import { engineError } from "@spoar/engine";
+import { invalid } from "@spoar/engine";
 import type { EngineError } from "@spoar/engine";
-import { err, ok } from "@spoar/shared/result";
+import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 
 const privateSuffixes = [".local", ".localhost", ".internal", ".home.arpa", ".lan"];
@@ -25,9 +25,9 @@ export function siteHost(domain: string): Result<string, EngineError> {
     const host = new URL(domain.includes("://") ? domain : `https://${domain}`).hostname;
     if (isPublicHost(host)) return ok(host);
   } catch {
-    return err(engineError("VALIDATION_FAILED", `${domain} is not a domain`));
+    return invalid(`${domain} is not a domain`);
   }
-  return err(engineError("VALIDATION_FAILED", `${domain} is not a public domain`));
+  return invalid(`${domain} is not a public domain`);
 }
 
 /**

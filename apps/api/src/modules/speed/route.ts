@@ -5,15 +5,13 @@ import {
   SpeedRouteList,
   SpeedTimeseries,
 } from "@spoar/contract";
-import type { EngineError, ProjectRecord, SpeedStore } from "@spoar/engine";
-import type { Result } from "@spoar/shared/result";
 import { Elysia } from "elysia";
 
-import type { AccessDeps, Caller } from "../../access/types";
+import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { errorResponses } from "../../plugins/error-responses";
+import { readResponses } from "../../plugins/error-responses";
 import { readGate } from "../reads/guard";
-import type { ReadsOptions, Set } from "../reads/guard";
+import type { ReadsOptions } from "../reads/guard";
 import {
   readSpeedScope,
   speedElements,
@@ -21,19 +19,9 @@ import {
   speedSummary,
   speedTimeseries,
 } from "./service";
-import type { SpeedScoped } from "./service";
 import { speedQuery } from "../reads/query";
 
 const tags = ["Speed"];
-const responses = { ...errorResponses, 429: errorResponses[400] };
-
-type Route = { request: Request; caller: Caller; project: ProjectRecord | null; set: Set };
-
-type Read<Value> = (
-  store: SpeedStore,
-  scoped: SpeedScoped,
-  params: URLSearchParams,
-) => Promise<Result<Value, EngineError>>;
 
 /**
  * @name speedModule
@@ -46,23 +34,17 @@ type Read<Value> = (
  * app.use(speedModule(deps, reads, docsBase));
  */
 export function speedModule(deps: AccessDeps, options: ReadsOptions, docsBase: string) {
-  const gate = readGate(options, docsBase);
-
-  function answer<Value>(read: Read<Value>) {
-    return ({ request, caller, project, set }: Route) =>
-      gate.answer(request, caller, project, set, "aggregate", async (params, id) => {
-        const scoped = readSpeedScope(params, [id], options.clock());
-        return scoped.ok ? read(options.speed, scoped.value, params) : scoped;
-      });
-  }
+  const { answer } = readGate(options, docsBase).scoped(options.speed, (params, id) =>
+    readSpeedScope(params, [id], options.clock()),
+  );
 
   return new Elysia({ name: "speed" })
     .use(access(deps, docsBase))
     .get("/projects/:project/speed", answer(speedSummary), {
       params: ProjectParams,
       query: speedQuery,
-      access: "project",
-      response: { 200: SpeedResponse, ...responses },
+      projectAccess: "project",
+      response: { 200: SpeedResponse, ...readResponses },
       detail: {
         summary: "Speed and the Real Experience Score",
         description:
@@ -73,22 +55,22 @@ export function speedModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
     .get("/projects/:project/speed/timeseries", answer(speedTimeseries), {
       params: ProjectParams,
       query: speedQuery,
-      access: "project",
-      response: { 200: SpeedTimeseries, ...responses },
+      projectAccess: "project",
+      response: { 200: SpeedTimeseries, ...readResponses },
       detail: { summary: "One metric per day", description: "`metric` is required.", tags },
     })
     .get("/projects/:project/speed/routes", answer(speedRoutes), {
       params: ProjectParams,
       query: speedQuery,
-      access: "project",
-      response: { 200: SpeedRouteList, ...responses },
+      projectAccess: "project",
+      response: { 200: SpeedRouteList, ...readResponses },
       detail: { summary: "Speed per route", description: "Worst score first.", tags },
     })
     .get("/projects/:project/speed/elements", answer(speedElements), {
       params: ProjectParams,
       query: speedQuery,
-      access: "project",
-      response: { 200: SpeedElementList, ...responses },
+      projectAccess: "project",
+      response: { 200: SpeedElementList, ...readResponses },
       detail: {
         summary: "Elements behind slow values",
         description:

@@ -19,6 +19,7 @@ import { Value } from "@sinclair/typebox/value";
 
 import type { GoogleToken } from "./google-token";
 import { bareHost, parentHosts } from "./host";
+import { dayMs, isoDay } from "../../lib/days";
 
 export type SearchSource = { token: GoogleToken; send: Fetcher };
 
@@ -262,8 +263,8 @@ export async function searchDays(
   const byDay = new Map(rows.value.map((row) => [row.keys?.[0], totalsOf(row)]));
   const days: SearchDay[] = [];
   const last = Date.parse(scope.to);
-  for (let at = Date.parse(scope.from); at <= last; at += 86_400_000) {
-    const day = new Date(at).toISOString().slice(0, 10);
+  for (let at = Date.parse(scope.from); at <= last; at += dayMs) {
+    const day = isoDay(at);
     const found = byDay.get(day) ?? { clicks: 0, impressions: 0, ctr: 0, position: 0 };
     days.push({ day, ...found });
   }

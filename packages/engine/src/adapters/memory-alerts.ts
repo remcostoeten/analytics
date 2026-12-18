@@ -2,6 +2,7 @@ import { ok } from "@spoar/shared/result";
 import type { ProjectID } from "@spoar/shared/semantic";
 
 import { webhookSecret } from "../alerts/sign-body";
+import { sameSpec } from "../alerts/target-spec";
 import type {
   AlertStore,
   DeliveryBatch,
@@ -11,20 +12,12 @@ import type {
   TargetSpec,
 } from "../ports/alerts";
 import type { Clock } from "../ports/clock";
+import { pageOf } from "../ports/paging";
 
 type Stored = {
   targets: TargetRecord[];
   deliveries: DeliveryRecord[];
 };
-
-function sameSpec(a: TargetSpec, b: TargetSpec) {
-  return (
-    a.channel === b.channel &&
-    a.enabled === b.enabled &&
-    JSON.stringify([...a.on].sort()) === JSON.stringify([...b.on].sort()) &&
-    JSON.stringify(a.settings) === JSON.stringify(b.settings)
-  );
-}
 
 function failureOf(deliveries: DeliveryRecord[], target: TargetRecord) {
   const last = deliveries
@@ -222,10 +215,7 @@ export function memoryAlerts(
       const matching = stored.deliveries
         .filter((delivery) => ids.has(delivery.targetId) && (!status || delivery.status === status))
         .reverse();
-      return ok({
-        rows: matching.slice(page.offset, page.offset + page.limit),
-        total: matching.length,
-      });
+      return ok(pageOf(matching, page));
     },
     pending: async () =>
       ok(stored.deliveries.filter((delivery) => delivery.status === "pending").length),

@@ -4,7 +4,7 @@ import { Elysia } from "elysia";
 
 import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { errorResponses } from "../../plugins/error-responses";
+import { readResponses } from "../../plugins/error-responses";
 import { readGate } from "../reads/guard";
 import { anomaliesQuery } from "../reads/query";
 import type { ReadsOptions } from "../reads/guard";
@@ -12,7 +12,6 @@ import { listAnomalies, setAnomalyStatus } from "./service";
 import type { AnomaliesDeps } from "./service";
 
 const tags = ["Anomalies"];
-const responses = { ...errorResponses, 429: errorResponses[400] };
 
 /**
  * @name anomaliesModule
@@ -41,9 +40,9 @@ export function anomaliesModule(
         ),
       {
         params: ProjectParams,
-        access: "project",
+        projectAccess: "project",
         query: anomaliesQuery,
-        response: { 200: AnomalyList, ...responses },
+        response: { 200: AnomalyList, ...readResponses },
         detail: {
           summary: "Traffic anomalies",
           description:
@@ -59,9 +58,9 @@ export function anomaliesModule(
           setAnomalyStatus(anomalies, id, params.anomaly, "dismissed"),
         ),
       {
-        access: "admin",
+        projectAccess: "admin",
         params: AnomalyParams,
-        response: { 200: AnomalyResponse, ...responses },
+        response: { 200: AnomalyResponse, ...readResponses },
         detail: {
           summary: "Dismiss an anomaly",
           description:
@@ -77,9 +76,9 @@ export function anomaliesModule(
           setAnomalyStatus(anomalies, id, params.anomaly, "open"),
         ),
       {
-        access: "admin",
+        projectAccess: "admin",
         params: AnomalyParams,
-        response: { 200: AnomalyResponse, ...responses },
+        response: { 200: AnomalyResponse, ...readResponses },
         detail: {
           summary: "Restore an anomaly",
           description: "Marks a dismissed anomaly `open` again and answers it.",

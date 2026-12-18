@@ -1,6 +1,7 @@
 "use client";
 
 import { notify } from "@remcostoeten/notifier";
+import { grantedRoles } from "@spoar/contract/values";
 import type { Member } from "@spoar/contract";
 import { useState } from "react";
 
@@ -8,13 +9,13 @@ import { Button } from "@/shared/ui/button";
 import { Select } from "@/shared/ui/select";
 import { formatDay } from "../token-form";
 import { removeMember, updateMember } from "../actions";
-import { avatarOf, formatSignIn, grantedRoleOf, inviteMessage, projectsOf } from "../member-form";
+import { avatarOf, formatSignIn, inviteMessage, projectsOf } from "../member-form";
 import { ProjectsField, projectsText } from "./projects-field";
 import { failureMessage } from "@/shared/api/failure";
 
 type Props = { members: Member[] };
 
-const roles = ["viewer", "analyst", "admin"].map((role) => ({ value: role, label: role }));
+const roles = [...grantedRoles].reverse().map((role) => ({ value: role, label: role }));
 
 export function MemberList({ members }: Props) {
   return (
@@ -90,7 +91,7 @@ function MemberRow({ member }: { member: Member }) {
             </span>
           </span>
         </span>
-        {owner ? (
+        {member.role === "owner" ? (
           <span className="caps text-muted">owner</span>
         ) : (
           <span className="flex items-center gap-2">
@@ -100,7 +101,7 @@ function MemberRow({ member }: { member: Member }) {
               value={member.role}
               disabled={busy}
               options={roles}
-              onChange={(role) => change({ role: grantedRoleOf(role) }, `Updated ${member.login}`)}
+              onChange={(role) => change({ role }, `Updated ${member.login}`)}
             />
             {member.joined ? null : <InviteButton login={member.login} />}
             <Button variant="ghost" disabled={busy} onClick={() => setEditing(!editing)}>

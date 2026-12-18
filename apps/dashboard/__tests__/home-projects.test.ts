@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ProjectBreakdownRow, PublicProject } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 
 import { rankProjects } from "../src/modules/home/projects";
 
@@ -13,7 +14,7 @@ function project(id: string, name: string): PublicProject {
   };
 }
 
-function row(id: string, visitors: number, change: number | null): ProjectBreakdownRow {
+function row(id: string, visitors: number, change: Nullable<number>): ProjectBreakdownRow {
   return {
     value: id,
     name: id,

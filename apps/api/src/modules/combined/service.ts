@@ -1,10 +1,10 @@
 import type { BreakdownRow, ProjectBreakdownResponse } from "@spoar/contract";
 import { rawVitalsFrom } from "@spoar/engine";
-import type { EngineError, ProjectRecord } from "@spoar/engine";
+import type { EngineReply, ProjectRecord } from "@spoar/engine";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 import { ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 
+import { round } from "../../lib/numbers";
 import type { ReadsOptions } from "../reads/guard";
 import { isoRange, previousRange } from "../reads/params";
 import type { Range } from "../reads/params";
@@ -37,7 +37,7 @@ function changes(current: Numbers, previous: Numbers | undefined) {
   return Object.fromEntries(
     Object.entries(current).map(([key, value]) => {
       const before = previous?.[key] ?? 0;
-      return [key, before === 0 ? null : Math.round(((value - before) / before) * 1000) / 1000];
+      return [key, before === 0 ? null : round((value - before) / before, 3)];
     }),
   );
 }
@@ -47,7 +47,7 @@ async function previousRows(
   scoped: ReadScoped,
   params: URLSearchParams,
   ids: ProjectID[],
-): Promise<Result<Map<string, Numbers>, EngineError>> {
+): EngineReply<Map<string, Numbers>> {
   if (ids.length === 0) return ok(new Map());
   const before = previousRange(scoped.range);
   const rest = new URLSearchParams(params);
@@ -68,7 +68,7 @@ async function extras(
   id: ProjectID,
   range: Range,
   visible: boolean,
-): Promise<Result<Extras, EngineError>> {
+): EngineReply<Extras> {
   const [speed, issues] = await Promise.all([
     speedSummary(stores.speed, {
       scope: {
@@ -108,7 +108,7 @@ export async function projectBreakdown(
   scoped: ReadScoped,
   params: URLSearchParams,
   access: ProjectAccess,
-): Promise<Result<ProjectBreakdownResponse, EngineError>> {
+): EngineReply<ProjectBreakdownResponse> {
   const current = await breakdown(stores.store, scoped, "project", params);
   if (!current.ok) return current;
   const ids = current.value.data.map((row) => row.value);

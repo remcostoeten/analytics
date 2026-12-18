@@ -2,6 +2,8 @@ import { IngestResult, Timestamp } from "@spoar/contract";
 import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
+import { ingestErrors } from "../../plugins/error-responses";
+
 export const IngestBody = Type.Object(
   {
     v: Type.Literal(1),
@@ -12,13 +14,4 @@ export const IngestBody = Type.Object(
 );
 export type IngestBody = Static<typeof IngestBody>;
 
-export const ingestResponses = {
-  202: IngestResult,
-  400: "ApiError",
-  401: "ApiError",
-  403: "ApiError",
-  413: "ApiError",
-  429: "ApiError",
-  500: "ApiError",
-  503: "ApiError",
-} as const;
+export const ingestResponses = { 202: IngestResult, ...ingestErrors } as const;

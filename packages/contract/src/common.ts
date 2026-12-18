@@ -2,7 +2,8 @@ import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
 import { BotReason, Channel, DeviceType, Environment, Period, TrafficFilter } from "./enums";
-import { nullable, oneOf } from "./schema";
+import { maxProjectIdLength, projectIdPattern } from "./limits";
+import { nullable, oneOf, Timestamp } from "./schema";
 
 export const PropValue = Type.Union([Type.String(), Type.Number(), Type.Boolean(), Type.Null()], {
   description: "A custom property value: a string, number, boolean or null.",
@@ -14,18 +15,26 @@ export const Props = Type.Record(Type.String(), PropValue, {
 });
 export type Props = Static<typeof Props>;
 
-export const ProjectParams = Type.Object({
-  project: Type.String({
-    minLength: 1,
-    description: "The project id, as listed by `GET /v2/projects`.",
-  }),
+export const ProjectId = Type.String({
+  minLength: 1,
+  maxLength: maxProjectIdLength,
+  pattern: projectIdPattern,
+  description:
+    "The project id used in every `/v2/projects/{project}` path: lowercase letters, digits, dots and dashes. It cannot be changed.",
 });
+
+export const ProjectRef = Type.String({
+  minLength: 1,
+  description: "The project id, as listed by `GET /v2/projects`.",
+});
+
+export const ProjectParams = Type.Object({ project: ProjectRef });
 export type ProjectParams = Static<typeof ProjectParams>;
 
 export const Range = Type.Object(
   {
-    from: Type.String({ format: "date-time", description: "Start of the range, inclusive." }),
-    to: Type.String({ format: "date-time", description: "End of the range, exclusive." }),
+    from: Type.String({ ...Timestamp, description: "Start of the range, inclusive." }),
+    to: Type.String({ ...Timestamp, description: "End of the range, exclusive." }),
   },
   { description: "The time range the numbers cover, in UTC." },
 );
@@ -56,11 +65,9 @@ export type Filters = Static<typeof Filters>;
 
 export const RangeQuery = Type.Object({
   from: Type.Optional(
-    Type.String({ format: "date-time", description: "Start of the range; send with `to`." }),
+    Type.String({ ...Timestamp, description: "Start of the range; send with `to`." }),
   ),
-  to: Type.Optional(
-    Type.String({ format: "date-time", description: "End of the range, exclusive." }),
-  ),
+  to: Type.Optional(Type.String({ ...Timestamp, description: "End of the range, exclusive." })),
   period: Type.Optional(Period),
 });
 export type RangeQuery = Static<typeof RangeQuery>;

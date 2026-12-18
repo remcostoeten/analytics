@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { SessionEvent } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 
 import { describeEvent, visitStory } from "../src/modules/analytics/story";
 
@@ -8,7 +9,7 @@ function event(
   name: string,
   path: string,
   props: SessionEvent["props"] = {},
-  referrer: string | null = null,
+  referrer: Nullable<string> = null,
 ): SessionEvent {
   return {
     id: `${second}-${name}`,

@@ -1,5 +1,5 @@
 import { engineError } from "@spoar/engine";
-import type { EngineError, TokenKind } from "@spoar/engine";
+import type { EngineError, EngineReply, TokenKind } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
@@ -49,11 +49,7 @@ function tokenKind(token: Nullable<string>): Nullable<TokenKind> {
   return token ? (tokenPrefixes.get(token.slice(0, 3)) ?? null) : null;
 }
 
-async function tokenCaller(
-  token: string,
-  kind: TokenKind,
-  deps: AccessDeps,
-): Promise<Result<Caller, EngineError>> {
+async function tokenCaller(token: string, kind: TokenKind, deps: AccessDeps): EngineReply<Caller> {
   const found = await deps.tokens.byHash(await deps.hasher.sha256(token));
   if (!found.ok) return found;
   const record = found.value;
@@ -79,10 +75,7 @@ async function tokenCaller(
  * @example
  * const caller = await memberCaller(signedIn, deps);
  */
-export async function memberCaller(
-  signedIn: SignedIn,
-  deps: AccessDeps,
-): Promise<Result<Caller, EngineError>> {
+export async function memberCaller(signedIn: SignedIn, deps: AccessDeps): EngineReply<Caller> {
   const membership = await deps.members.membership(signedIn.userId);
   if (!membership.ok) return membership;
   if (!membership.value) return ok({ kind: "anonymous" });
@@ -100,10 +93,7 @@ export async function memberCaller(
  * @example
  * const caller = await resolveCaller(request.headers, deps);
  */
-export async function resolveCaller(
-  headers: Headers,
-  deps: AccessDeps,
-): Promise<Result<Caller, EngineError>> {
+export async function resolveCaller(headers: Headers, deps: AccessDeps): EngineReply<Caller> {
   const token = bearerToken(headers);
   const kind = tokenKind(token);
   if (token && kind) return tokenCaller(token, kind, deps);

@@ -2,7 +2,8 @@
 
 import { notify } from "@remcostoeten/notifier";
 import type { ProjectScope } from "@spoar/client";
-import type { AnomalyList, TrafficAnomaly } from "@spoar/contract";
+import type { AnomalyList, Interval, TrafficAnomaly } from "@spoar/contract";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -25,8 +26,9 @@ import { anomaliesQuery, anomalyMetricOf, withAnomaly } from "../anomalies";
 import { formatDimensionValue, formatMetric } from "../format";
 import type { MetricView } from "../metrics";
 import { annotationsQuery, comparedSeriesQuery, splitSeriesQuery, statsQuery } from "../queries";
-import { clearFiltersHref, hasFilters, viewQuery, withFilter } from "../view-state";
-import type { FilterDimension, ViewState } from "../view-state";
+import { isQuiet } from "../series";
+import { clearFiltersHref, dimensionLabel, hasFilters, viewQuery, withFilter } from "../view-state";
+import type { FilterDimension, ViewProps, ViewState } from "../view-state";
 import { AddAnnotation } from "./add-annotation";
 import { AnomalyPanel } from "./anomaly-panel";
 import { ChangeBadge } from "./change-badge";
@@ -34,41 +36,27 @@ import { SeriesChart } from "./series-chart";
 import type { ChartPoint, ChartSeries } from "./series-chart";
 import { SplitMenu } from "./split-menu";
 
-type Props = {
-  scope: ProjectScope;
-  view: MetricView;
-  state: ViewState;
-  path: string;
-  project: string;
-};
+type Props = ViewProps & { view: MetricView; project: ProjectID };
 
-type Split = { value: FilterDimension | null; label: string };
+type Split = { value: Nullable<FilterDimension>; label: string };
 
 type Drawn = {
   series: ChartSeries[];
   previous: ChartPoint[];
-  totals: (number | null)[];
-  interval: string;
+  totals: Nullable<number>[];
+  interval: Interval;
 };
+
+function splitsOf(values: readonly FilterDimension[]): Split[] {
+  return values.map((value) => ({ value, label: dimensionLabel(value) }));
+}
 
 const splits = [
   { value: null, label: "All" },
-  { value: "referrer_domain", label: "Referrer" },
-  { value: "host", label: "Host" },
-  { value: "country", label: "Country" },
-  { value: "page", label: "Path" },
-  { value: "browser", label: "Browser" },
-] as const satisfies readonly Split[];
+  ...splitsOf(["referrer_domain", "host", "country", "page", "browser"]),
+] satisfies readonly Split[];
 
-const moreSplits = [
-  { value: "os", label: "Operating system" },
-  { value: "device", label: "Device type" },
-  { value: "channel", label: "Channel" },
-] as const satisfies readonly Split[];
-
-function isQuiet(series: ChartSeries[]) {
-  return series.every((entry) => entry.points.every((point) => !point.value));
-}
+const moreSplits = splitsOf(["os", "device", "channel"]);
 
 /**
  * @name summaryReads
@@ -81,7 +69,7 @@ function isQuiet(series: ChartSeries[]) {
 export function summaryReads(
   scope: ProjectScope,
   view: MetricView,
-  split: FilterDimension | null,
+  split: Nullable<FilterDimension>,
 ): Prefetchable[] {
   return [
     statsQuery(scope),
@@ -106,14 +94,14 @@ function useAnomalies(
   view: MetricView,
   state: ViewState,
   path: string,
-  project: string,
+  project: ProjectID,
 ) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const linked = useSearchParams().get("anomaly");
   const metric = state.split === null ? anomalyMetricOf(view) : null;
   const read = useReadOf(anomaliesQuery(scope), { enabled: metric !== null });
-  const [panel, setPanel] = useState<TrafficAnomaly | null>(null);
+  const [panel, setPanel] = useState<Nullable<TrafficAnomaly>>(null);
   const [closedLink, setClosedLink] = useState(false);
   const list = readyValue(read)?.data ?? [];
   const fromLink = closedLink ? null : (list.find((anomaly) => anomaly.id === linked) ?? null);
@@ -168,7 +156,7 @@ function useAnomalies(
 function useSeries(
   scope: ProjectScope,
   view: MetricView,
-  split: FilterDimension | null,
+  split: Nullable<FilterDimension>,
 ): ReadState<Drawn> {
   const whole = useReadOf(comparedSeriesQuery(scope, view.series), { enabled: split === null });
   const splitRead = useReadOf(splitSeriesQuery(scope, view, split ?? "page"), {
@@ -200,10 +188,6 @@ function useSeries(
       interval: splitRead.value[0]?.series.interval ?? "day",
     },
   };
-}
-
-function isDayInterval(interval: string): interval is "hour" | "day" | "month" {
-  return interval === "hour" || interval === "day" || interval === "month";
 }
 
 export function SummarySection({ scope, view, state, path, project }: Props) {
@@ -331,7 +315,7 @@ export function SummarySection({ scope, view, state, path, project }: Props) {
             <SeriesChart
               series={read.value.series}
               format={view.format}
-              interval={isDayInterval(read.value.interval) ? read.value.interval : "day"}
+              interval={read.value.interval}
               previous={read.value.previous}
               label={view.label}
               annotations={readyValue(annotations)?.data ?? []}

@@ -1,5 +1,7 @@
 "use client";
 
+import { percentiles } from "@spoar/contract/values";
+
 import { Link } from "@/shared/ui/link";
 import { Tabs } from "@/shared/ui/tabs";
 import { useRouter } from "next/navigation";
@@ -7,12 +9,10 @@ import { useRouter } from "next/navigation";
 import { Select } from "@/shared/ui/select";
 
 import { speedDevice, speedDevices } from "../speed";
-import { percentiles, viewQuery, withFilter } from "../view-state";
-import type { ViewState } from "../view-state";
+import { viewQuery, withFilter } from "../view-state";
+import type { ControlProps } from "../view-state";
 
-type Props = { path: string; state: ViewState };
-
-export function PercentileSelect({ path, state }: Props) {
+export function PercentileSelect({ path, state }: ControlProps) {
   const router = useRouter();
   return (
     <div className="control-box">
@@ -33,7 +33,7 @@ export function PercentileSelect({ path, state }: Props) {
   );
 }
 
-export function DeviceTabs({ path, state }: Props) {
+export function DeviceTabs({ path, state }: ControlProps) {
   const current = speedDevice(state.filters);
   return (
     <Tabs label="Device">

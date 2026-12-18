@@ -1,4 +1,3 @@
-import type { GrantedRole } from "@spoar/contract";
 import type { Nullable } from "@spoar/shared/semantic";
 
 import { lines } from "./form";
@@ -49,18 +48,6 @@ export function isLogin(value: string) {
  */
 export function projectsOf(everyProject: boolean, value: string): Nullable<string[]> {
   return everyProject ? null : lines(value);
-}
-
-/**
- * @name grantedRoleOf
- * @description The role a select holds, falling back to the least powerful one.
- *
- * @example
- * grantedRoleOf("admin"); // "admin"
- * grantedRoleOf("owner"); // "viewer"
- */
-export function grantedRoleOf(value: string): GrantedRole {
-  return value === "admin" || value === "analyst" ? value : "viewer";
 }
 
 /**

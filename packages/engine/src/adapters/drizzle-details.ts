@@ -1,4 +1,4 @@
-import { Channel, DeviceType, isOneOf } from "@spoar/contract";
+import { Channel, isOneOf } from "@spoar/contract";
 import type {
   BotDetail,
   BotReason,
@@ -15,18 +15,19 @@ import type { Nullable } from "@spoar/shared/semantic";
 import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
+import { sqlList } from "../db/sql";
 import { groupsKey, storedGroups } from "../groups";
 import type { DetailStore, Keyset, Page } from "../ports";
 import { scopeParts } from "../reads/scope";
 import { notServer, serverVisitor } from "../reads/server-visitor";
 import { defaultSignals } from "../signals";
 import { botLabel, storedSignals } from "../signals/verdict";
+import { dayMs } from "../utilities/days";
+import { median } from "../utilities/median";
 import type { Database } from "./drizzle";
-import { attempt, numeric, selectRows } from "./drizzle-rows";
+import { attempt, countedRows, device, numeric, record, rounded, selectRows } from "./drizzle-rows";
 import type { Row } from "./drizzle-rows";
 
-const dayMs = 24 * 60 * 60 * 1000;
-const isDeviceType = isOneOf(DeviceType);
 const isChannel = isOneOf(Channel);
 const reasons = new Set<string>(defaultSignals.map((signal) => signal.name));
 const contextKeys = new Set([
@@ -81,15 +82,12 @@ function decimal(value: unknown): Nullable<number> {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function record(value: unknown): { [key: string]: unknown } {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? Object.fromEntries(Object.entries(value))
-    : {};
-}
-
 function propValue(value: unknown): PropValue {
-  return value === null || ["string", "number", "boolean"].includes(typeof value)
-    ? (value as PropValue)
+  return value === null ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+    ? value
     : JSON.stringify(value);
 }
 
@@ -99,11 +97,6 @@ function props(meta: unknown): Props {
       .filter(([key]) => !contextKeys.has(key))
       .map(([key, value]) => [key, propValue(value)]),
   );
-}
-
-function device(value: unknown): DeviceType {
-  const type = text(value) ?? "unknown";
-  return isDeviceType(type) ? type : "unknown";
 }
 
 function channel(value: unknown): Channel {
@@ -197,17 +190,6 @@ function keysetAfter(rows: Row[], limit: number): Nullable<Keyset> {
   return rows.length > limit && last ? { ts: iso(last.ts), id: String(last.row_id) } : null;
 }
 
-function median(values: number[]): Nullable<number> {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((left, right) => left - right);
-  const middle = Math.floor(sorted.length / 2);
-  const value =
-    sorted.length % 2 === 0
-      ? ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2
-      : (sorted[middle] ?? 0);
-  return Math.round(value * 10) / 10;
-}
-
 function returnedWithin(starts: number[]) {
   const [first, ...later] = starts;
   function within(days: number) {
@@ -217,12 +199,7 @@ function returnedWithin(starts: number[]) {
 }
 
 function projectList(projects: string[]): SQL {
-  return projects.length > 0
-    ? sql`(${sql.join(
-        projects.map((id) => sql`${id}`),
-        sql`, `,
-      )})`
-    : sql`(NULL)`;
+  return projects.length > 0 ? sql`(${sqlList(projects)})` : sql`(NULL)`;
 }
 
 function traitsOf(identity: unknown): Props {
@@ -277,15 +254,14 @@ export function drizzleDetails(db: Database): DetailStore {
             FROM events e ${joins} WHERE ${where} AND e.visitor_id IS NOT NULL AND ${notServer}
             GROUP BY e.project_id, e.visitor_id
           )`;
-        const [totals] = await selectRows(db, sql`${scoped} SELECT count(*) AS total FROM per`);
-        const rows = await selectRows(
+        const counted = await countedRows(
           db,
+          sql`${scoped} SELECT count(*) AS total FROM per`,
           sql`${scoped} SELECT per.*, v.first_seen, v.last_seen, v.is_internal, v.device_type, v.browser, v.country, v.meta
             FROM per LEFT JOIN visitors v ON v.project_id = per.project_id AND v.fingerprint = per.visitor_id
-            ORDER BY per.last_ts DESC, per.visitor_id ASC LIMIT ${page.limit} OFFSET ${page.offset}`,
-        );
-        return {
-          rows: rows.map((row) => ({
+            ORDER BY per.last_ts DESC, per.visitor_id ASC`,
+          page,
+          (row): VisitorRow => ({
             id: String(row.visitor_id),
             firstSeen: iso(row.first_seen ?? row.first_ts),
             lastSeen: iso(row.last_ts),
@@ -296,10 +272,9 @@ export function drizzleDetails(db: Database): DetailStore {
             browser: text(row.browser),
             isInternal: row.is_internal === true,
             identified: typeof record(record(row.meta).identity).userId === "string",
-          })),
-          next: null,
-          total: numeric(totals?.total),
-        };
+          }),
+        );
+        return { ...counted, next: null };
       }),
     visitor: (project, visitor) =>
       attempt("Could not read the visitor", async () => {
@@ -365,7 +340,7 @@ export function drizzleDetails(db: Database): DetailStore {
           events: numeric(totals?.events),
           visitCount: sessions.length,
           daysActive: numeric(totals?.days),
-          medianDaysBetweenVisits: median(gaps),
+          medianDaysBetweenVisits: gaps.length === 0 ? null : rounded(median(gaps), 1),
           returnedWithin: returnedWithin(starts),
           isInternal: person?.is_internal === true,
           identity:
@@ -439,15 +414,14 @@ export function drizzleDetails(db: Database): DetailStore {
             FROM events e JOIN ids ON ids.project_id = e.project_id AND ids.session_id = e.session_id
             GROUP BY e.project_id, e.session_id
           )`;
-        const [totals] = await selectRows(db, sql`${scoped} SELECT count(*) AS total FROM per`);
-        const rows = await selectRows(
+        const counted = await countedRows(
           db,
+          sql`${scoped} SELECT count(*) AS total FROM per`,
           sql`${scoped} SELECT per.*, ${eventColumns}, per.bot_score AS session_bot_score, per.is_internal AS session_internal
             FROM per JOIN events e ON e.id = per.first_id
-            ORDER BY per.started_at DESC, per.session_id ASC LIMIT ${page.limit} OFFSET ${page.offset}`,
-        );
-        return {
-          rows: rows.map((row) => {
+            ORDER BY per.started_at DESC, per.session_id ASC`,
+          page,
+          (row): SessionRow => {
             const startedAt = iso(row.started_at);
             const lastEventAt = iso(row.last_event_at);
             return {
@@ -469,10 +443,9 @@ export function drizzleDetails(db: Database): DetailStore {
               bot: { score: numeric(row.session_bot_score), reasons: botReasons(row.bot_reasons) },
               isInternal: row.session_internal === true,
             };
-          }),
-          next: null,
-          total: numeric(totals?.total),
-        };
+          },
+        );
+        return { ...counted, next: null };
       }),
     sessionEvents: (project, session, limit, after) =>
       attempt("Could not read the session", async () => {
@@ -605,18 +578,17 @@ export function drizzleDetails(db: Database): DetailStore {
               (array_agg(identity ORDER BY last_seen DESC))[1] AS identity
             FROM identified GROUP BY user_id
           )`;
-        const [totals] = await selectRows(db, sql`${identified} SELECT count(*) AS total FROM per`);
-        const rows = await selectRows(
+        const counted = await countedRows(
           db,
+          sql`${identified} SELECT count(*) AS total FROM per`,
           sql`${identified} SELECT per.*, (
               SELECT count(DISTINCT e.project_id || ':' || e.session_id) FROM events e
               JOIN identified i ON i.project_id = e.project_id AND i.fingerprint = e.visitor_id
               WHERE i.user_id = per.user_id AND e.session_id IS NOT NULL AND ${notServer}
             ) AS visits
-            FROM per ORDER BY per.last_seen DESC, per.user_id ASC LIMIT ${page.limit} OFFSET ${page.offset}`,
-        );
-        return {
-          rows: rows.map((row) => ({
+            FROM per ORDER BY per.last_seen DESC, per.user_id ASC`,
+          page,
+          (row): PersonRow => ({
             userId: String(row.user_id),
             traits: traitsOf(row.identity),
             firstSeen: iso(row.first_seen),
@@ -624,10 +596,9 @@ export function drizzleDetails(db: Database): DetailStore {
             firstProject: String(row.first_project),
             projects: numeric(row.projects),
             visits: numeric(row.visits),
-          })),
-          next: null,
-          total: numeric(totals?.total),
-        };
+          }),
+        );
+        return { ...counted, next: null };
       }),
     person: (projects, userId) =>
       attempt("Could not read the person", async (): Promise<Nullable<Person>> => {

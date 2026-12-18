@@ -3,14 +3,10 @@ import { sql } from "drizzle-orm";
 import type { FeedPage, FeedQuery, RealtimeFeed } from "../ports";
 import { scopeParts } from "../reads/scope";
 import type { Database } from "./drizzle";
-import { attempt, longPoll, selectRows, textual } from "./drizzle-rows";
+import { attempt, dated, longPoll, nullableText, selectRows, textual } from "./drizzle-rows";
 import type { Row } from "./drizzle-rows";
 
 const openRange = { from: new Date(0), to: new Date(Date.UTC(9999, 0, 1)) };
-
-function nullableText(value: unknown) {
-  return value === null || value === undefined ? null : textual(value);
-}
 
 /**
  * @name drizzleFeed
@@ -59,7 +55,7 @@ export function drizzleFeed(
         id: textual(row.id),
         projectId: textual(row.project_id),
         name: textual(row.name),
-        ts: new Date(textual(row.ts)),
+        ts: dated(row.ts),
         path: nullableText(row.path),
         country: nullableText(row.country),
         device: nullableText(row.device_type),

@@ -1,8 +1,15 @@
-import type { AdminMetrics, AuthSession, Health, JobName, JobResult } from "@spoar/contract";
+import type {
+  AdminMetrics,
+  AuthSession,
+  Health,
+  JobName,
+  JobQuery,
+  JobResult,
+} from "@spoar/contract";
 
 import type { ClientResult, Send } from "../types";
 
-export type JobOptions = { days?: number };
+export type JobOptions = JobQuery;
 
 export type SystemAdmin = {
   health: () => ClientResult<Health>;

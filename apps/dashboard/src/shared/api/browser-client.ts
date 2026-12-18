@@ -1,10 +1,11 @@
 import { createClient } from "@spoar/client";
 import type { Client } from "@spoar/client";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import { apiEndpoint } from "./endpoint";
 import { withCredentials } from "./with-credentials";
 
-let shared: Client<string> | null = null;
+let shared: Nullable<Client<ProjectID>> = null;
 
 /**
  * @name browserClient
@@ -15,7 +16,7 @@ let shared: Client<string> | null = null;
  * const scope = browserClient().project(project);
  * useQuery({ queryKey: scope.key("realtime"), queryFn: () => scope.realtime() });
  */
-export function browserClient(): Client<string> {
+export function browserClient(): Client<ProjectID> {
   shared ??= createClient({ endpoint: apiEndpoint(), fetch: withCredentials() });
   return shared;
 }

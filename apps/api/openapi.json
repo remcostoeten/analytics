@@ -1221,7 +1221,7 @@
                           }
                         },
                         "nextCursor": {
-                          "description": "Send as `cursor` for the next page; null on the last page.",
+                          "description": "Pass as `cursor` for the next page; null on the last page.",
                           "type": [
                             "string",
                             "null"
@@ -1825,7 +1825,7 @@
                       }
                     },
                     "nextCursor": {
-                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
                       "type": [
                         "string",
                         "null"
@@ -4634,7 +4634,7 @@
                       }
                     },
                     "nextCursor": {
-                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
                       "type": [
                         "string",
                         "null"
@@ -10282,7 +10282,9 @@
                               },
                               "project": {
                                 "minLength": 1,
-                                "description": "The project id.",
+                                "maxLength": 64,
+                                "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                                "description": "The project id used in every `/v2/projects/{project}` path: lowercase letters, digits, dots and dashes. It cannot be changed.",
                                 "type": "string"
                               },
                               "name": {
@@ -12809,7 +12811,7 @@
                       }
                     },
                     "nextCursor": {
-                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
                       "type": [
                         "string",
                         "null"
@@ -13781,7 +13783,7 @@
                       }
                     },
                     "nextCursor": {
-                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
                       "type": [
                         "string",
                         "null"
@@ -14026,7 +14028,7 @@
                       }
                     },
                     "nextCursor": {
-                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
                       "type": [
                         "string",
                         "null"
@@ -15218,7 +15220,7 @@
                           }
                         },
                         "nextCursor": {
-                          "description": "Send as `cursor` for the next page; null on the last page.",
+                          "description": "Pass as `cursor` for the next page; null on the last page.",
                           "type": [
                             "string",
                             "null"
@@ -15584,7 +15586,7 @@
                           }
                         },
                         "nextCursor": {
-                          "description": "Send as `cursor` for the next page; null on the last page.",
+                          "description": "Pass as `cursor` for the next page; null on the last page.",
                           "type": [
                             "string",
                             "null"
@@ -16972,7 +16974,7 @@
                           }
                         },
                         "nextCursor": {
-                          "description": "Send as `cursor` for the next page; null on the last page.",
+                          "description": "Pass as `cursor` for the next page; null on the last page.",
                           "type": [
                             "string",
                             "null"
@@ -17652,7 +17654,7 @@
                           }
                         },
                         "nextCursor": {
-                          "description": "Send as `cursor` for the next page; null on the last page.",
+                          "description": "Pass as `cursor` for the next page; null on the last page.",
                           "type": [
                             "string",
                             "null"
@@ -20604,7 +20606,7 @@
                           }
                         },
                         "nextCursor": {
-                          "description": "Send as `cursor` for the next page; null on the last page.",
+                          "description": "Pass as `cursor` for the next page; null on the last page.",
                           "type": [
                             "string",
                             "null"
@@ -21275,7 +21277,7 @@
                           }
                         },
                         "nextCursor": {
-                          "description": "Send as `cursor` for the next page; null on the last page.",
+                          "description": "Pass as `cursor` for the next page; null on the last page.",
                           "type": [
                             "string",
                             "null"
@@ -21544,7 +21546,7 @@
                           }
                         },
                         "nextCursor": {
-                          "description": "Send as `cursor` for the next page; null on the last page.",
+                          "description": "Pass as `cursor` for the next page; null on the last page.",
                           "type": [
                             "string",
                             "null"
@@ -24517,7 +24519,9 @@
                               },
                               "project": {
                                 "minLength": 1,
-                                "description": "The project id.",
+                                "maxLength": 64,
+                                "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                                "description": "The project id used in every `/v2/projects/{project}` path: lowercase letters, digits, dots and dashes. It cannot be changed.",
                                 "type": "string"
                               },
                               "name": {
@@ -26995,7 +26999,7 @@
                       }
                     },
                     "nextCursor": {
-                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
                       "type": [
                         "string",
                         "null"
@@ -27247,8 +27251,9 @@
                           },
                           "project": {
                             "minLength": 1,
-                            "maxLength": 128,
-                            "description": "The project id.",
+                            "maxLength": 64,
+                            "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                            "description": "The project id used in every `/v2/projects/{project}` path: lowercase letters, digits, dots and dashes. It cannot be changed.",
                             "type": "string"
                           },
                           "title": {
@@ -27321,7 +27326,7 @@
                       }
                     },
                     "nextCursor": {
-                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
                       "type": [
                         "string",
                         "null"
@@ -27773,8 +27778,9 @@
                         },
                         "project": {
                           "minLength": 1,
-                          "maxLength": 128,
-                          "description": "The project id.",
+                          "maxLength": 64,
+                          "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                          "description": "The project id used in every `/v2/projects/{project}` path: lowercase letters, digits, dots and dashes. It cannot be changed.",
                           "type": "string"
                         },
                         "title": {
@@ -28284,8 +28290,9 @@
                         },
                         "project": {
                           "minLength": 1,
-                          "maxLength": 128,
-                          "description": "The project id.",
+                          "maxLength": 64,
+                          "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                          "description": "The project id used in every `/v2/projects/{project}` path: lowercase letters, digits, dots and dashes. It cannot be changed.",
                           "type": "string"
                         },
                         "title": {
@@ -28958,7 +28965,7 @@
                       }
                     },
                     "nextCursor": {
-                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
                       "type": [
                         "string",
                         "null"
@@ -29328,8 +29335,9 @@
                         },
                         "project": {
                           "minLength": 1,
-                          "maxLength": 128,
-                          "description": "The project id.",
+                          "maxLength": 64,
+                          "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                          "description": "The project id used in every `/v2/projects/{project}` path: lowercase letters, digits, dots and dashes. It cannot be changed.",
                           "type": "string"
                         },
                         "title": {
@@ -29457,8 +29465,9 @@
                         },
                         "project": {
                           "minLength": 1,
-                          "maxLength": 128,
-                          "description": "The project id.",
+                          "maxLength": 64,
+                          "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                          "description": "The project id used in every `/v2/projects/{project}` path: lowercase letters, digits, dots and dashes. It cannot be changed.",
                           "type": "string"
                         },
                         "title": {
@@ -31450,7 +31459,7 @@
                       }
                     },
                     "nextCursor": {
-                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
                       "type": [
                         "string",
                         "null"
@@ -32118,8 +32127,9 @@
                           },
                           "project": {
                             "minLength": 1,
-                            "maxLength": 128,
-                            "description": "The project id.",
+                            "maxLength": 64,
+                            "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                            "description": "The project id used in every `/v2/projects/{project}` path: lowercase letters, digits, dots and dashes. It cannot be changed.",
                             "type": "string"
                           },
                           "day": {
@@ -32267,7 +32277,7 @@
                       }
                     },
                     "nextCursor": {
-                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
                       "type": [
                         "string",
                         "null"
@@ -32473,8 +32483,9 @@
                         },
                         "project": {
                           "minLength": 1,
-                          "maxLength": 128,
-                          "description": "The project id.",
+                          "maxLength": 64,
+                          "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                          "description": "The project id used in every `/v2/projects/{project}` path: lowercase letters, digits, dots and dashes. It cannot be changed.",
                           "type": "string"
                         },
                         "day": {
@@ -32820,8 +32831,9 @@
                         },
                         "project": {
                           "minLength": 1,
-                          "maxLength": 128,
-                          "description": "The project id.",
+                          "maxLength": 64,
+                          "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                          "description": "The project id used in every `/v2/projects/{project}` path: lowercase letters, digits, dots and dashes. It cannot be changed.",
                           "type": "string"
                         },
                         "day": {
@@ -35076,7 +35088,6 @@
                       },
                       "project": {
                         "minLength": 1,
-                        "maxLength": 64,
                         "description": "Bound as `:project`.",
                         "type": "string"
                       }
@@ -35119,7 +35130,6 @@
                       },
                       "project": {
                         "minLength": 1,
-                        "maxLength": 64,
                         "description": "Bound as `:project`.",
                         "type": "string"
                       }
@@ -35162,7 +35172,6 @@
                       },
                       "project": {
                         "minLength": 1,
-                        "maxLength": 64,
                         "description": "Bound as `:project`.",
                         "type": "string"
                       }
@@ -35402,7 +35411,6 @@
                       },
                       "project": {
                         "minLength": 1,
-                        "maxLength": 64,
                         "description": "Bound as `:project`.",
                         "type": "string"
                       }
@@ -35445,7 +35453,6 @@
                       },
                       "project": {
                         "minLength": 1,
-                        "maxLength": 64,
                         "description": "Bound as `:project`.",
                         "type": "string"
                       }
@@ -35488,7 +35495,6 @@
                       },
                       "project": {
                         "minLength": 1,
-                        "maxLength": 64,
                         "description": "Bound as `:project`.",
                         "type": "string"
                       }
@@ -35728,7 +35734,6 @@
                       },
                       "project": {
                         "minLength": 1,
-                        "maxLength": 64,
                         "description": "Bound as `:project`.",
                         "type": "string"
                       }
@@ -35771,7 +35776,6 @@
                       },
                       "project": {
                         "minLength": 1,
-                        "maxLength": 64,
                         "description": "Bound as `:project`.",
                         "type": "string"
                       }
@@ -35814,7 +35818,6 @@
                       },
                       "project": {
                         "minLength": 1,
-                        "maxLength": 64,
                         "description": "Bound as `:project`.",
                         "type": "string"
                       }
@@ -36330,7 +36333,7 @@
                       }
                     },
                     "nextCursor": {
-                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
                       "type": [
                         "string",
                         "null"
@@ -36552,7 +36555,7 @@
                       }
                     },
                     "nextCursor": {
-                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
                       "type": [
                         "string",
                         "null"
@@ -38859,6 +38862,9 @@
                             "properties": {
                               "project": {
                                 "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z0-9][a-z0-9.-]*$",
+                                "description": "The project id used in every `/v2/projects/{project}` path: lowercase letters, digits, dots and dashes. It cannot be changed.",
                                 "type": "string"
                               },
                               "metric": {
@@ -39315,7 +39321,7 @@
                       }
                     },
                     "nextCursor": {
-                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
                       "type": [
                         "string",
                         "null"
@@ -42165,7 +42171,7 @@
                       }
                     },
                     "nextCursor": {
-                      "description": "Send as `cursor` for the next page; null on the last page.",
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
                       "type": [
                         "string",
                         "null"
@@ -42523,6 +42529,8 @@
                   "properties": {
                     "project": {
                       "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[a-z0-9][a-z0-9.-]*$",
                       "description": "The project whose allowed origins include the request's `Origin`.",
                       "type": "string"
                     },

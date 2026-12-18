@@ -1,7 +1,7 @@
 "use client";
 
-import type { ProjectScope } from "@spoar/client";
 import type { EventRow } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 import { JsonBlock } from "@/shared/ui/json-block";
 import { Link } from "@/shared/ui/link";
 
@@ -14,25 +14,19 @@ import { formatDevice, formatDimensionValue } from "../format";
 import { eventOutcome } from "../logs";
 import { eventsQuery } from "../queries";
 import { clearFiltersHref, hasFilters, viewQuery } from "../view-state";
-import type { ViewState } from "../view-state";
+import type { ViewProps, ViewState } from "../view-state";
 import { ActivityIllustration, EmptyState, SearchIllustration } from "@/shared/ui/empty-state";
 import { NextPage } from "./next-page";
 
-type Props = {
-  scope: ProjectScope;
-  state: ViewState;
-  path: string;
-  base: string;
-  cursor: string | undefined;
-};
+type Props = ViewProps & { base: string; cursor: string | undefined };
 
-type FieldProps = { label: string; value: string | number | null | undefined };
+type FieldProps = { label: string; value: Nullable<string | number> | undefined };
 
 function stamp(timestamp: string) {
   return timestamp.slice(0, 19).replace("T", " ");
 }
 
-function referrerHost(referrer: string | null) {
+function referrerHost(referrer: Nullable<string>) {
   if (!referrer) return null;
   try {
     return new URL(referrer).host;

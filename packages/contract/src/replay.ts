@@ -2,7 +2,7 @@ import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
 import { maxReplaySeq } from "./limits";
-import { dataOf, listOf } from "./schema";
+import { dataOf, listOf, Timestamp } from "./schema";
 import list from "../fixtures/ReplayList/valid/one.json";
 import replay from "../fixtures/Replay/valid/two-chunks.json";
 
@@ -32,8 +32,8 @@ export type ReplayUploaded = Static<typeof ReplayUploaded>;
 export const ReplaySummary = Type.Object({
   session: SafeId,
   visitor: SafeId,
-  startedAt: Type.String({ format: "date-time", description: "When the first chunk arrived." }),
-  endedAt: Type.String({ format: "date-time", description: "When the last chunk arrived." }),
+  startedAt: Type.String({ ...Timestamp, description: "When the first chunk arrived." }),
+  endedAt: Type.String({ ...Timestamp, description: "When the last chunk arrived." }),
   chunks: Type.Integer({ minimum: 1 }),
   bytes: Type.Integer({ minimum: 0, description: "The stored size, gzipped." }),
 });

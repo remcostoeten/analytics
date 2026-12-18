@@ -1,6 +1,7 @@
 import type {
   builtInMetrics,
   Environment,
+  HeatmapCell,
   HeatmapMetric,
   Interval,
   LifecycleInterval,
@@ -15,7 +16,7 @@ import type { ProjectID } from "@spoar/shared/semantic";
 
 import type { Dimension } from "../define";
 import type { EngineReply } from "../errors";
-import type { Counted, Offset } from "./paging";
+import type { Counted, Offset, Range } from "./paging";
 
 export type {
   Environment,
@@ -27,8 +28,6 @@ export type {
   StickinessInterval,
 };
 
-export type Traffic = TrafficFilter;
-
 export type ReadFilter = {
   dimension: Dimension;
   value: string;
@@ -39,7 +38,7 @@ export type ReadScope = {
   projectIds: ProjectID[];
   from: Date;
   to: Date;
-  traffic: Traffic;
+  traffic: TrafficFilter;
   environment: Environment;
   filters: ReadFilter[];
 };
@@ -98,7 +97,7 @@ export type ActivePeriodDays = ActiveDays & { period: Date };
 
 export type StickinessPeriods = { overall: ActiveDays[]; periods: ActivePeriodDays[] };
 
-export type CatalogScope = { projectId: ProjectID; from: Date; to: Date };
+export type CatalogScope = Range & { projectId: ProjectID };
 
 export type DiscoveryScope = CatalogScope & { limit: number };
 
@@ -116,9 +115,7 @@ export type CatalogEntry = {
 
 export type CatalogPage = { events: CatalogEntry[]; truncated: boolean };
 
-export type HeatMetric = HeatmapMetric;
-
-export type HeatCell = { weekday: number; hour: number; value: number };
+export type HeatCell = HeatmapCell;
 
 export type Place = {
   country: string;
@@ -152,6 +149,6 @@ export type ReadStore = {
   eventNames: (scope: DiscoveryScope) => EngineReply<DiscoveryPage>;
   propKeys: (scope: DiscoveryScope, event: string | null) => EngineReply<DiscoveryPage>;
   eventCatalog: (scope: CatalogScope, options: CatalogOptions) => EngineReply<CatalogPage>;
-  heatmap: (scope: ReadScope, metric: HeatMetric, timezone: string) => EngineReply<HeatCell[]>;
+  heatmap: (scope: ReadScope, metric: HeatmapMetric, timezone: string) => EngineReply<HeatCell[]>;
   places: (scope: ReadScope, level: MapLevel, page: Offset) => EngineReply<PlacesPage>;
 };

@@ -1,8 +1,7 @@
 import type { ApiToken, CreatedToken, CreateToken } from "@spoar/contract";
-import { engineError } from "@spoar/engine";
-import type { EngineError, TokenRecord } from "@spoar/engine";
+import { engineError, invalid } from "@spoar/engine";
+import type { EngineReply, TokenRecord } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 
 import { randomSecret } from "../../access/secrets";
 import type { AccessDeps } from "../../access/types";
@@ -38,7 +37,7 @@ function tokenShape(token: TokenRecord): ApiToken {
  * @example
  * await listTokens(deps);
  */
-export async function listTokens(deps: AccessDeps): Promise<Result<ApiToken[], EngineError>> {
+export async function listTokens(deps: AccessDeps): EngineReply<ApiToken[]> {
   const found = await deps.tokens.list("api");
   return found.ok ? ok(found.value.map(tokenShape)) : found;
 }
@@ -54,10 +53,10 @@ export async function listTokens(deps: AccessDeps): Promise<Result<ApiToken[], E
 export async function createToken(
   deps: AccessDeps,
   input: CreateToken,
-): Promise<Result<CreatedToken["data"], EngineError>> {
+): EngineReply<CreatedToken["data"]> {
   const expiresAt = input.expiresAt ? new Date(input.expiresAt) : null;
   if (expiresAt && expiresAt <= deps.clock()) {
-    return err(engineError("VALIDATION_FAILED", "expiresAt must be in the future"));
+    return invalid("expiresAt must be in the future");
   }
   const token = randomSecret("at_live_", 16);
   const created = await deps.tokens.create({
@@ -89,10 +88,7 @@ export async function createToken(
  * @example
  * await revokeToken(deps, "tok_01j8z7");
  */
-export async function revokeToken(
-  deps: AccessDeps,
-  id: string,
-): Promise<Result<void, EngineError>> {
+export async function revokeToken(deps: AccessDeps, id: string): EngineReply<void> {
   const revoked = await deps.tokens.revoke(id);
   if (!revoked.ok) return revoked;
   return revoked.value ? ok(undefined) : err(engineError("NOT_FOUND", "Token not found"));

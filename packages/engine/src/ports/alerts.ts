@@ -1,4 +1,10 @@
-import type { AlertEvent, AlertEventName, ChannelName, DeliveryStatus } from "@spoar/contract";
+import type {
+  AlertEvent,
+  AlertEventName,
+  ChannelName,
+  DeliveryStatus,
+  TargetChanges,
+} from "@spoar/contract";
 import type { ID, Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import type { EngineReply } from "../errors";
@@ -62,12 +68,7 @@ export type DeliveryOutcome = {
   at: Date;
 };
 
-export type TargetChanges = {
-  created: string[];
-  updated: string[];
-  removed: string[];
-  secrets: { [name: string]: string };
-};
+export type { TargetChanges };
 
 export type FailingTarget = {
   projectId: ProjectID;

@@ -20,14 +20,7 @@ import {
   scoreRating,
   vitalRating,
 } from "@spoar/engine";
-import type {
-  EngineError,
-  EngineReply,
-  SpeedScope,
-  SpeedStore,
-  VitalName,
-  VitalStat,
-} from "@spoar/engine";
+import type { EngineError, EngineReply, SpeedScope, SpeedStore, VitalStat } from "@spoar/engine";
 import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 
@@ -41,11 +34,13 @@ import {
   readRange,
 } from "../reads/params";
 import type { Scoped } from "../reads/params";
+import { dayMs } from "../../lib/days";
+import { round } from "../../lib/numbers";
 
 export type SpeedScoped = Scoped<SpeedScope, { percentile: Percentile }>;
 
 const isVital = isOneOf(VitalMetric);
-const maxHourlyMs = 7 * 24 * 60 * 60 * 1000;
+const maxHourlyMs = 7 * dayMs;
 const defaultShare = 0.005;
 const percentiles = new Set<number>(Percentile.anyOf.map((literal) => literal.const));
 const filterNames: { [name: string]: "route" | "path" | "country" } = {
@@ -60,12 +55,23 @@ function isPercentile(value: number): value is Percentile {
   return percentiles.has(value);
 }
 
-function round(value: number, metric: VitalName) {
-  return metric === "cls" ? Math.round(value * 1000) / 1000 : Math.round(value);
+/**
+ * @name vitalDigits
+ * @description The decimals a vital is shown with: three for CLS, none for the timings.
+ *
+ * @example
+ * round(0.12345, vitalDigits("cls")); // 0.123
+ */
+export function vitalDigits(metric: VitalMetric) {
+  return metric === "cls" ? 3 : 0;
+}
+
+function roundVital(value: number, metric: VitalMetric) {
+  return round(value, vitalDigits(metric));
 }
 
 function share(part: number, whole: number) {
-  return whole > 0 ? Math.round((part / whole) * 100) / 100 : 0;
+  return whole > 0 ? round(part / whole, 2) : 0;
 }
 
 /**
@@ -126,10 +132,10 @@ export function readSpeedScope(
   });
 }
 
-function summarize(stat: VitalStat | undefined, metric: VitalName) {
+function summarize(stat: VitalStat | undefined, metric: VitalMetric) {
   const samples = stat?.samples ?? 0;
   const enough = stat !== undefined && samples >= minSamples;
-  const value = enough ? round(stat.value, metric) : null;
+  const value = enough ? roundVital(stat.value, metric) : null;
   return {
     value,
     rating: value === null ? null : vitalRating(metric, value),
@@ -221,7 +227,9 @@ export async function speedTimeseries(
     data: found.value.map((point) => ({
       bucket: point.bucket.toISOString(),
       value:
-        point.value !== null && point.samples >= minSamples ? round(point.value, metric) : null,
+        point.value !== null && point.samples >= minSamples
+          ? roundVital(point.value, metric)
+          : null,
       samples: point.samples,
     })),
     metric,
@@ -264,18 +272,18 @@ export async function speedRoutes(
   }
   const found = await store.routes(scoped.scope, scoped.percentile, group.value);
   if (!found.ok) return found;
-  const byRoute = new Map<string, Map<VitalName, { samples: number; value: number }>>();
+  const byRoute = new Map<string, Map<VitalMetric, { samples: number; value: number }>>();
   for (const stat of found.value) {
     const metrics = byRoute.get(stat.route) ?? new Map();
     metrics.set(stat.metric, { samples: stat.samples, value: stat.value });
     byRoute.set(stat.route, metrics);
   }
   const rows = [...byRoute.entries()].map(([route, metrics]) => {
-    function value(metric: VitalName) {
+    function value(metric: VitalMetric) {
       const stat = metrics.get(metric);
-      return stat && stat.samples >= minSamples ? round(stat.value, metric) : null;
+      return stat && stat.samples >= minSamples ? roundVital(stat.value, metric) : null;
     }
-    function scored(metric: VitalName) {
+    function scored(metric: VitalMetric) {
       const shown = value(metric);
       return shown === null ? null : metricScore(metric, shown);
     }
@@ -333,7 +341,10 @@ export async function speedElements(
   );
   if (!found.ok) return found;
   return ok({
-    ...pageOut(page.value, found.value, (row) => ({ ...row, value: round(row.value, metric) })),
+    ...pageOut(page.value, found.value, (row) => ({
+      ...row,
+      value: roundVital(row.value, metric),
+    })),
     metric,
   });
 }

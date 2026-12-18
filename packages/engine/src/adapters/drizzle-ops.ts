@@ -1,24 +1,31 @@
 import { ok } from "@spoar/shared/result";
 import { sql } from "drizzle-orm";
-import { botThreshold } from "@spoar/contract";
+import { botThreshold, CruxMetric, isOneOf, JobName } from "@spoar/contract";
 
 import { scoreSessions } from "../jobs/session-signals";
-import type { JobName, OpsStore, SpeedCheck } from "../ports";
+import type { OpsStore } from "../ports";
+import { dayMs } from "../utilities/days";
 import type { Database } from "./drizzle";
-import { attempt, numeric, selectRows, textual } from "./drizzle-rows";
+import {
+  attempt,
+  botReason,
+  dated,
+  nullableNumber,
+  nullableText,
+  numeric,
+  selectRows,
+  textual,
+} from "./drizzle-rows";
 
+const isJobName = isOneOf(JobName);
+const isCruxMetric = isOneOf(CruxMetric);
 const topReasons = 5;
 const rateLimitDays = 1;
-const dayMs = 24 * 60 * 60 * 1000;
 
 function hourOf(at: Date) {
   const hour = new Date(at);
   hour.setUTCMinutes(0, 0, 0);
   return hour.toISOString();
-}
-
-function nullableNumber(value: unknown) {
-  return value === null || value === undefined ? null : numeric(value);
 }
 
 const batchedTables = ["events", "visitors", "sessions", "rollup_daily", "web_vitals", "issues"];
@@ -144,29 +151,41 @@ export function drizzleOps(db: Database): OpsStore {
           },
           bots: {
             scoredAbove50: numeric(bots?.events),
-            topReasons: reasons.map((row) => ({
-              reason: textual(row.reason),
-              events: numeric(row.events),
-            })),
+            topReasons: reasons.flatMap((row) => {
+              const reason = botReason(row.reason);
+              return reason === null ? [] : [{ reason, events: numeric(row.events) }];
+            }),
           },
-          jobs: jobs.map((row) => ({
-            job: textual(row.job) as JobName,
-            startedAt: new Date(textual(row.started_at)),
-            status: row.status === "failed" ? ("failed" as const) : ("ok" as const),
-            durationMs: numeric(row.duration_ms),
-            rowsWritten: nullableNumber(row.rows_written),
-            rowsDeleted: nullableNumber(row.rows_deleted),
-            message: row.message === null ? null : textual(row.message),
-          })),
-          speedChecks: checks.map((row) => ({
-            projectId: textual(row.project_id),
-            metric: textual(row.metric) as SpeedCheck["metric"],
-            checkedAt: new Date(textual(row.checked_at)),
-            ours: nullableNumber(row.ours),
-            crux: nullableNumber(row.crux),
-            gap: nullableNumber(row.gap),
-            flagged: row.flagged === true,
-          })),
+          jobs: jobs.flatMap((row) => {
+            const job = textual(row.job);
+            if (!isJobName(job)) return [];
+            return [
+              {
+                job,
+                startedAt: dated(row.started_at),
+                status: row.status === "failed" ? ("failed" as const) : ("ok" as const),
+                durationMs: numeric(row.duration_ms),
+                rowsWritten: nullableNumber(row.rows_written),
+                rowsDeleted: nullableNumber(row.rows_deleted),
+                message: nullableText(row.message),
+              },
+            ];
+          }),
+          speedChecks: checks.flatMap((row) => {
+            const metric = textual(row.metric);
+            if (!isCruxMetric(metric)) return [];
+            return [
+              {
+                projectId: textual(row.project_id),
+                metric,
+                checkedAt: dated(row.checked_at),
+                ours: nullableNumber(row.ours),
+                crux: nullableNumber(row.crux),
+                gap: nullableNumber(row.gap),
+                flagged: row.flagged === true,
+              },
+            ];
+          }),
         };
       }),
     scoreSessions: (from, to) =>

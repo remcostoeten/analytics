@@ -25,7 +25,7 @@ const ProjectIds = nullable(
 );
 const ExpiresAt = nullable(
   Type.String({
-    format: "date-time",
+    ...Timestamp,
     description: "When the token stops working. Null means it never expires.",
   }),
 );
@@ -37,7 +37,7 @@ export const ApiToken = Type.Object(
     scope: TokenScope,
     projectIds: ProjectIds,
     lastUsedAt: nullable(
-      Type.String({ format: "date-time", description: "Last request made with the token." }),
+      Type.String({ ...Timestamp, description: "Last request made with the token." }),
     ),
     expiresAt: ExpiresAt,
     createdAt: Timestamp,

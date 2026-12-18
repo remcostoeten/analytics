@@ -1,6 +1,7 @@
 "use client";
 
 import type { ProjectScope } from "@spoar/client";
+import type { Nullable } from "@spoar/shared/semantic";
 
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostSection } from "@/modules/shell/components/ghost";
@@ -12,14 +13,14 @@ import type { Prefetchable } from "@/shared/query/read";
 import { formatMetric } from "../format";
 import { statsQuery, topListQuery } from "../queries";
 import { viewQuery, withFilter } from "../view-state";
-import type { FilterDimension, ViewState } from "../view-state";
+import type { FilterDimension, ViewProps, ViewState } from "../view-state";
 import { useTopList } from "./breakdown-sections";
 import { ChangeBadge } from "./change-badge";
 import { TopList } from "./top-list";
 
-type Props = { scope: ProjectScope; state: ViewState; path: string };
+type Props = ViewProps;
 
-type FactProps = { label: string; value: string; change: number | null; note?: string };
+type FactProps = { label: string; value: string; change: Nullable<number>; note?: string };
 
 const topRows = 5;
 

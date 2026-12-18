@@ -1,14 +1,20 @@
-import type { ChartType, QueryActorKind } from "@spoar/contract";
+import type {
+  Cell,
+  ChartType,
+  QueryActorKind,
+  QueryPlan as QueryPlanReply,
+  QueryResult,
+} from "@spoar/contract";
 import type { ProjectID } from "@spoar/shared/semantic";
 
 import type { EngineReply } from "../errors";
 import type { PreparedQuery } from "../query/guard";
 
-export type Cell = string | number | boolean | null;
+export type { Cell };
 
-export type QueryOutput = { columns: string[]; rows: Cell[][]; truncated: boolean };
+export type QueryOutput = Pick<QueryResult, "columns" | "rows" | "truncated">;
 
-export type QueryPlan = { totalCost: number; estimatedRows: number; plan: unknown };
+export type QueryPlan = QueryPlanReply["data"];
 
 export type QueryActor = { kind: QueryActorKind; id: string };
 
@@ -34,14 +40,12 @@ export type QueryLog = {
   history: (actor: QueryActor | null, limit: number) => EngineReply<QueryRunRecord[]>;
 };
 
-export type Chart = ChartType;
-
 export type SavedQuery = {
   id: string;
   name: string;
   sql: string;
   description: string | null;
-  chart: Chart | null;
+  chart: ChartType | null;
   createdBy: QueryActor;
   createdAt: Date;
   updatedAt: Date;

@@ -1,12 +1,12 @@
 import type { EventCatalog, EventNamesResponse, PropKeysResponse } from "@spoar/contract";
-import { engineError } from "@spoar/engine";
-import type { DiscoveryScope, EngineError, ReadStore } from "@spoar/engine";
-import { err, ok } from "@spoar/shared/result";
+import type { DiscoveryScope, EngineError, EngineReply, ReadStore } from "@spoar/engine";
+import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 
-import { readRange } from "./params";
+import { dayMs } from "../../lib/days";
+import { readLimit, readRange } from "./params";
 
-const windowMs = 30 * 86_400_000;
+const windowMs = 30 * dayMs;
 const defaultLimit = 100;
 const maxLimit = 500;
 
@@ -15,13 +15,9 @@ function discoveryScope(
   params: URLSearchParams,
   now: Date,
 ): Result<DiscoveryScope, EngineError> {
-  const limit = Number(params.get("limit") ?? defaultLimit);
-  if (!Number.isInteger(limit) || limit < 1 || limit > maxLimit) {
-    return err(
-      engineError("VALIDATION_FAILED", `limit must be a whole number from 1 to ${maxLimit}`),
-    );
-  }
-  return ok({ projectId, from: new Date(now.getTime() - windowMs), to: now, limit });
+  const limit = readLimit(params, { fallback: defaultLimit, max: maxLimit });
+  if (!limit.ok) return limit;
+  return ok({ projectId, from: new Date(now.getTime() - windowMs), to: now, limit: limit.value });
 }
 
 function range(scope: DiscoveryScope) {
@@ -42,7 +38,7 @@ export async function eventNames(
   projectId: string,
   params: URLSearchParams,
   now: Date,
-): Promise<Result<EventNamesResponse, EngineError>> {
+): EngineReply<EventNamesResponse> {
   const scope = discoveryScope(projectId, params, now);
   if (!scope.ok) return scope;
   const found = await store.eventNames(scope.value);
@@ -69,7 +65,7 @@ export async function propKeys(
   projectId: string,
   params: URLSearchParams,
   now: Date,
-): Promise<Result<PropKeysResponse, EngineError>> {
+): EngineReply<PropKeysResponse> {
   const scope = discoveryScope(projectId, params, now);
   if (!scope.ok) return scope;
   const event = params.get("event");
@@ -100,7 +96,7 @@ export async function eventCatalog(
   params: URLSearchParams,
   now: Date,
   samples: boolean,
-): Promise<Result<EventCatalog, EngineError>> {
+): EngineReply<EventCatalog> {
   const range = readRange(params, now);
   if (!range.ok) return range;
   const builtin = params.get("builtin") === "true";

@@ -9,11 +9,11 @@ import type { Prefetchable } from "@/shared/query/read";
 
 import { topListQuery } from "../queries";
 import { clearFiltersHref, viewQuery, withFilter } from "../view-state";
-import type { ViewState } from "../view-state";
+import type { ViewProps } from "../view-state";
 import { useTopList } from "./breakdown-sections";
 import { HeatMap } from "./heat-map";
 
-type Props = { scope: ProjectScope; state: ViewState; path: string };
+type Props = ViewProps;
 
 const mapRows = 100;
 

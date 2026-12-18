@@ -35,3 +35,14 @@ export function invalid<Value = never>(message: string, path?: string): Result<V
   if (path === undefined) return err(engineError("VALIDATION_FAILED", message));
   return err({ code: "VALIDATION_FAILED", message, details: { fields: [{ path, message }] } });
 }
+
+/**
+ * @name messageOf
+ * @description The message of a thrown value, or the value as text when it is not an `Error`.
+ *
+ * @example
+ * messageOf(new Error("timeout")); // "timeout"
+ */
+export function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

@@ -6,6 +6,7 @@ import type { EngineReply } from "../errors";
 import type { AlertStore, QueuedEvent } from "../ports/alerts";
 import type { ReleaseFacts, ReleaseStore } from "../ports/releases";
 import { statsScore } from "../speed/score";
+import { dayMs } from "../utilities/days";
 import { enqueue, subscribedEvents } from "./queue";
 import type { QueueOptions, QueueRun } from "./queue";
 
@@ -21,7 +22,6 @@ export type ReleaseRegression = {
 type Reasons = ReleaseAlert["release"]["reasons"];
 
 const hourMs = 3_600_000;
-const dayMs = 24 * hourMs;
 const minSamples = 20;
 const readDays = 90;
 const recentDays = 7;

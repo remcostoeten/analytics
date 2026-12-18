@@ -4,7 +4,7 @@ import type { Day, ProjectID } from "@spoar/shared/semantic";
 
 import type { EngineError } from "../errors";
 import type { AnomalySource, AnomalyStore, SavedAnomaly } from "../ports/anomalies";
-import { shiftDay } from "./days";
+import { shiftDay } from "../utilities/days";
 import { defaultAnomalyOptions, findAnomalies } from "./run";
 import type { AnomalyOptions } from "./run";
 

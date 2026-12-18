@@ -1,29 +1,29 @@
+import { IssueStatus, isOneOf } from "@spoar/contract";
 import { sql } from "drizzle-orm";
-import type { SQL } from "drizzle-orm";
 
-import type { IgnoreRule, IssueRecord, IssueStatus, IssueStore } from "../ports";
+import { projectIn } from "../db/sql";
+import { issuePattern } from "../dimensions/issue";
+import type { IgnoreRule, IssueRecord, IssueStore } from "../ports";
 import type { Database } from "./drizzle";
-import { attempt, numeric, selectRows, textual } from "./drizzle-rows";
+import {
+  attempt,
+  countedRows,
+  dated,
+  nullableDate,
+  nullableNumber,
+  nullableText,
+  numeric,
+  record,
+  selectRows,
+  textual,
+} from "./drizzle-rows";
 import type { Row } from "./drizzle-rows";
 
-// An issue id as the API shows it: "iss_" and the row id.
-const issueId = /^iss_(\d{1,18})$/;
+const isIssueStatus = isOneOf(IssueStatus);
 
-function nullableText(value: unknown) {
-  return value === null || value === undefined ? null : textual(value);
-}
-
-function date(value: unknown) {
-  return new Date(textual(value));
-}
-
-function projects(projectIds: string[]): SQL {
-  return projectIds.length > 0
-    ? sql`i.project_id IN (${sql.join(
-        projectIds.map((id) => sql`${id}`),
-        sql`, `,
-      )})`
-    : sql`false`;
+function issueStatus(value: unknown): IssueStatus {
+  const name = textual(value);
+  return isIssueStatus(name) ? name : "open";
 }
 
 function toIssue(row: Row): IssueRecord {
@@ -33,25 +33,18 @@ function toIssue(row: Row): IssueRecord {
     title: textual(row.title),
     culprit: nullableText(row.culprit),
     level: textual(row.level) === "warning" ? "warning" : "error",
-    status: textual(row.status) as IssueStatus,
+    status: issueStatus(row.status),
     isRegression: row.is_regression === true,
     count: numeric(row.count),
     visitors: numeric(row.visitors),
-    firstSeen: date(row.first_seen),
-    lastSeen: date(row.last_seen),
+    firstSeen: dated(row.first_seen),
+    lastSeen: dated(row.last_seen),
     firstRelease: nullableText(row.first_release),
     lastRelease: nullableText(row.last_release),
-    resolvedAt: optionalDate(row.resolved_at),
-    mutedUntil: optionalDate(row.muted_until),
-    muteRemaining:
-      row.mute_remaining === null || row.mute_remaining === undefined
-        ? null
-        : numeric(row.mute_remaining),
+    resolvedAt: nullableDate(row.resolved_at),
+    mutedUntil: nullableDate(row.muted_until),
+    muteRemaining: nullableNumber(row.mute_remaining),
   };
-}
-
-function optionalDate(value: unknown) {
-  return value === null || value === undefined ? null : date(value);
 }
 
 function toRule(row: Row): IgnoreRule {
@@ -60,12 +53,12 @@ function toRule(row: Row): IgnoreRule {
     projectId: textual(row.project_id),
     field: textual(row.field) === "stack" ? "stack" : "message",
     pattern: textual(row.pattern),
-    createdAt: date(row.created_at),
+    createdAt: dated(row.created_at),
   };
 }
 
 function rowId(id: string) {
-  return issueId.exec(id)?.[1] ?? null;
+  return issuePattern.exec(id)?.[1] ?? null;
 }
 
 /**
@@ -82,18 +75,15 @@ export function drizzleIssues(db: Database): IssueStore {
     list: (projectIds, status, page) =>
       attempt("Could not list issues", async () => {
         const where = status
-          ? sql`${projects(projectIds)} AND i.status = ${status}`
-          : projects(projectIds);
-        const [counts] = await selectRows(
+          ? sql`${projectIn(sql`i.project_id`, projectIds)} AND i.status = ${status}`
+          : projectIn(sql`i.project_id`, projectIds);
+        return countedRows(
           db,
           sql`SELECT count(*) AS total FROM issues i WHERE ${where}`,
+          sql`SELECT * FROM issues i WHERE ${where} ORDER BY i.last_seen DESC, i.id DESC`,
+          page,
+          toIssue,
         );
-        const rows = await selectRows(
-          db,
-          sql`SELECT * FROM issues i WHERE ${where} ORDER BY i.last_seen DESC, i.id DESC
-            LIMIT ${page.limit} OFFSET ${page.offset}`,
-        );
-        return { rows: rows.map(toIssue), total: numeric(counts?.total) };
       }),
     get: (projectIds, id) =>
       attempt("Could not read the issue", async () => {
@@ -101,35 +91,29 @@ export function drizzleIssues(db: Database): IssueStore {
         if (!key) return null;
         const [row] = await selectRows(
           db,
-          sql`SELECT * FROM issues i WHERE ${projects(projectIds)} AND i.id = ${key}::bigint`,
+          sql`SELECT * FROM issues i WHERE ${projectIn(sql`i.project_id`, projectIds)} AND i.id = ${key}::bigint`,
         );
         return row ? toIssue(row) : null;
       }),
     events: (issue, page) =>
       attempt("Could not read the issue's events", async () => {
         const key = rowId(issue.id);
-        const [counts] = await selectRows(
+        return countedRows(
           db,
           sql`SELECT count(*) AS total FROM events e WHERE e.issue_id = ${key}::bigint`,
-        );
-        const rows = await selectRows(
-          db,
           sql`SELECT e.fingerprint, e.ts, e.visitor_id, e.path, e.meta, e.device_type, e.lang
             FROM events e WHERE e.issue_id = ${key}::bigint AND e.project_id = ${issue.projectId}
-            ORDER BY e.ts DESC, e.id DESC LIMIT ${page.limit} OFFSET ${page.offset}`,
-        );
-        return {
-          rows: rows.map((row) => {
-            const meta =
-              typeof row.meta === "object" && row.meta !== null
-                ? (row.meta as { [key: string]: unknown })
-                : {};
+            ORDER BY e.ts DESC, e.id DESC`,
+          page,
+          (row) => {
+            const meta = record(row.meta);
             function field(key: string) {
-              return typeof meta[key] === "string" ? (meta[key] as string) : null;
+              const value = meta[key];
+              return typeof value === "string" ? value : null;
             }
             return {
               id: textual(row.fingerprint),
-              ts: date(row.ts),
+              ts: dated(row.ts),
               visitorId: nullableText(row.visitor_id),
               path: nullableText(row.path) ?? "/",
               props: meta,
@@ -146,9 +130,8 @@ export function drizzleIssues(db: Database): IssueStore {
                 connection: field("connectionType"),
               },
             };
-          }),
-          total: numeric(counts?.total),
-        };
+          },
+        );
       }),
     setStatus: (issue, status) =>
       attempt("Could not update the issue", async () => {
@@ -225,7 +208,7 @@ export function drizzleIssues(db: Database): IssueStore {
             row.alerted_at === null || row.alerted_at === undefined
               ? ("new" as const)
               : ("regression" as const),
-          regressedAt: optionalDate(row.regressed_at),
+          regressedAt: nullableDate(row.regressed_at),
         }));
       }),
     markAlerted: (issues) =>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
+import type { ProjectID } from "@spoar/shared/semantic";
 
 import { useProject } from "@/modules/analytics/use-projects";
 import { signInHref } from "@/modules/session/return-path";
@@ -11,7 +12,7 @@ import { Link } from "@/shared/ui/link";
 import { DocumentTitle } from "./document-title";
 
 export function ProjectNotFound() {
-  const { project } = useParams<{ project: string }>();
+  const { project } = useParams<{ project: ProjectID }>();
   const found = useProject(project);
   const session = useSession();
   const missing = found.status === "missing";

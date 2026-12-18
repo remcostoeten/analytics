@@ -1,5 +1,6 @@
 import type { ProjectScope } from "@spoar/client";
 import type { Issue, Release, ReleaseComparison, ReleaseMetric } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 
 import { formatMetric } from "./format";
 import type { MetricFormat } from "./metrics";
@@ -21,7 +22,7 @@ export type ReleaseMetricRow = {
   format: ReleaseValueFormat;
   better: Better;
   metric: ReleaseMetric;
-  samples: { base: number; head: number } | null;
+  samples: Nullable<{ base: number; head: number }>;
   missing: string;
 };
 
@@ -154,7 +155,7 @@ export function releaseAnalyticsHref(base: string, state: ViewState, release: st
  * deltaTone(120, "lower"); // "bad"
  * deltaTone(-3, "higher"); // "bad"
  */
-export function deltaTone(delta: number | null, better: Better): DeltaTone | null {
+export function deltaTone(delta: Nullable<number>, better: Better): Nullable<DeltaTone> {
   if (delta === null) return null;
   if (delta === 0 || better === "neither") return "flat";
   return delta < 0 === (better === "lower") ? "good" : "bad";

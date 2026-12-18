@@ -11,17 +11,17 @@ import {
   UpdateSavedQuery,
 } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
-import type { EngineError, ProjectRecord, QueryActor } from "@spoar/engine";
+import type { EngineError, EngineReply, ProjectRecord, QueryActor } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import { Elysia, t } from "elysia";
 
-import { canQuery } from "../../access/rules";
+import { canQuery, isOwner, signInRequired } from "../../access/rules";
 import type { AccessDeps, Caller } from "../../access/types";
 import { access } from "../../plugins/access";
-import { failure } from "../../plugins/error-handler";
-import { errorResponses } from "../../plugins/error-responses";
-import type { Set } from "../reads/guard";
+import { rejectWith, replyWith } from "../../plugins/error-handler";
+import { errorResponses, readResponses } from "../../plugins/error-responses";
+import type { ReplySet } from "../../plugins/error-handler";
 import {
   changeSaved,
   createSaved,
@@ -37,7 +37,6 @@ import {
 import type { QueryOptions } from "./service";
 
 const tags = ["SQL"];
-const responses = { ...errorResponses, 429: errorResponses[400] };
 const savedQueryParams = t.Object({
   query: t.String({ description: "The saved query id (`sq_...`)." }),
 });
@@ -51,7 +50,7 @@ function wantsCsv(request: Request) {
 
 function signedIn(caller: Caller): Result<QueryActor, EngineError> {
   const actor = queryActor(caller);
-  return actor ? ok(actor) : err(engineError("UNAUTHORIZED", "Sign in or send an API token"));
+  return actor ? ok(actor) : err(signInRequired());
 }
 
 /**
@@ -68,17 +67,10 @@ function signedIn(caller: Caller): Result<QueryActor, EngineError> {
  * app.use(queryModule(deps, query, docsBase));
  */
 export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: string) {
-  function reject(set: Set, error: EngineError) {
-    const failed = failure(error, set.headers, docsBase);
-    set.status = failed.status;
-    return failed.body;
-  }
+  const reject = rejectWith(docsBase);
+  const answer = replyWith(docsBase);
 
-  function answer<Value>(set: Set, result: Result<Value, EngineError>) {
-    return result.ok ? result.value : reject(set, result.error);
-  }
-
-  async function queryable(caller: Caller): Promise<Result<string[], EngineError>> {
+  async function queryable(caller: Caller): EngineReply<string[]> {
     const listed = await deps.projects.list(null);
     if (!listed.ok) return listed;
     const allowed = listed.value.filter((project) => canQuery(caller, project));
@@ -87,8 +79,7 @@ export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: s
       : err(engineError("FORBIDDEN", "No project allows you to run SQL"));
   }
 
-  function onProject(caller: Caller, project: ProjectRecord | null) {
-    if (!project) return err(engineError("NOT_FOUND", "Project not found"));
+  function onProject(caller: Caller, project: ProjectRecord) {
     const actor = signedIn(caller);
     if (!actor.ok) return actor;
     return canQuery(caller, project)
@@ -101,10 +92,6 @@ export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: s
     return scope.ok ? ok(scope.value.actor) : scope;
   }
 
-  function isOwner(caller: Caller) {
-    return caller.kind === "user" && caller.role === "owner";
-  }
-
   async function everywhere(caller: Caller) {
     const actor = signedIn(caller);
     if (!actor.ok) return actor;
@@ -112,8 +99,8 @@ export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: s
     return projects.ok ? ok({ actor: actor.value, projectIds: projects.value }) : projects;
   }
 
-  function reply(request: Request, set: Set, result: Result<QueryResult, EngineError>) {
-    if (!result.ok || !wantsCsv(request)) return answer(set, result);
+  function reply(request: Request, set: ReplySet, result: Result<QueryResult, EngineError>) {
+    if (!result.ok || !wantsCsv(request)) return answer(result, set);
     set.headers["content-type"] = "text/csv; charset=utf-8";
     return queryCsv(result.value);
   }
@@ -125,15 +112,15 @@ export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: s
       async ({ request, caller, project, body, set }) => {
         set.headers["cache-control"] = "private, no-store";
         const scope = onProject(caller, project);
-        if (!scope.ok) return reject(set, scope.error);
+        if (!scope.ok) return reject(scope.error, set);
         const result = await runQuery(options, scope.value.actor, scope.value.projectIds, body);
         return reply(request, set, result);
       },
       {
         params: ProjectParams,
-        access: "project",
+        projectAccess: "project",
         body: QueryRequest,
-        response: { 200: t.Union([QueryResult, t.String()]), ...responses },
+        response: { 200: t.Union([QueryResult, t.String()]), ...readResponses },
         detail: {
           summary: "Run SQL on one project",
           description:
@@ -147,14 +134,14 @@ export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: s
       async ({ request, caller, body, set }) => {
         set.headers["cache-control"] = "private, no-store";
         const scope = await everywhere(caller);
-        if (!scope.ok) return reject(set, scope.error);
+        if (!scope.ok) return reject(scope.error, set);
         const result = await runQuery(options, scope.value.actor, scope.value.projectIds, body);
         return reply(request, set, result);
       },
       {
         access: "public",
         body: QueryRequest,
-        response: { 200: t.Union([QueryResult, t.String()]), ...responses },
+        response: { 200: t.Union([QueryResult, t.String()]), ...readResponses },
         detail: {
           summary: "Run SQL across projects",
           description: "As the per-project route, over every project you may run SQL on.",
@@ -167,16 +154,16 @@ export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: s
       async ({ caller, body, set }) => {
         set.headers["cache-control"] = "private, no-store";
         const scope = await everywhere(caller);
-        if (!scope.ok) return reject(set, scope.error);
+        if (!scope.ok) return reject(scope.error, set);
         return answer(
-          set,
           await explainQuery(options, scope.value.actor, scope.value.projectIds, body),
+          set,
         );
       },
       {
         access: "public",
         body: QueryRequest,
-        response: { 200: QueryPlan, ...responses },
+        response: { 200: QueryPlan, ...readResponses },
         detail: {
           summary: "Estimate a query's cost",
           description: "Postgres' plan with its total cost and estimated rows, without running it.",
@@ -188,7 +175,7 @@ export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: s
       "/query/schema",
       ({ caller, set }) => {
         const actor = signedIn(caller);
-        return actor.ok ? querySchema() : reject(set, actor.error);
+        return actor.ok ? querySchema() : reject(actor.error, set);
       },
       {
         access: "public",
@@ -205,8 +192,8 @@ export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: s
       async ({ caller, set }) => {
         set.headers["cache-control"] = "private, no-store";
         const actor = signedIn(caller);
-        if (!actor.ok) return reject(set, actor.error);
-        return answer(set, await queryHistory(options.log, actor.value, isOwner(caller)));
+        if (!actor.ok) return reject(actor.error, set);
+        return answer(await queryHistory(options.log, actor.value, isOwner(caller)), set);
       },
       {
         access: "public",
@@ -224,8 +211,8 @@ export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: s
       async ({ caller, set }) => {
         set.headers["cache-control"] = "private, no-store";
         const actor = await sqlUser(caller);
-        if (!actor.ok) return reject(set, actor.error);
-        return answer(set, await listSaved(options.saved));
+        if (!actor.ok) return reject(actor.error, set);
+        return answer(await listSaved(options.saved), set);
       },
       {
         access: "public",
@@ -241,10 +228,10 @@ export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: s
       "/queries",
       async ({ caller, body, set }) => {
         const actor = await sqlUser(caller);
-        if (!actor.ok) return reject(set, actor.error);
+        if (!actor.ok) return reject(actor.error, set);
         const created = await createSaved(options.saved, actor.value, body);
         if (created.ok) set.status = 201;
-        return answer(set, created);
+        return answer(created, set);
       },
       {
         access: "public",
@@ -263,8 +250,8 @@ export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: s
       async ({ caller, params, set }) => {
         set.headers["cache-control"] = "private, no-store";
         const actor = await sqlUser(caller);
-        if (!actor.ok) return reject(set, actor.error);
-        return answer(set, await getSaved(options.saved, params.query));
+        if (!actor.ok) return reject(actor.error, set);
+        return answer(await getSaved(options.saved, params.query), set);
       },
       {
         params: savedQueryParams,
@@ -277,7 +264,7 @@ export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: s
       "/queries/:query",
       async ({ caller, params, body, set }) => {
         const actor = await sqlUser(caller);
-        if (!actor.ok) return reject(set, actor.error);
+        if (!actor.ok) return reject(actor.error, set);
         const changed = await changeSaved(
           options.saved,
           actor.value,
@@ -285,8 +272,8 @@ export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: s
           params.query,
           body,
         );
-        if (!changed.ok) return reject(set, changed.error);
-        return changed.value ?? reject(set, engineError("NOT_FOUND", "Saved query not found"));
+        if (!changed.ok) return reject(changed.error, set);
+        return changed.value ?? reject(engineError("NOT_FOUND", "Saved query not found"), set);
       },
       {
         params: savedQueryParams,
@@ -304,7 +291,7 @@ export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: s
       "/queries/:query",
       async ({ caller, params, set, status }) => {
         const actor = await sqlUser(caller);
-        if (!actor.ok) return reject(set, actor.error);
+        if (!actor.ok) return reject(actor.error, set);
         const removed = await changeSaved(
           options.saved,
           actor.value,
@@ -312,7 +299,7 @@ export function queryModule(deps: AccessDeps, options: QueryOptions, docsBase: s
           params.query,
           null,
         );
-        return removed.ok ? status(204, undefined) : reject(set, removed.error);
+        return removed.ok ? status(204, undefined) : reject(removed.error, set);
       },
       {
         params: savedQueryParams,

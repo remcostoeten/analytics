@@ -1,4 +1,4 @@
-const dayMs = 86_400_000;
+import { dayMs, startOfDay } from "../utilities/days";
 
 const rawVitalDays = 30;
 
@@ -13,5 +13,5 @@ const rawVitalDays = 30;
  */
 export function rawVitalsFrom(now: Date): Date {
   const cut = new Date(now.getTime() - rawVitalDays * dayMs);
-  return new Date(Date.UTC(cut.getUTCFullYear(), cut.getUTCMonth(), cut.getUTCDate()) + dayMs);
+  return new Date(startOfDay(cut).getTime() + dayMs);
 }

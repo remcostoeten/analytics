@@ -4,7 +4,7 @@ import type { Static } from "@sinclair/typebox";
 import { BotDetail, BotVerdict, Device, Geo, Props, PropValue, Source } from "./common";
 import { DeviceType, EventName } from "./enums";
 import { WireGroups } from "./events";
-import { Count, dataOf, Id, listOf, nullable, Timestamp } from "./schema";
+import { Count, dataOf, Id, listOf, NextCursor, nullable, Timestamp } from "./schema";
 import eventList from "../fixtures/EventList/valid/signup.json";
 import peopleList from "../fixtures/PeopleList/valid/identified.json";
 import personResponse from "../fixtures/PersonResponse/valid/user-123.json";
@@ -48,7 +48,7 @@ export const EventRow = Type.Object({
   id: Id,
   name: EventName,
   ts: Type.String({
-    format: "date-time",
+    ...Timestamp,
     description: "When the event happened, clock-corrected.",
   }),
   visitor: VisitorId,
@@ -244,9 +244,7 @@ export const SessionEvents = Type.Object(
       { description: "The session's highest bot score with every reason seen in it." },
     ),
     data: Type.Array(SessionEvent, { description: "The session's events, oldest first." }),
-    nextCursor: nullable(
-      Type.String({ description: "Pass as `cursor` for the next page; null on the last page." }),
-    ),
+    nextCursor: NextCursor,
   },
   { examples: [sessionEvents] },
 );
@@ -283,7 +281,7 @@ export const Visit = Type.Object({
   sessionId: Id,
   startedAt: Timestamp,
   endedAt: Type.String({
-    format: "date-time",
+    ...Timestamp,
     description: "When the visit's last event happened.",
   }),
   sincePreviousVisitMs: nullable(

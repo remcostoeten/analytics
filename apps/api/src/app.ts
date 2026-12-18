@@ -52,6 +52,7 @@ import { internalCapture } from "./plugins/capture";
 import { apiTags, docs } from "./plugins/docs";
 import { errorHandler } from "./plugins/error-handler";
 import { requestId } from "./plugins/request-id";
+import type { GeoStatus } from "./geo";
 
 const version = "2.0.0-next";
 
@@ -62,7 +63,7 @@ export type AppOptions = {
   dashboardOrigin: Nullable<string>;
   dashboardAliases?: string[];
   docsBase: string;
-  geo: { city: string | null; asn: string | null; loadMs: number };
+  geo: GeoStatus;
   access: AccessDeps;
   reads: ReadsOptions;
   query: QueryOptions;

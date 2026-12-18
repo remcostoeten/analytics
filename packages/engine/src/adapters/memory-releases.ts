@@ -2,6 +2,7 @@ import { err, ok } from "@spoar/shared/result";
 import type { ProjectID } from "@spoar/shared/semantic";
 
 import { engineError } from "../errors";
+import { pageOf } from "../ports/paging";
 import type { ReleaseFacts, ReleaseScope, ReleaseStore } from "../ports/releases";
 import { releasePair } from "../releases/pair";
 
@@ -46,11 +47,7 @@ function facts(row: MemoryRelease): ReleaseFacts {
 export function memoryReleases(rows: MemoryRelease[]): ReleaseStore {
   return {
     list: async (scope, page) => {
-      const found = inScope(scope, rows);
-      return ok({
-        rows: found.slice(page.offset, page.offset + page.limit).map(facts),
-        total: found.length,
-      });
+      return ok(pageOf(inScope(scope, rows).map(facts), page));
     },
     compare: async (scope, base, head) => {
       const found = inScope(scope, rows);

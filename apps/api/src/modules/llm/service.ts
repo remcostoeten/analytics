@@ -1,7 +1,6 @@
 import type { LlmUsage } from "@spoar/contract";
-import type { EngineError, LlmStore } from "@spoar/engine";
+import type { EngineReply, LlmStore } from "@spoar/engine";
 import { ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import type { ProjectID } from "@spoar/shared/semantic";
 
 import { readRange } from "../reads/params";
@@ -18,7 +17,7 @@ export async function readLlmUsage(
   projectId: ProjectID,
   params: URLSearchParams,
   now: Date,
-): Promise<Result<LlmUsage, EngineError>> {
+): EngineReply<LlmUsage> {
   const range = readRange(params, now);
   if (!range.ok) return range;
   const { from, to } = range.value;

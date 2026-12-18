@@ -2,16 +2,14 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { PGlite } from "@electric-sql/pglite";
 import { LiveServerMessage } from "@spoar/contract";
-import { createEngine, defaultEnrichers, defaultSignals, defaultStages } from "@spoar/engine";
-import { fixedClock, memoryLogger } from "@spoar/engine/adapters/memory";
-import { pgliteAccess, pgliteAdapters } from "@spoar/engine/adapters/pglite";
+import { fixedClock } from "@spoar/engine/adapters/memory";
+import { pgliteAccess } from "@spoar/engine/adapters/pglite";
 import { webCryptoHasher } from "@spoar/engine/adapters/system";
 import { runMigrations } from "@spoar/engine/db/migrate";
 import { migrationsDirectory, readMigrations } from "@spoar/engine/db/migration-files";
 import { Value } from "@sinclair/typebox/value";
 
-import { createApp } from "../src/app";
-import { openGeo } from "../src/geo";
+import { testApp } from "./fixtures/app";
 
 type Message = LiveServerMessage;
 
@@ -19,68 +17,19 @@ const now = new Date(Math.floor(Date.now() / 1000) * 1000);
 const clock = fixedClock(now);
 const database = new PGlite();
 const hasher = webCryptoHasher();
-const geo = openGeo([], []);
 const stores = pgliteAccess(database);
-const adapters = pgliteAdapters(database, clock);
 const site = "https://live.example";
 const project = "live";
 const chrome =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 
-const api = createApp({
-  engine: (logger) =>
-    createEngine(
-      { ...adapters, geo: geo.lookup, hasher, clock, logger, logs: stores.logs },
-      {
-        stages: defaultStages,
-        signals: defaultSignals,
-        enrichers: defaultEnrichers,
-        dimensions: [],
-      },
-      { ipSecret: "x".repeat(48), rateLimit: { limit: 1000, windowSeconds: 60 } },
-    ),
-  logger: () => memoryLogger(),
-  clock: () => clock.now(),
-  dashboardOrigin: null,
-  docsBase: "https://api.example.test/v2/openapi",
-  geo: { city: geo.city, asn: geo.asn, loadMs: geo.loadMs },
-  access: {
-    ...stores,
-    sessions: async () => null,
-    hasher,
-    clock: () => clock.now(),
-    cronSecret: null,
-  },
-  reads: {
-    store: stores.reads,
-    details: stores.details,
-    feed: stores.feed,
-    speed: stores.speed,
-    issues: stores.issues,
-    live: { waitMs: 50, streamMs: 200 },
-    limiter: adapters.limiter,
-    hasher,
-    ipSecret: "x".repeat(48),
-    publicLimit: 1000,
-    clock: () => clock.now(),
-  },
-  query: {
-    runner: stores.queries,
-    log: stores.queryLog,
-    saved: stores.savedQueries,
-    limiter: adapters.limiter,
-    perMinute: 30,
-  },
-  annotations: stores.annotations,
-  authHandler: null,
-  widget: {
-    store: stores.widget,
-    logs: stores.logs,
-    keys: adapters.projects,
-    limiter: adapters.limiter,
-    reportsPerMinute: 1000,
-  },
-  live: { snapshotMs: 50, retryMs: 50, authMs: 300 },
+const api = testApp({
+  database,
+  clock,
+  stores,
+  engineLogs: true,
+  widgetReportsPerMinute: 1000,
+  app: { live: { snapshotMs: 50, retryMs: 50, authMs: 300 } },
 });
 
 let host = "";

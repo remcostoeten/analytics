@@ -2,6 +2,7 @@
 
 import { notify } from "@remcostoeten/notifier";
 import type { ApiToken } from "@spoar/contract";
+import type { Nullable } from "@spoar/shared/semantic";
 import { useState } from "react";
 
 import { Button } from "@/shared/ui/button";
@@ -13,7 +14,7 @@ import { failureMessage } from "@/shared/api/failure";
 type Props = { tokens: ApiToken[] };
 
 export function TokenList({ tokens }: Props) {
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<Nullable<string>>(null);
 
   if (tokens.length === 0) {
     return (

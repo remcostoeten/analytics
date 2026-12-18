@@ -2,7 +2,7 @@
 
 import { notify } from "@remcostoeten/notifier";
 import type { IssueStatus } from "@spoar/contract";
-import type { IssueID } from "@spoar/shared/semantic";
+import type { IssueID, Nullable, ProjectID } from "@spoar/shared/semantic";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -12,11 +12,11 @@ import { invalidateRoute } from "@/shared/query/read";
 import { nextStatuses, statusLabels } from "../issues";
 import { failureMessage } from "@/shared/api/failure";
 
-type Props = { project: string; issue: IssueID; status: IssueStatus };
+type Props = { project: ProjectID; issue: IssueID; status: IssueStatus };
 
 export function IssueStatusControls({ project, issue, status }: Props) {
   const queryClient = useQueryClient();
-  const [busy, setBusy] = useState<IssueStatus | null>(null);
+  const [busy, setBusy] = useState<Nullable<IssueStatus>>(null);
   return (
     <div className="flex flex-wrap gap-2">
       {nextStatuses(status).map((action) => (

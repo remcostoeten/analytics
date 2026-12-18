@@ -1,6 +1,7 @@
-import { ok } from "@spoar/shared/result";
+import { err, ok } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
+import { engineError } from "../errors";
 import type { EngineReply } from "../errors";
 import type { AnnotationRecord, AnnotationStore } from "../ports/annotations";
 import { releaseTitle } from "./title";
@@ -42,7 +43,11 @@ export async function markRelease(
   if (created.value) return ok({ annotation: created.value, created: true });
   const raced = await store.findRelease(project, title);
   if (!raced.ok) return raced;
-  if (!raced.value) throw new Error(`The release annotation ${title} vanished after a conflict`);
+  if (!raced.value) {
+    return err(
+      engineError("UNAVAILABLE", `The release annotation ${title} vanished after a conflict`),
+    );
+  }
   return ok({ annotation: raced.value, created: false });
 }
 

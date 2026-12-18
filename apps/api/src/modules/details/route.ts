@@ -13,7 +13,7 @@ import { Elysia, t } from "elysia";
 
 import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { errorResponses } from "../../plugins/error-responses";
+import { readResponses } from "../../plugins/error-responses";
 import { download } from "../reads/export";
 import { readGate } from "../reads/guard";
 import type { ReadsOptions } from "../reads/guard";
@@ -29,7 +29,6 @@ import {
 import { eventsQuery, listQuery, pageQuery } from "../reads/query";
 
 const tags = ["Visitor-level reads"];
-const responses = { ...errorResponses, 429: errorResponses[400] };
 
 /**
  * @name detailsModule
@@ -69,8 +68,8 @@ export function detailsModule(deps: AccessDeps, options: ReadsOptions, docsBase:
       {
         params: ProjectParams,
         query: eventsQuery,
-        access: "detail",
-        response: { 200: t.Union([EventList, download]), ...responses },
+        projectAccess: "detail",
+        response: { 200: t.Union([EventList, download]), ...readResponses },
         detail: {
           summary: "Raw events",
           description: "Newest first; `name` keeps one event name.",
@@ -87,8 +86,8 @@ export function detailsModule(deps: AccessDeps, options: ReadsOptions, docsBase:
       {
         params: ProjectParams,
         query: listQuery,
-        access: "detail",
-        response: { 200: t.Union([VisitorList, download]), ...responses },
+        projectAccess: "detail",
+        response: { 200: t.Union([VisitorList, download]), ...readResponses },
         detail: {
           summary: "Visitors",
           description: "Visitors active in the range, most recently seen first.",
@@ -104,8 +103,8 @@ export function detailsModule(deps: AccessDeps, options: ReadsOptions, docsBase:
         ),
       {
         params: VisitorParams,
-        access: "detail",
-        response: { 200: VisitorDetail, ...responses },
+        projectAccess: "detail",
+        response: { 200: VisitorDetail, ...readResponses },
         detail: {
           summary: "One visitor",
           description:
@@ -122,9 +121,9 @@ export function detailsModule(deps: AccessDeps, options: ReadsOptions, docsBase:
         ),
       {
         params: VisitorParams,
-        access: "admin",
+        projectAccess: "admin",
         body: UpdateVisitor,
-        response: { 200: UpdatedVisitor, ...responses },
+        response: { 200: UpdatedVisitor, ...readResponses },
         detail: {
           summary: "Mark a visitor as internal",
           description: "Updates the visitor, their events and their sessions in this project.",
@@ -141,8 +140,8 @@ export function detailsModule(deps: AccessDeps, options: ReadsOptions, docsBase:
       {
         params: VisitorParams,
         query: pageQuery,
-        access: "detail",
-        response: { 200: t.Union([VisitList, download]), ...responses },
+        projectAccess: "detail",
+        response: { 200: t.Union([VisitList, download]), ...readResponses },
         detail: {
           summary: "A visitor's visits",
           description:
@@ -160,8 +159,8 @@ export function detailsModule(deps: AccessDeps, options: ReadsOptions, docsBase:
       {
         params: ProjectParams,
         query: listQuery,
-        access: "detail",
-        response: { 200: t.Union([SessionList, download]), ...responses },
+        projectAccess: "detail",
+        response: { 200: t.Union([SessionList, download]), ...readResponses },
         detail: {
           summary: "Sessions",
           description: "Sessions with events in the range, newest first.",
@@ -178,8 +177,8 @@ export function detailsModule(deps: AccessDeps, options: ReadsOptions, docsBase:
       {
         params: SessionParams,
         query: pageQuery,
-        access: "detail",
-        response: { 200: t.Union([SessionEvents, download]), ...responses },
+        projectAccess: "detail",
+        response: { 200: t.Union([SessionEvents, download]), ...readResponses },
         detail: {
           summary: "One session's events",
           description: "Every event in order, paged with a cursor.",

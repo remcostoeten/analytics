@@ -10,14 +10,13 @@ import { Elysia, t } from "elysia";
 
 import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
-import { errorResponses } from "../../plugins/error-responses";
+import { readResponses } from "../../plugins/error-responses";
 import { readGate } from "../reads/guard";
 import type { ReadsOptions } from "../reads/guard";
 import { annotationsQuery } from "../reads/query";
 import { createAnnotation, deleteAnnotation, listAnnotations, updateAnnotation } from "./service";
 
 const tags = ["Annotations"];
-const responses = { ...errorResponses, 429: errorResponses[400] };
 const named = t.Composite([
   ProjectParams,
   t.Object({ annotation: t.String({ description: "The annotation id (`ann_...`)." }) }),
@@ -50,9 +49,9 @@ export function annotationsModule(
         ),
       {
         params: ProjectParams,
-        access: "project",
+        projectAccess: "project",
         query: annotationsQuery,
-        response: { 200: AnnotationList, ...responses },
+        response: { 200: AnnotationList, ...readResponses },
         detail: {
           summary: "Annotations",
           description:
@@ -72,9 +71,9 @@ export function annotationsModule(
       },
       {
         params: ProjectParams,
-        access: "annotate",
+        projectAccess: "annotate",
         body: CreateAnnotation,
-        response: { 201: AnnotationResponse, ...responses },
+        response: { 201: AnnotationResponse, ...readResponses },
         detail: {
           summary: "Add an annotation",
           description:
@@ -90,10 +89,10 @@ export function annotationsModule(
           updateAnnotation(store, id, params.annotation, body),
         ),
       {
-        access: "admin",
+        projectAccess: "admin",
         params: named,
         body: UpdateAnnotation,
-        response: { 200: AnnotationResponse, ...responses },
+        response: { 200: AnnotationResponse, ...readResponses },
         detail: {
           summary: "Change an annotation",
           description:
@@ -111,9 +110,9 @@ export function annotationsModule(
         return removed === null ? status(204, undefined) : removed;
       },
       {
-        access: "admin",
+        projectAccess: "admin",
         params: named,
-        response: { 204: t.Void(), ...responses },
+        response: { 204: t.Void(), ...readResponses },
         detail: { summary: "Delete an annotation", description: "By its `ann_` id.", tags },
       },
     );

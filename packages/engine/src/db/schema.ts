@@ -21,6 +21,7 @@ import {
   vitalMetrics,
   vitalRatings,
 } from "@spoar/contract";
+import type { BotReason } from "@spoar/contract";
 import {
   bigint,
   bigserial,
@@ -66,7 +67,7 @@ export const events = pgTable(
     isPreview: boolean("is_preview").default(false),
     botDetected: boolean("bot_detected").default(false),
     botScore: smallint("bot_score").notNull().default(0),
-    botReasons: text("bot_reasons").array().notNull().default([]),
+    botReasons: text("bot_reasons").array().$type<BotReason[]>().notNull().default([]),
     botSignals: jsonb("bot_signals"),
     isInternal: boolean("is_internal").default(false),
     ua: text("ua"),

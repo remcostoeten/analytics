@@ -1,17 +1,11 @@
-import { maxBodyBytes, maxEventsPerBatch } from "@spoar/contract";
+import { maxEventsPerBatch } from "@spoar/contract";
 import type { IngestResult } from "@spoar/contract";
-import type { Credentials, Engine, EngineError, IngestRequest } from "@spoar/engine";
-import { err, ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
-import type { Nullable } from "@spoar/shared/semantic";
+import { engineError } from "@spoar/engine";
+import type { Credentials, Engine, EngineReply, IngestRequest } from "@spoar/engine";
+import { err } from "@spoar/shared/result";
 
+import { bearerToken } from "../../access/caller";
 import type { IngestBody } from "./model";
-
-const bearer = /^Bearer\s+(\S+)$/i;
-
-function secretKey(authorization: Nullable<string>) {
-  return authorization ? (bearer.exec(authorization)?.[1] ?? null) : null;
-}
 
 /**
  * @name ingestCredentials
@@ -27,31 +21,8 @@ export function ingestCredentials(incoming: Request): Credentials {
   return {
     publicKey:
       headers.get("x-project-key") || new URL(incoming.url).searchParams.get("key") || null,
-    secretKey: secretKey(headers.get("authorization")),
+    secretKey: bearerToken(headers),
   };
-}
-
-function tooLarge(message: string): EngineError {
-  return { code: "PAYLOAD_TOO_LARGE", message };
-}
-
-/**
- * @name readBody
- * @description Reads a raw ingest body: over 60 KB is `PAYLOAD_TOO_LARGE`, text that is not JSON
- * is `VALIDATION_FAILED`, and anything else is the parsed value for the envelope schema to check.
- *
- * @example
- * readBody('{"v":1}'); // ok({ v: 1 })
- */
-export function readBody(text: string): Result<unknown, EngineError> {
-  if (new TextEncoder().encode(text).length > maxBodyBytes) {
-    return err(tooLarge(`The body is over ${maxBodyBytes / 1024} KB`));
-  }
-  try {
-    return ok(JSON.parse(text));
-  } catch {
-    return err({ code: "VALIDATION_FAILED", message: "The body is not valid JSON" });
-  }
 }
 
 /**
@@ -71,10 +42,12 @@ export async function ingestEvents(
   incoming: Request,
   receivedAt: Date,
   adminSession = false,
-): Promise<Result<IngestResult, EngineError>> {
+): EngineReply<IngestResult> {
   const { headers } = incoming;
   if (body.events.length > maxEventsPerBatch) {
-    return err(tooLarge(`A batch holds at most ${maxEventsPerBatch} events`));
+    return err(
+      engineError("PAYLOAD_TOO_LARGE", `A batch holds at most ${maxEventsPerBatch} events`),
+    );
   }
   const request: IngestRequest = {
     credentials: ingestCredentials(incoming),

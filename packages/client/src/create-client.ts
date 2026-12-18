@@ -1,3 +1,5 @@
+import type { ProjectID } from "@spoar/shared/semantic";
+
 import { annotationsAdmin } from "./admin/annotations";
 import type { AnnotationsAdmin } from "./admin/annotations";
 import { anomaliesAdmin } from "./admin/anomalies";
@@ -23,7 +25,7 @@ import type { AllScope, ProjectScope } from "./reads/index";
 import { createSend } from "./send";
 import type { ClientOptions } from "./types";
 
-export type ClientBase<Projects extends string> = AllScope & {
+export type ClientBase<Projects extends ProjectID> = AllScope & {
   project: (project: Projects) => ProjectScope;
   projects: ProjectsAdmin<Projects>;
   tokens: TokensAdmin;
@@ -37,11 +39,11 @@ export type ClientBase<Projects extends string> = AllScope & {
   system: SystemAdmin;
 };
 
-type ProjectProperties<Projects extends string> = string extends Projects
+type ProjectProperties<Projects extends ProjectID> = ProjectID extends Projects
   ? Record<never, never>
   : { [Project in Exclude<Projects, keyof ClientBase<Projects>>]: ProjectScope };
 
-export type Client<Projects extends string> = ClientBase<Projects> & ProjectProperties<Projects>;
+export type Client<Projects extends ProjectID> = ClientBase<Projects> & ProjectProperties<Projects>;
 
 /**
  * @name createClient
@@ -60,7 +62,7 @@ export type Client<Projects extends string> = ClientBase<Projects> & ProjectProp
  * const pages = await api.skriuw.period("7d").where({ country: "NL" }).breakdown("page", { metrics: ["visitors", "bounce_rate"] });
  * if (pages.ok) console.table(pages.value.data);
  */
-export function createClient<const Projects extends string = string>(
+export function createClient<const Projects extends ProjectID = ProjectID>(
   options: ClientOptions<Projects>,
 ): Client<Projects> {
   const send = createSend(options);

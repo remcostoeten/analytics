@@ -1,10 +1,13 @@
+import { Type } from "@sinclair/typebox";
+import { Value } from "@sinclair/typebox/value";
 import { engineError, rawVitalsFrom } from "@spoar/engine";
-import type { CheckTarget, EngineError, SpeedCheck, SpeedStore } from "@spoar/engine";
+import type { CheckTarget, EngineReply, SpeedCheck, SpeedStore } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 
 import { minSamples } from "../speed/service";
+import { dayMs } from "../../lib/days";
+import { round } from "../../lib/numbers";
 
 export type CruxOptions = {
   key: string;
@@ -13,13 +16,25 @@ export type CruxOptions = {
 
 type Metric = SpeedCheck["metric"];
 
-type CruxRecord = {
-  record?: { metrics?: { [name: string]: { percentiles?: { p75?: number | string } } } };
-};
+const CruxRecord = Type.Object({
+  record: Type.Optional(
+    Type.Object({
+      metrics: Type.Optional(
+        Type.Record(
+          Type.String(),
+          Type.Object({
+            percentiles: Type.Optional(
+              Type.Object({ p75: Type.Optional(Type.Union([Type.Number(), Type.String()])) }),
+            ),
+          }),
+        ),
+      ),
+    }),
+  ),
+});
 
 const endpoint = "https://chromeuxreport.googleapis.com/v1/records:queryRecord";
 const windowDays = 28;
-const dayMs = 24 * 60 * 60 * 1000;
 const flagAbove = 0.25;
 const cruxNames: { [metric in Metric]: string } = {
   lcp: "largest_contentful_paint",
@@ -27,10 +42,12 @@ const cruxNames: { [metric in Metric]: string } = {
   cls: "cumulative_layout_shift",
   fcp: "first_contentful_paint",
 };
-const metrics = Object.keys(cruxNames) as Metric[];
+const metrics: Metric[] = ["lcp", "inp", "cls", "fcp"];
+// An address with a scheme, such as https://example.com.
+const withScheme = /^https?:\/\//;
 
 function originOf(domain: string) {
-  return domain.startsWith("http") ? new URL(domain).origin : `https://${domain}`;
+  return withScheme.test(domain) ? new URL(domain).origin : `https://${domain}`;
 }
 
 /**
@@ -43,14 +60,14 @@ function originOf(domain: string) {
  */
 function speedGap(ours: Nullable<number>, crux: Nullable<number>) {
   if (ours === null || crux === null || crux === 0) return { gap: null, flagged: false };
-  const gap = Math.round((Math.abs(ours - crux) / crux) * 1000) / 1000;
+  const gap = round(Math.abs(ours - crux) / crux, 3);
   return { gap, flagged: gap > flagAbove };
 }
 
 async function cruxP75(
   options: CruxOptions,
   domain: string,
-): Promise<Result<Nullable<{ [metric in Metric]?: number }>, EngineError>> {
+): EngineReply<Nullable<{ [metric in Metric]?: number }>> {
   try {
     const response = await options.send(endpoint, {
       method: "POST",
@@ -61,7 +78,10 @@ async function cruxP75(
     if (!response.ok) {
       return err(engineError("UNAVAILABLE", `The Chrome UX Report answered ${response.status}`));
     }
-    const body = (await response.json()) as CruxRecord;
+    const body: unknown = await response.json();
+    if (!Value.Check(CruxRecord, body)) {
+      return err(engineError("UNAVAILABLE", "The Chrome UX Report answered an unexpected body"));
+    }
     const values: { [metric in Metric]?: number } = {};
     for (const metric of metrics) {
       const p75 = Number(body.record?.metrics?.[cruxNames[metric]]?.percentiles?.p75);
@@ -87,7 +107,7 @@ export async function checkCrux(
   targets: CheckTarget[],
   options: CruxOptions,
   now: Date,
-): Promise<Result<SpeedCheck[], EngineError>> {
+): EngineReply<SpeedCheck[]> {
   const checks: SpeedCheck[] = [];
   for (const target of targets) {
     const crux = await cruxP75(options, target.domain);

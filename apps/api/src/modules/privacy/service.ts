@@ -1,16 +1,15 @@
 import type { PrivacyPage } from "@spoar/contract";
 import { observedEvents, observedWindowDays, privacyFacts } from "@spoar/engine";
-import type { EngineError, PrivacyDeployment, PrivacyStore, ProjectRecord } from "@spoar/engine";
+import type { EngineReply, PrivacyDeployment, PrivacyStore, ProjectRecord } from "@spoar/engine";
 import { ok } from "@spoar/shared/result";
-import type { Result } from "@spoar/shared/result";
+
+import { dayMs } from "../../lib/days";
 
 export type PrivacyOptions = {
   store: PrivacyStore;
   deployment: PrivacyDeployment;
   clock: () => Date;
 };
-
-const dayMs = 24 * 60 * 60 * 1000;
 
 /**
  * @name privacyDeployment
@@ -42,7 +41,7 @@ export function privacyDeployment(env: { [name: string]: string | undefined }): 
 export async function readPrivacyPage(
   options: PrivacyOptions,
   project: ProjectRecord,
-): Promise<Result<PrivacyPage, EngineError>> {
+): EngineReply<PrivacyPage> {
   const now = options.clock();
   const since = new Date(now.getTime() - observedWindowDays * dayMs);
   const seen = await options.store.observed(project.id, observedEvents, since);

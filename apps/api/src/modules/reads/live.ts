@@ -14,7 +14,15 @@ import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import { t } from "elysia";
 
-import { maxLimit, readEnvironment, readFilters, readTraffic } from "./params";
+import {
+  decodeCursor,
+  encodeCursor,
+  maxLimit,
+  readEnvironment,
+  readFilters,
+  readLimit,
+  readTraffic,
+} from "./params";
 
 export type LiveOptions = { waitMs: number; streamMs: number };
 
@@ -27,29 +35,25 @@ const isDeviceType = isOneOf(DeviceType);
 
 function readCursor(value: string | null): Result<FeedCursor | null, EngineError> {
   if (!value) return ok(null);
-  try {
-    const decoded: unknown = JSON.parse(Buffer.from(value, "base64url").toString("utf8"));
-    if (
-      typeof decoded === "object" &&
-      decoded !== null &&
-      "r" in decoded &&
-      "i" in decoded &&
-      typeof decoded.r === "string" &&
-      typeof decoded.i === "string" &&
-      !Number.isNaN(Date.parse(decoded.r)) &&
-      // An event id is a bigint of up to 19 digits.
-      /^\d{1,19}$/.test(decoded.i)
-    ) {
-      return ok({ receivedAt: decoded.r, id: decoded.i });
-    }
-  } catch {
-    return invalid("after is not a valid cursor");
+  const decoded = decodeCursor(value);
+  if (
+    typeof decoded === "object" &&
+    decoded !== null &&
+    "r" in decoded &&
+    "i" in decoded &&
+    typeof decoded.r === "string" &&
+    typeof decoded.i === "string" &&
+    !Number.isNaN(Date.parse(decoded.r)) &&
+    // An event id is a bigint of up to 19 digits.
+    /^\d{1,19}$/.test(decoded.i)
+  ) {
+    return ok({ receivedAt: decoded.r, id: decoded.i });
   }
   return invalid("after is not a valid cursor");
 }
 
 function writeCursor(cursor: FeedCursor) {
-  return Buffer.from(JSON.stringify({ r: cursor.receivedAt, i: cursor.id })).toString("base64url");
+  return encodeCursor({ r: cursor.receivedAt, i: cursor.id });
 }
 
 function device(value: string | null): DeviceType {
@@ -75,10 +79,8 @@ export function liveQuery(
   if (!environment.ok) return environment;
   const filters = readFilters(params);
   if (!filters.ok) return filters;
-  const limit = Number(params.get("limit") ?? defaultLimit);
-  if (!Number.isInteger(limit) || limit < 1 || limit > maxLimit) {
-    return invalid(`limit must be a whole number from 1 to ${maxLimit}`);
-  }
+  const limit = readLimit(params, { fallback: defaultLimit, max: maxLimit });
+  if (!limit.ok) return limit;
   const after = readCursor(params.get("after") ?? lastEventId);
   if (!after.ok) return after;
   return ok({
@@ -89,7 +91,7 @@ export function liveQuery(
       filters: filters.value.filters,
     },
     after: after.value,
-    limit,
+    limit: limit.value,
   });
 }
 

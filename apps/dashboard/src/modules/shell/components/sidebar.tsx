@@ -1,6 +1,7 @@
 "use client";
 
 import type { Project, PublicProject } from "@spoar/contract";
+import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 import { Link } from "@/shared/ui/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -77,7 +78,7 @@ export function currentProject(pathname: string) {
   return id === "new" ? null : id;
 }
 
-function recordsLlm(projects: Props["projects"], id: string | null) {
+function recordsLlm(projects: Props["projects"], id: Nullable<ProjectID>) {
   return projects.some((entry) => entry.id === id && "llmEnabled" in entry && entry.llmEnabled);
 }
 

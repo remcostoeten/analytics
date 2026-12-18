@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { Nullable } from "@spoar/shared/semantic";
 
 import { createClient, mail } from "../src/index";
 import type { ClientOptions } from "../src/index";
@@ -6,8 +7,8 @@ import type { ClientOptions } from "../src/index";
 type Call = {
   method: string;
   url: URL;
-  authorization: string | null;
-  accept: string | null;
+  authorization: Nullable<string>;
+  accept: Nullable<string>;
   credentials: RequestCredentials | undefined;
   body: string;
 };

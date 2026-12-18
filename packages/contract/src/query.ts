@@ -1,6 +1,7 @@
 import { Type } from "@sinclair/typebox";
 import type { Static } from "@sinclair/typebox";
 
+import { ProjectRef } from "./common";
 import { Count, dataOf, Id, listOf, Milliseconds, nullable, oneOf, Timestamp } from "./schema";
 import createSavedQuery from "../fixtures/CreateSavedQuery/valid/minimal.json";
 import queryHistory from "../fixtures/QueryHistory/valid/runs.json";
@@ -30,11 +31,9 @@ const Actor = Type.Object(
 
 export const QueryParams = Type.Object(
   {
-    from: Type.Optional(Type.String({ format: "date-time", description: "Bound as `:from`." })),
-    to: Type.Optional(Type.String({ format: "date-time", description: "Bound as `:to`." })),
-    project: Type.Optional(
-      Type.String({ minLength: 1, maxLength: 64, description: "Bound as `:project`." }),
-    ),
+    from: Type.Optional(Type.String({ ...Timestamp, description: "Bound as `:from`." })),
+    to: Type.Optional(Type.String({ ...Timestamp, description: "Bound as `:to`." })),
+    project: Type.Optional(Type.String({ ...ProjectRef, description: "Bound as `:project`." })),
   },
   { description: "Values for the named parameters in `sql`." },
 );

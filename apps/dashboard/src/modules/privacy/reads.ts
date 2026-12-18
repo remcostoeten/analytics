@@ -1,6 +1,7 @@
 import { createClient } from "@spoar/client";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
+import type { ProjectID } from "@spoar/shared/semantic";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiEndpoint } from "@/shared/api/endpoint";
@@ -8,7 +9,7 @@ import { privacyTag } from "./facts";
 import { readStateOf } from "./read-state";
 import type { PrivacyRead } from "./read-state";
 
-async function readMarkdown(project: string): Promise<Result<string, string>> {
+async function readMarkdown(project: ProjectID): Promise<Result<string, string>> {
   const url = `${apiEndpoint()}/v2/projects/${encodeURIComponent(project)}/privacy?format=md`;
   try {
     const response = await fetch(url, { headers: { accept: "text/markdown" } });
@@ -30,7 +31,7 @@ async function readMarkdown(project: string): Promise<Result<string, string>> {
  * const read = await readPrivacy("example.com");
  * if (read.state === "missing") notFound();
  */
-export async function readPrivacy(project: string): Promise<PrivacyRead> {
+export async function readPrivacy(project: ProjectID): Promise<PrivacyRead> {
   "use cache";
   cacheTag(privacyTag(project));
   const page = await createClient({ endpoint: apiEndpoint() }).project(project).privacy();

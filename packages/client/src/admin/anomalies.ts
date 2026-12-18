@@ -1,8 +1,9 @@
 import type { AnomalyResponse, TrafficAnomaly } from "@spoar/contract";
+import type { ProjectID } from "@spoar/shared/semantic";
 
 import type { ClientResult, Send } from "../types";
 
-export type AnomaliesAdmin<Projects extends string> = {
+export type AnomaliesAdmin<Projects extends ProjectID> = {
   dismiss: (project: Projects, id: string) => ClientResult<TrafficAnomaly>;
   restore: (project: Projects, id: string) => ClientResult<TrafficAnomaly>;
 };
@@ -17,7 +18,7 @@ export type AnomaliesAdmin<Projects extends string> = {
  * const anomalies = anomaliesAdmin<"skriuw">(send);
  * await anomalies.dismiss("skriuw", "anm_0f8c2a4e-6b1d-4c3a-9e2f-7a8b9c0d1e2f");
  */
-export function anomaliesAdmin<Projects extends string>(send: Send): AnomaliesAdmin<Projects> {
+export function anomaliesAdmin<Projects extends ProjectID>(send: Send): AnomaliesAdmin<Projects> {
   function change(project: Projects, id: string, action: "dismiss" | "restore") {
     return send.data<AnomalyResponse["data"]>({
       method: "POST",

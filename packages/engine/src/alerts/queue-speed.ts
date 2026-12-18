@@ -1,3 +1,4 @@
+import { isOneOf, VitalMetric } from "@spoar/contract";
 import type { SpeedAlert } from "@spoar/contract";
 import { ok } from "@spoar/shared/result";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
@@ -7,13 +8,13 @@ import type { AlertStore, QueuedEvent } from "../ports/alerts";
 import type { SpeedScope, SpeedStore } from "../ports/speed";
 import { rawVitalsFrom } from "../speed/retention";
 import { scoreRating, statsScore } from "../speed/score";
-import type { VitalName } from "../speed/score";
+import type { VitalScores } from "../speed/score";
+import { dayMs, dayOf, startOfDay } from "../utilities/days";
 import { enqueue, subscribedEvents } from "./queue";
 import type { QueueOptions, QueueRun } from "./queue";
 
 export type SpeedDrop = { points: number; below: number; baselineDays: number };
 
-const dayMs = 86_400_000;
 const minSamples = 20;
 const percentile = 75;
 
@@ -42,18 +43,18 @@ function scopeOf(project: ProjectID, from: Date, to: Date, now: Date): SpeedScop
   };
 }
 
-function worstMetric(
-  before: { [Name in VitalName]?: number | null },
-  after: { [Name in VitalName]?: number | null },
-): Nullable<VitalName> {
-  let worst: Nullable<VitalName> = null;
+const isVitalMetric = isOneOf(VitalMetric);
+
+function worstMetric(before: VitalScores, after: VitalScores): Nullable<VitalMetric> {
+  let worst: Nullable<VitalMetric> = null;
   let largest = 0;
-  for (const [metric, score] of Object.entries(after)) {
-    const previous = before[metric as VitalName];
+  for (const metric of Object.keys(after).filter(isVitalMetric)) {
+    const score = after[metric];
+    const previous = before[metric];
     if (typeof score !== "number" || typeof previous !== "number") continue;
     if (previous - score > largest) {
       largest = previous - score;
-      worst = metric as VitalName;
+      worst = metric;
     }
   }
   return worst;
@@ -65,7 +66,7 @@ async function projectDrop(
   options: QueueOptions<{ drop: SpeedDrop }>,
 ): EngineReply<QueuedEvent[]> {
   const { now, drop } = options;
-  const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const to = startOfDay(now);
   const from = new Date(to.getTime() - dayMs);
   const baselineFrom = new Date(from.getTime() - drop.baselineDays * dayMs);
   const [current, baseline] = await Promise.all([
@@ -92,7 +93,7 @@ async function projectDrop(
       url: options.links.speed(project),
     },
   };
-  return ok([{ event, subject: `${project}@${from.toISOString().slice(0, 10)}` }]);
+  return ok([{ event, subject: `${project}@${dayOf(from)}` }]);
 }
 
 /**

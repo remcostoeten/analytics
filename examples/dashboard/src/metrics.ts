@@ -1,8 +1,11 @@
-import type { StatsResponse } from "@spoar/client";
+import type { BuiltInMetric, StatsResponse } from "@spoar/client";
 
 import { formatCount, formatDuration, formatPercent } from "./format";
 
-export type MetricKey = "visitors" | "sessions" | "pageviews" | "bounce_rate" | "session_duration";
+export type MetricKey = Extract<
+  BuiltInMetric,
+  "visitors" | "sessions" | "pageviews" | "bounce_rate" | "session_duration"
+>;
 
 export type Metric = {
   key: MetricKey;
