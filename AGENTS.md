@@ -108,7 +108,7 @@ The SDK may only use contract types plus the `@spoar/contract/limits` and `@spoa
 - Ingest (`packages/engine/src/pipeline.ts`): authorize and rate-limit, then per event `parseEvent`, `createDraft` and the stages `enrich`, `bot-score`, `flags`, `error` in order; the first `err` rejects that event by index. Then dedupe, one insert, session upsert and log lines with `RA_INGEST_*` codes.
 - Enrichers: forwarded proxy, IP hash (raw IPs are never stored), geo, network, user agent, UTM.
 - Bot signals live in `src/signals/`, are summed and capped at 100 in `stages/bot-score.ts`, and their names must be members of `BotReason` in `packages/contract/src/enums.ts`. Session-level signals run in jobs.
-- Dimensions (`src/dimensions/`, 35 built-ins plus `prop:`, `trait:`, `group:`) compile to SQL over `events e` with `sessions s` and `visitors v` joins. `packages/client/src/types.ts` repeats the names by hand; keep both in step.
+- Dimensions (`src/dimensions/`, 35 built-ins plus `prop:`, `trait:`, `group:`) compile to SQL over `events e` with `sessions s` and `visitors v` joins. The built-in names come from `builtInDimensions` in `packages/contract/src/stats.ts`; the engine's registry must cover every name, and the client derives `BuiltInDimension` from the same list.
 - Ports in `src/ports/`, adapters in `src/adapters/`: memory adapters cover the pipeline ports; every read, admin and access store is Drizzle only and is tested on PGlite.
 - Migrations are hand-written `src/db/migrations/NNNN_snake_name.sql` (latest `0050`), checksummed in `schema_migrations`, with `src/db/schema.ts` kept in step by a test. Never edit an applied migration.
 
@@ -205,9 +205,7 @@ Bun test runs stay small: `bun test --parallel=2 --max-concurrency=2` for direct
 
 - SDK budgets are full: core is about 4.99 of 5 KB and `errors` sits at its 0.7 KB limit. Measure every core change with a fresh build. Raising a budget needs a decision row.
 - A new `Analytics` method also needs a stub in `packages/sdk/src/react/noop-client.ts`, and possibly in debugtools' `ConsoleHost`.
-- A new dependency of `createApp` is copied into `build.ts`, `scripts/openapi.ts` and the `createApp` setup in each of the ~17 API test files; there is no shared test factory yet.
-- `scripts/openapi.ts` does not pass `github`, so `/v2/members` is missing from `openapi.json` and the generated reference.
-- CORS in `apps/api/src/plugins/cors.ts` does not list `PUT` in its allowed methods although the alert target routes use it.
+- A new dependency of `createApp` goes into `build.ts` and, when tests, e2e or the OpenAPI document need it, into `localApp` in `apps/api/src/local-app.ts`, the shared PGlite factory behind the API tests (`testApp`), `scripts/openapi.ts`, `e2e/serve.ts` and `e2e/parity/seed.ts`.
 - Ingest and public-read rate limits use `memoryLimiter`, which is per isolate on the Worker.
 - After changing debugtools Tailwind classes, run `bun run --cwd packages/debugtools styles`; a test fails when `src/styles/compiled.ts` is stale.
 - A new dashboard project section must be added to `projectSections` in `apps/dashboard/src/modules/shell/components/sidebar.tsx`, or "Web analytics" also shows as active.

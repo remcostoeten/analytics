@@ -22,7 +22,7 @@ The API is `apps/api`. A route touches up to six workspaces; do them in this ord
 - Implement it in `src/adapters/drizzle-<area>.ts` and wire it into `accessOn` in `src/adapters/drizzle-access.ts` if it is a new store.
 - Return `Result<T, EngineError>` with `ok`/`err` from `@spoar/shared/result`; wrap driver failures with `unavailable(message, cause)`. Never throw.
 - Pipeline ports also need a memory adapter in `src/adapters/memory*.ts`. Read and admin stores are Drizzle only and tested on PGlite.
-- Read queries filter on dimensions through `findDimension` (`src/dimensions/`); a new dimension also goes in `BuiltInDimension` in `packages/client/src/types.ts`.
+- Read queries filter on dimensions through `findDimension` (`src/dimensions/`); a new dimension's name goes in `builtInDimensions` in `packages/contract/src/stats.ts`, which the engine's registry and the client's `BuiltInDimension` both follow.
 - A new table or column: load the `spoar-migration` skill.
 
 ## 3. API module (`apps/api/src/modules/<area>/`)
@@ -34,7 +34,7 @@ The API is `apps/api`. A route touches up to six workspaces; do them in this ord
   - `response: { 200: Schema, ...errorResponses }` from `plugins/error-responses.ts`. Add `429: errorResponses[400]` when the route is rate limited.
   - `detail: { summary, description, tags }`; the tag must exist in `apiTags` in `plugins/docs.ts`.
 - Project reads go through `readGate(options, docsBase).answer(request, caller, project, set, cacheKind, run)` so caching, rate limits and errors behave like the other reads. Errors become the envelope with `failure(error, set.headers, docsBase)`.
-- Mount the module in `src/app.ts`. A new dependency goes in `AppOptions`, in `src/build.ts` (the only place env vars are read), in `scripts/openapi.ts`, and in the `createApp` call of every test file in `apps/api/__tests__/` that builds the app.
+- Mount the module in `src/app.ts`. A new dependency goes in `AppOptions`, in `src/build.ts` (the only place env vars are read), and in `localApp` (`src/local-app.ts`), the shared factory that the tests (as `testApp`), `scripts/openapi.ts` and e2e use; a single caller can pass it through the `app` override instead.
 - A feature from decisions 40 to 45 is off per project by default, and its own route answers 403 while off.
 - Should agents reach it over MCP? Add a tool in `modules/mcp/tools.ts` that forwards to the route; never add a delete tool (decision 38).
 - Cross-origin browser calls with a new method need it in `plugins/cors.ts`.
@@ -52,7 +52,7 @@ The API is `apps/api`. A route touches up to six workspaces; do them in this ord
 bun run --cwd apps/api openapi
 ```
 
-Commit the rewritten `apps/api/openapi.json`. `__tests__/openapi.test.ts` fails while it is stale, and `openapi.yml` fails a pull request with a breaking change. A breaking change to a published route needs a new path or a decision row, not a quiet edit. `/v2/members` is left out of the spec because `scripts/openapi.ts` does not pass `github`.
+Commit the rewritten `apps/api/openapi.json`. `__tests__/openapi.test.ts` fails while it is stale, and `openapi.yml` fails a pull request with a breaking change. A breaking change to a published route needs a new path or a decision row, not a quiet edit.
 
 ## 6. Client (`packages/client`)
 

@@ -5191,6 +5191,1132 @@
         "operationId": "deleteV2TokensByToken"
       }
     },
+    "/v2/members": {
+      "get": {
+        "summary": "List members",
+        "description": "Owner only. Every GitHub login on the sign-in allowlist, with its role, projects and whether it has signed in.",
+        "tags": [
+          "Members"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": [
+                        {
+                          "login": "remcostoeten",
+                          "githubId": "10432961",
+                          "role": "owner",
+                          "projectIds": null,
+                          "joined": true,
+                          "addedAt": "2026-09-27T16:44:00.000Z",
+                          "lastSignInAt": "2026-10-13T08:12:00.000Z"
+                        },
+                        {
+                          "login": "octocat",
+                          "githubId": "583231",
+                          "role": "analyst",
+                          "projectIds": [
+                            "docs"
+                          ],
+                          "joined": false,
+                          "addedAt": "2026-10-13T09:00:00.000Z",
+                          "lastSignInAt": null
+                        }
+                      ],
+                      "nextCursor": null
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "description": "A GitHub login that may sign in, with the role and projects it holds.",
+                        "type": "object",
+                        "required": [
+                          "login",
+                          "githubId",
+                          "role",
+                          "projectIds",
+                          "joined",
+                          "addedAt",
+                          "lastSignInAt"
+                        ],
+                        "properties": {
+                          "login": {
+                            "minLength": 1,
+                            "maxLength": 39,
+                            "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$",
+                            "description": "A GitHub login, checked against GitHub before it is stored.",
+                            "type": "string"
+                          },
+                          "githubId": {
+                            "minLength": 1,
+                            "description": "GitHub's numeric account id as text. Sign-in only admits this id, so a renamed login cannot be claimed by someone else. Null on entries from before ids were stored, until the first sign-in.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "owner",
+                              "admin",
+                              "analyst",
+                              "viewer"
+                            ],
+                            "description": "Organization role. `viewer` reads aggregates, `analyst` adds visitor-level data and SQL, `admin` also changes the projects it lists, `owner` can do everything."
+                          },
+                          "projectIds": {
+                            "description": "The projects the member may use. Null means every project; empty means none.",
+                            "type": [
+                              "array",
+                              "null"
+                            ],
+                            "items": {
+                              "minLength": 1,
+                              "maxLength": 128,
+                              "type": "string"
+                            }
+                          },
+                          "joined": {
+                            "description": "Whether the person has signed in yet.",
+                            "type": "boolean"
+                          },
+                          "addedAt": {
+                            "format": "date-time",
+                            "description": "ISO 8601 timestamp in UTC.",
+                            "type": "string"
+                          },
+                          "lastSignInAt": {
+                            "format": "date-time",
+                            "description": "When the member last signed in. Null until the first sign-in.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "nextCursor": {
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2Members"
+      },
+      "post": {
+        "summary": "Allow a GitHub login",
+        "description": "Owner only. The login must exist on GitHub; it is stored with GitHub's casing and numeric id, and only that account may sign in with it. The role and projects apply from its first sign-in. `409` when the login is already allowed.",
+        "tags": [
+          "Members"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "description": "The login must exist on GitHub. Leave `projectIds` out to grant no projects until they are listed.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "The login must exist on GitHub. Leave `projectIds` out to grant no projects until they are listed.",
+                "examples": [
+                  {
+                    "login": "octocat",
+                    "role": "analyst",
+                    "projectIds": [
+                      "docs"
+                    ]
+                  }
+                ],
+                "type": "object",
+                "required": [
+                  "login",
+                  "role"
+                ],
+                "properties": {
+                  "login": {
+                    "minLength": 1,
+                    "maxLength": 39,
+                    "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$",
+                    "description": "A GitHub login, checked against GitHub before it is stored.",
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "admin",
+                      "analyst",
+                      "viewer"
+                    ],
+                    "description": "The role to grant. The owner is the first account to sign in and is never granted."
+                  },
+                  "projectIds": {
+                    "description": "The projects the member may use. Null means every project; empty means none.",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "description": "The login must exist on GitHub. Leave `projectIds` out to grant no projects until they are listed.",
+                "examples": [
+                  {
+                    "login": "octocat",
+                    "role": "analyst",
+                    "projectIds": [
+                      "docs"
+                    ]
+                  }
+                ],
+                "type": "object",
+                "required": [
+                  "login",
+                  "role"
+                ],
+                "properties": {
+                  "login": {
+                    "minLength": 1,
+                    "maxLength": 39,
+                    "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$",
+                    "description": "A GitHub login, checked against GitHub before it is stored.",
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "admin",
+                      "analyst",
+                      "viewer"
+                    ],
+                    "description": "The role to grant. The owner is the first account to sign in and is never granted."
+                  },
+                  "projectIds": {
+                    "description": "The projects the member may use. Null means every project; empty means none.",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "description": "The login must exist on GitHub. Leave `projectIds` out to grant no projects until they are listed.",
+                "examples": [
+                  {
+                    "login": "octocat",
+                    "role": "analyst",
+                    "projectIds": [
+                      "docs"
+                    ]
+                  }
+                ],
+                "type": "object",
+                "required": [
+                  "login",
+                  "role"
+                ],
+                "properties": {
+                  "login": {
+                    "minLength": 1,
+                    "maxLength": 39,
+                    "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$",
+                    "description": "A GitHub login, checked against GitHub before it is stored.",
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "admin",
+                      "analyst",
+                      "viewer"
+                    ],
+                    "description": "The role to grant. The owner is the first account to sign in and is never granted."
+                  },
+                  "projectIds": {
+                    "description": "The projects the member may use. Null means every project; empty means none.",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Response for status 201",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "login": "octocat",
+                        "githubId": "583231",
+                        "role": "analyst",
+                        "projectIds": [
+                          "docs"
+                        ],
+                        "joined": false,
+                        "addedAt": "2026-10-13T09:00:00.000Z",
+                        "lastSignInAt": null
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "description": "A GitHub login that may sign in, with the role and projects it holds.",
+                      "type": "object",
+                      "required": [
+                        "login",
+                        "githubId",
+                        "role",
+                        "projectIds",
+                        "joined",
+                        "addedAt",
+                        "lastSignInAt"
+                      ],
+                      "properties": {
+                        "login": {
+                          "minLength": 1,
+                          "maxLength": 39,
+                          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$",
+                          "description": "A GitHub login, checked against GitHub before it is stored.",
+                          "type": "string"
+                        },
+                        "githubId": {
+                          "minLength": 1,
+                          "description": "GitHub's numeric account id as text. Sign-in only admits this id, so a renamed login cannot be claimed by someone else. Null on entries from before ids were stored, until the first sign-in.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "admin",
+                            "analyst",
+                            "viewer"
+                          ],
+                          "description": "Organization role. `viewer` reads aggregates, `analyst` adds visitor-level data and SQL, `admin` also changes the projects it lists, `owner` can do everything."
+                        },
+                        "projectIds": {
+                          "description": "The projects the member may use. Null means every project; empty means none.",
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "items": {
+                            "minLength": 1,
+                            "maxLength": 128,
+                            "type": "string"
+                          }
+                        },
+                        "joined": {
+                          "description": "Whether the person has signed in yet.",
+                          "type": "boolean"
+                        },
+                        "addedAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        },
+                        "lastSignInAt": {
+                          "format": "date-time",
+                          "description": "When the member last signed in. Null until the first sign-in.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postV2Members"
+      }
+    },
+    "/v2/members/lookup/{login}": {
+      "get": {
+        "summary": "Look a GitHub login up",
+        "description": "Owner only. Asks GitHub whether the login exists and answers with its canonical casing, numeric id, name and avatar. `404` when GitHub has no such user, `503` when GitHub cannot be reached or its rate limit is reached.",
+        "tags": [
+          "Members"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "login",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "description": "A GitHub login from `GET /v2/members`.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "login": "octocat",
+                        "id": "583231",
+                        "name": "The Octocat",
+                        "avatarUrl": "https://avatars.githubusercontent.com/u/583231?v=4"
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "description": "A GitHub account as the lookup found it, with the login in its own casing.",
+                      "type": "object",
+                      "required": [
+                        "login",
+                        "id",
+                        "name",
+                        "avatarUrl"
+                      ],
+                      "properties": {
+                        "login": {
+                          "minLength": 1,
+                          "maxLength": 39,
+                          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$",
+                          "description": "A GitHub login, checked against GitHub before it is stored.",
+                          "type": "string"
+                        },
+                        "id": {
+                          "minLength": 1,
+                          "description": "GitHub's numeric account id as text.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "description": "The profile's display name.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "avatarUrl": {
+                          "format": "uri",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2MembersLookupByLogin"
+      }
+    },
+    "/v2/members/{login}": {
+      "patch": {
+        "summary": "Change a member's role or projects",
+        "description": "Owner only. Applies to the allowlist entry and to the account once it has signed in. The owner's own entry cannot be changed.",
+        "tags": [
+          "Members"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "login",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "description": "A GitHub login from `GET /v2/members`.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Send only what changes: an absent field is left alone and `projectIds: null` grants every project.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "Send only what changes: an absent field is left alone and `projectIds: null` grants every project.",
+                "examples": [
+                  {
+                    "role": "admin",
+                    "projectIds": null
+                  }
+                ],
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "admin",
+                      "analyst",
+                      "viewer"
+                    ],
+                    "description": "The role to grant. The owner is the first account to sign in and is never granted."
+                  },
+                  "projectIds": {
+                    "description": "The projects the member may use. Null means every project; empty means none.",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "description": "Send only what changes: an absent field is left alone and `projectIds: null` grants every project.",
+                "examples": [
+                  {
+                    "role": "admin",
+                    "projectIds": null
+                  }
+                ],
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "admin",
+                      "analyst",
+                      "viewer"
+                    ],
+                    "description": "The role to grant. The owner is the first account to sign in and is never granted."
+                  },
+                  "projectIds": {
+                    "description": "The projects the member may use. Null means every project; empty means none.",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "description": "Send only what changes: an absent field is left alone and `projectIds: null` grants every project.",
+                "examples": [
+                  {
+                    "role": "admin",
+                    "projectIds": null
+                  }
+                ],
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "admin",
+                      "analyst",
+                      "viewer"
+                    ],
+                    "description": "The role to grant. The owner is the first account to sign in and is never granted."
+                  },
+                  "projectIds": {
+                    "description": "The projects the member may use. Null means every project; empty means none.",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "login": "octocat",
+                        "githubId": "583231",
+                        "role": "analyst",
+                        "projectIds": [
+                          "docs"
+                        ],
+                        "joined": false,
+                        "addedAt": "2026-10-13T09:00:00.000Z",
+                        "lastSignInAt": null
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "description": "A GitHub login that may sign in, with the role and projects it holds.",
+                      "type": "object",
+                      "required": [
+                        "login",
+                        "githubId",
+                        "role",
+                        "projectIds",
+                        "joined",
+                        "addedAt",
+                        "lastSignInAt"
+                      ],
+                      "properties": {
+                        "login": {
+                          "minLength": 1,
+                          "maxLength": 39,
+                          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$",
+                          "description": "A GitHub login, checked against GitHub before it is stored.",
+                          "type": "string"
+                        },
+                        "githubId": {
+                          "minLength": 1,
+                          "description": "GitHub's numeric account id as text. Sign-in only admits this id, so a renamed login cannot be claimed by someone else. Null on entries from before ids were stored, until the first sign-in.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "admin",
+                            "analyst",
+                            "viewer"
+                          ],
+                          "description": "Organization role. `viewer` reads aggregates, `analyst` adds visitor-level data and SQL, `admin` also changes the projects it lists, `owner` can do everything."
+                        },
+                        "projectIds": {
+                          "description": "The projects the member may use. Null means every project; empty means none.",
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "items": {
+                            "minLength": 1,
+                            "maxLength": 128,
+                            "type": "string"
+                          }
+                        },
+                        "joined": {
+                          "description": "Whether the person has signed in yet.",
+                          "type": "boolean"
+                        },
+                        "addedAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        },
+                        "lastSignInAt": {
+                          "format": "date-time",
+                          "description": "When the member last signed in. Null until the first sign-in.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "patchV2MembersByLogin"
+      },
+      "delete": {
+        "summary": "Remove a member",
+        "description": "Owner only. Takes the login off the allowlist and deletes its account and sessions, so it is signed out at once. The owner cannot be removed.",
+        "tags": [
+          "Members"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "login",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "description": "A GitHub login from `GET /v2/members`.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response for status 204"
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "deleteV2MembersByLogin"
+      }
+    },
     "/v2/projects/{project}/stats": {
       "get": {
         "summary": "Headline numbers",

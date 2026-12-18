@@ -4,8 +4,7 @@
 	"private": true,
 	"type": "module",
 	"exports": {
-		"./app": "./src/app.ts",
-		"./geo": "./src/geo.ts"
+		"./local-app": "./src/local-app.ts"
 	},
 	"scripts": {
 		"dev": "bun --watch src/server.ts",
