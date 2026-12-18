@@ -1,10 +1,7 @@
 import { join } from "node:path";
 
 import { PGlite } from "@electric-sql/pglite";
-import { createApp } from "@spoar/api/app";
-import { openGeo } from "@spoar/api/geo";
-import { createEngine, defaultEnrichers, defaultSignals, defaultStages } from "@spoar/engine";
-import { memoryLogger } from "@spoar/engine/adapters/memory";
+import { localApp } from "@spoar/api/local-app";
 import { memoryBucket } from "@spoar/engine/adapters/replay-bucket";
 import { pgliteAccess, pgliteAdapters } from "@spoar/engine/adapters/pglite";
 import { systemClock, webCryptoHasher } from "@spoar/engine/adapters/system";
@@ -27,7 +24,6 @@ import {
 const dist = join(import.meta.dir, "..", "packages", "sdk", "dist");
 const database = new PGlite();
 const clock = systemClock();
-const geo = openGeo([], []);
 
 async function prepare() {
   const report = await runMigrations(
@@ -186,76 +182,33 @@ async function rows(url: URL) {
 await prepare();
 const script = await bundle();
 
-const api = createApp({
-  engine: (logger) =>
-    createEngine(
-      {
-        ...pgliteAdapters(database, clock),
-        geo: geo.lookup,
-        hasher: webCryptoHasher(),
-        clock,
-        logger,
-      },
-      {
-        stages: defaultStages,
-        signals: defaultSignals,
-        enrichers: defaultEnrichers,
-        dimensions: [],
-      },
-      {
-        ipSecret: "x".repeat(48),
-        rateLimit: { limit: 100_000, windowSeconds: 60 },
-      },
-    ),
-  logger: () => memoryLogger(),
-  clock: () => clock.now(),
-  dashboardOrigin: `http://localhost:${dashboardPort}`,
-  docsBase: "http://localhost/v2/openapi",
-  geo: { city: geo.city, asn: geo.asn, loadMs: geo.loadMs },
-  access: {
-    ...pgliteAccess(database),
-    sessions: async (headers) => (adminCookieSent(headers) ? owner : null),
-    hasher: webCryptoHasher(),
-    clock: () => clock.now(),
-    cronSecret: null,
-  },
+const stores = pgliteAccess(database);
+const adapters = pgliteAdapters(database, clock);
+const api = localApp({
+  database,
+  clock,
+  stores,
+  sessions: async (headers) => (adminCookieSent(headers) ? owner : null),
+  ingestLimit: 100_000,
   reads: {
-    store: pgliteAccess(database).reads,
-    details: pgliteAccess(database).details,
-    feed: pgliteAccess(database).feed,
-    speed: pgliteAccess(database).speed,
-    releases: pgliteAccess(database).releases,
-    llm: pgliteAccess(database).llm,
-    issues: pgliteAccess(database).issues,
+    releases: stores.releases,
+    llm: stores.llm,
     live: { waitMs: 25_000, streamMs: 55_000 },
-    limiter: pgliteAdapters(database, clock).limiter,
-    hasher: webCryptoHasher(),
-    ipSecret: "x".repeat(48),
-    publicLimit: 1000,
-    clock: () => clock.now(),
   },
-  query: {
-    runner: pgliteAccess(database).queries,
-    log: pgliteAccess(database).queryLog,
-    saved: pgliteAccess(database).savedQueries,
-    limiter: pgliteAdapters(database, clock).limiter,
-    perMinute: 30,
+  app: {
+    dashboardOrigin: `http://localhost:${dashboardPort}`,
+    docsBase: "http://localhost/v2/openapi",
+    replay: {
+      bucket: memoryBucket(new Map()),
+      index: stores.replays,
+      projects: adapters.projects,
+      limiter: adapters.limiter,
+      hasher: webCryptoHasher(),
+      clock,
+      limits: { perMinute: 100, dailyBytes: 50 * 1024 * 1024 },
+    },
+    anomalies: { store: stores.anomalies, source: stores.anomalySource },
   },
-  annotations: pgliteAccess(database).annotations,
-  replay: {
-    bucket: memoryBucket(new Map()),
-    index: pgliteAccess(database).replays,
-    projects: pgliteAdapters(database, clock).projects,
-    limiter: pgliteAdapters(database, clock).limiter,
-    hasher: webCryptoHasher(),
-    clock,
-    limits: { perMinute: 100, dailyBytes: 50 * 1024 * 1024 },
-  },
-  anomalies: {
-    store: pgliteAccess(database).anomalies,
-    source: pgliteAccess(database).anomalySource,
-  },
-  authHandler: null,
 });
 api.listen(apiPort);
 

@@ -1,11 +1,9 @@
 import { PGlite } from "@electric-sql/pglite";
-import { createApp } from "@spoar/api/app";
-import { openGeo } from "@spoar/api/geo";
+import { localApp } from "@spoar/api/local-app";
 import { createClient } from "@spoar/client";
 import type { Client } from "@spoar/client";
-import { createEngine, defaultEnrichers, defaultSignals, defaultStages } from "@spoar/engine";
-import { fixedClock, memoryLogger } from "@spoar/engine/adapters/memory";
-import { pgliteAccess, pgliteAdapters } from "@spoar/engine/adapters/pglite";
+import { fixedClock } from "@spoar/engine/adapters/memory";
+import { pgliteAccess } from "@spoar/engine/adapters/pglite";
 import { webCryptoHasher } from "@spoar/engine/adapters/system";
 import { runMigrations } from "@spoar/engine/db/migrate";
 import { migrationsDirectory, readMigrations } from "@spoar/engine/db/migration-files";
@@ -215,63 +213,14 @@ export async function startParityApi(): Promise<{
   const database = new PGlite();
   const clock = fixedClock(now);
   const hasher = webCryptoHasher();
-  const geo = openGeo([], []);
   const stores = pgliteAccess(database, () => clock.now());
-  const adapters = pgliteAdapters(database, clock);
-  const api = createApp({
-    engine: (logger) =>
-      createEngine(
-        { ...adapters, geo: geo.lookup, hasher, clock, logger },
-        {
-          stages: defaultStages,
-          signals: defaultSignals,
-          enrichers: defaultEnrichers,
-          dimensions: [],
-        },
-        { ipSecret: "x".repeat(48), rateLimit: { limit: 10_000, windowSeconds: 60 } },
-      ),
-    logger: () => memoryLogger(),
-    clock: () => clock.now(),
-    dashboardOrigin: null,
-    docsBase: "https://api.example.test/v2/openapi",
-    geo: { city: geo.city, asn: geo.asn, loadMs: geo.loadMs },
-    access: {
-      ...stores,
-      sessions: async () => null,
-      hasher,
-      clock: () => clock.now(),
-      cronSecret: null,
-    },
-    reads: {
-      store: stores.reads,
-      details: stores.details,
-      feed: stores.feed,
-      speed: stores.speed,
-      issues: stores.issues,
-      live: { waitMs: 50, streamMs: 200 },
-      limiter: adapters.limiter,
-      hasher,
-      ipSecret: "x".repeat(48),
-      publicLimit: 10_000,
-      clock: () => clock.now(),
-      widget: stores.widget,
-    },
-    query: {
-      runner: stores.queries,
-      log: stores.queryLog,
-      saved: stores.savedQueries,
-      limiter: adapters.limiter,
-      perMinute: 30,
-    },
-    annotations: stores.annotations,
-    authHandler: null,
-    widget: {
-      store: stores.widget,
-      logs: stores.logs,
-      keys: adapters.projects,
-      limiter: adapters.limiter,
-      reportsPerMinute: 1000,
-    },
+  const api = localApp({
+    database,
+    clock,
+    stores,
+    publicLimit: 10_000,
+    ingestLimit: 10_000,
+    widgetReportsPerMinute: 1000,
   });
 
   const report = await runMigrations(
