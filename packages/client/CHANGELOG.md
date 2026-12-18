@@ -1,5 +1,12 @@
 # @spoar/client
 
+## 2.4.2
+
+### Patch Changes
+
+- 025d314: Export the `CalendarDate` type, the `YYYY-MM-DD` form an annotation date accepts.
+- 025d314: Read option types such as `PathsOptions`, `HeatmapOptions` and `PropKeysOptions` now come from the API's own query schemas, so they cannot drift from what the API accepts; their shapes are unchanged.
+
 ## 2.4.1
 
 ### Patch Changes
