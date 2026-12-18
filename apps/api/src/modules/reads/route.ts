@@ -45,7 +45,7 @@ import {
   propKeysQuery,
   realtimeQuery,
   retentionQuery,
-  scopeQuery,
+  statsQuery,
   stickinessQuery,
   timeseriesQuery,
 } from "./query";
@@ -107,7 +107,7 @@ export function readsModule(deps: AccessDeps, options: ReadsOptions, docsBase: s
     .use(access(deps, docsBase))
     .get("/projects/:project/stats", explore.answer(stats), {
       params: ProjectParams,
-      query: scopeQuery,
+      query: statsQuery,
       projectAccess: "project",
       response: { 200: StatsResponse, ...readResponses },
       detail: {

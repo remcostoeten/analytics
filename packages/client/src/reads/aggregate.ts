@@ -21,16 +21,23 @@ import type {
   Send,
 } from "../types";
 
-export type TimeseriesOptions = Pick<TimeseriesQuery, "interval" | "compare">;
+export type TimeseriesOptions = {
+  interval?: TimeseriesQuery["interval"];
+  compare?: TimeseriesQuery["compare"] | TimeseriesQuery["baseline"];
+};
 
-export type BreakdownOptions = Page & { metrics?: readonly Metric[] };
+export type BreakdownOptions = Page & {
+  changes?: "previous" | "year";
+  series?: "visitors" | "sessions" | "pageviews" | "bounce_rate" | "session_duration";
+  metrics?: readonly Metric[];
+};
 
 export type RealtimeOptions = { include?: "visitors"; limit?: number };
 
 export type LiveEventsOptions = LiveEventsQuery & { signal?: AbortSignal };
 
 export type AggregateReads = {
-  stats: () => ClientResult<StatsResponse>;
+  stats: (options?: Pick<TimeseriesOptions, "compare">) => ClientResult<StatsResponse>;
   timeseries: (metric: Metric, options?: TimeseriesOptions) => ClientResult<TimeseriesResponse>;
   breakdown: (dimension: Dimension, options?: BreakdownOptions) => ClientResult<BreakdownResponse>;
   realtime: (options?: RealtimeOptions) => ClientResult<RealtimeResponse>;
@@ -83,12 +90,23 @@ export function aggregateReads(send: Send, state: ScopeState): AggregateReads {
   }
 
   return {
-    stats: () => send.json<StatsResponse>({ method: "GET", path: `${base}/stats`, query }),
+    stats: (options = {}) =>
+      send.json<StatsResponse>({
+        method: "GET",
+        path: `${base}/stats`,
+        query: { ...query, baseline: options.compare === "year" ? "year" : undefined },
+      }),
     timeseries: (metric, options = {}) =>
       send.json<TimeseriesResponse>({
         method: "GET",
         path: `${base}/timeseries`,
-        query: { ...query, metric, interval: options.interval, compare: options.compare },
+        query: {
+          ...query,
+          metric,
+          interval: options.interval,
+          compare: options.compare === "previous" ? "previous" : undefined,
+          baseline: options.compare === "year" ? "year" : undefined,
+        },
       }),
     breakdown: (dimension, options = {}) =>
       send.json<BreakdownResponse>({
@@ -96,6 +114,8 @@ export function aggregateReads(send: Send, state: ScopeState): AggregateReads {
         path: `${base}/breakdown/${encodeURIComponent(dimension)}`,
         query: {
           ...query,
+          series: options.series,
+          changes: options.changes,
           metrics: options.metrics?.join(","),
           limit: options.limit,
           cursor: options.cursor,

@@ -23,9 +23,11 @@ import { AddFilter } from "./add-filter";
 import { CountrySection, SourcesSection } from "./breakdown-sections";
 import { FilterChips } from "./filter-chips";
 import { MetricRail } from "./metric-rail";
+import { ReportControls } from "./report-controls";
 import { PeriodSelect } from "./period-select";
 import { useSpeedSummary } from "./speed-sections";
 import { SummarySection } from "./summary-section";
+import { TrafficReports } from "./traffic-reports";
 import { VitalsCard } from "./vitals-card";
 
 type Props = { project: ProjectID; state: ViewState; base: string };
@@ -92,12 +94,14 @@ export function AnalyticsView() {
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <AddFilter path={path} state={state} />
+            <ReportControls project={project} path={path} state={state} />
             <PeriodSelect path={path} state={state} />
           </div>
           <FilterChips path={path} state={state} />
         </ProjectHeading>
 
         <SummarySection {...shared} project={project} />
+        <TrafficReports {...shared} />
         <CountrySection {...shared} />
         <SourcesSection {...shared} />
       </div>

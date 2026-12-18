@@ -71,9 +71,10 @@ const speedFilters = Type.Object({
  * document. Parsing stays in `readScope`, which also reads each `filter[...]` key.
  *
  * @example
- * app.get("/projects/:project/stats", handler, { query: scopeQuery });
+ * Type.Composite([scopeQuery, Type.Pick(TimeseriesQuery, ["compare"])]);
  */
-export const scopeQuery = Type.Composite([RangeQuery, FilterQuery]);
+const scopeQuery = Type.Composite([RangeQuery, FilterQuery]);
+export const statsQuery = Type.Composite([scopeQuery, Type.Pick(TimeseriesQuery, ["baseline"])]);
 
 /**
  * @name timeseriesQuery

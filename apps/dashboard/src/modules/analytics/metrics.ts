@@ -96,3 +96,15 @@ export function metricView(slug: string | undefined): MetricView {
 export function metricPath(base: string, view: MetricView) {
   return view.slug === metricViews[0].slug ? base : `${base}/${view.slug}`;
 }
+
+/**
+ * @name hasObservations
+ * @description Zero rates and durations are observations when the range contains sessions.
+ * @example
+ * hasObservations(metricView("duration"), 2, false)
+ */
+export function hasObservations(view: MetricView, sessions: number | undefined, nonzero: boolean) {
+  if (view.series === "bounce_rate" || view.series === "session_duration")
+    return sessions === undefined ? nonzero : sessions > 0;
+  return nonzero;
+}

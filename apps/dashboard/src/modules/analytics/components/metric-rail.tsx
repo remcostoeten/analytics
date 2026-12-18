@@ -35,8 +35,11 @@ const polling = { refetchInterval: railIntervalMs, staleTime: railIntervalMs };
  * @example
  * prefetchReads(queryClient, railReads(scope));
  */
-export function railReads(scope: ProjectScope): Prefetchable[] {
-  return [statsQuery(scope), ...metricViews.map((view) => timeseriesQuery(scope, view.series))];
+export function railReads(scope: ProjectScope, comparison?: "year"): Prefetchable[] {
+  return [
+    statsQuery(scope, comparison),
+    ...metricViews.map((view) => timeseriesQuery(scope, view.series)),
+  ];
 }
 
 function RailSkeleton() {
@@ -50,7 +53,7 @@ function RailSkeleton() {
 }
 
 export function MetricRail({ scope, state, base, current }: Props) {
-  const stats = useReadOf(statsQuery(scope), polling);
+  const stats = useReadOf(statsQuery(scope, state.comparison), polling);
   const sparklines = useReads(
     metricViews.map((view) => timeseriesQuery(scope, view.series)),
     polling,
