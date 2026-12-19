@@ -1,5 +1,6 @@
 import type {
   BreakdownResponse,
+  BreakdownRow,
   RealtimeResponse,
   StatsResponse,
   TimeseriesResponse,
@@ -114,8 +115,12 @@ export function readScope(
  * @example
  * await stats(store, scoped);
  */
-export async function stats(store: ReadStore, scoped: ReadScoped): EngineReply<StatsResponse> {
-  const before = previousRange(scoped.range);
+export async function stats(
+  store: ReadStore,
+  scoped: ReadScoped,
+  params?: URLSearchParams,
+): EngineReply<StatsResponse> {
+  const before = previousRange(scoped.range, params?.get("baseline"));
   const [current, previous] = await Promise.all([
     store.headline(scoped.scope),
     store.headline({ ...scoped.scope, ...before }),
@@ -176,8 +181,9 @@ export async function timeseries(
     bucket: point.bucket.toISOString(),
     value: point.value,
   }));
-  if (params.get("compare") !== "previous") return ok({ data: points, ...shared });
-  const before = previousRange(scoped.range);
+  if (params.get("compare") !== "previous" && params.get("baseline") !== "year")
+    return ok({ data: points, ...shared });
+  const before = previousRange(scoped.range, params.get("baseline"));
   const previous = await store.timeseries(
     { ...scoped.scope, ...before },
     metric.value,
@@ -217,20 +223,48 @@ export async function breakdown(
   if (!ready.ok) return ready;
   const page = readPage(params);
   if (!page.ok) return page;
-  const found = await store.breakdown(scoped.scope, dimension, metrics.value, page.value);
+  const series = params.get("series");
+  const changes = params.get("changes");
+  const interval = readInterval(new URLSearchParams(), scoped.range);
+  if (!interval.ok) return interval;
+  if (
+    series &&
+    (changes ||
+      page.value.limit > 20 ||
+      scoped.range.to.getTime() - scoped.range.from.getTime() > 367 * 86400000)
+  )
+    return invalid("Series support up to 20 rows and 367 days without changes");
+  const metric = readMetric(series ?? "visitors");
+  if (!metric.ok) return metric;
+  const report = series
+    ? { series: metric.value, interval: interval.value }
+    : changes
+      ? { before: { ...scoped.scope, ...previousRange(scoped.range, changes) } }
+      : undefined;
+  const found = await store.breakdown(scoped.scope, dimension, metrics.value, page.value, report);
   if (!found.ok) return found;
   const { rows, total, scopeVisitors } = found.value;
   return ok({
-    data: rows.map((row) => ({
-      value: row.value,
-      ...Object.fromEntries(
-        metrics.value.map((metric, index) => [
-          metricKey(metric),
-          metricValue(metric, row.metrics[index] ?? 0),
-        ]),
-      ),
-      share: scopeVisitors > 0 ? round(row.visitors / scopeVisitors, 3) : 0,
-    })),
+    interval: series ? interval.value : undefined,
+    data: rows.map((row) => {
+      const result: BreakdownRow = {
+        value: row.value,
+        ...Object.fromEntries(
+          metrics.value.map((metric, index) => [
+            metricKey(metric),
+            metricValue(metric, row.metrics[index] ?? 0),
+          ]),
+        ),
+        share: scopeVisitors > 0 ? round(row.visitors / scopeVisitors, 3) : 0,
+      };
+      if (row.previous !== undefined) result.previous = row.previous;
+      if (row.points)
+        result.points = row.points.map((point) => ({
+          bucket: point.bucket.toISOString(),
+          value: point.value,
+        }));
+      return result;
+    }),
     dimension: name,
     total,
     nextCursor: nextCursor(page.value.offset, rows.length, total),

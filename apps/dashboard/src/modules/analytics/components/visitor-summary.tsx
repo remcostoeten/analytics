@@ -48,16 +48,16 @@ function hrefFor(path: string, state: ViewState, dimension: FilterDimension) {
  * @example
  * prefetchReads(queryClient, visitorSummaryReads(scope));
  */
-export function visitorSummaryReads(scope: ProjectScope): Prefetchable[] {
+export function visitorSummaryReads(scope: ProjectScope, comparison?: "year"): Prefetchable[] {
   return [
-    statsQuery(scope),
+    statsQuery(scope, comparison),
     topListQuery(scope, "country", "visitors", topRows),
     topListQuery(scope, "device", "visitors", topRows),
   ];
 }
 
 export function VisitorSummary({ scope, state, path }: Props) {
-  const statsRead = useReadOf(statsQuery(scope));
+  const statsRead = useReadOf(statsQuery(scope, state.comparison));
   const countriesRead = useTopList(scope, "country", "visitors", topRows);
   const devicesRead = useTopList(scope, "device", "visitors", topRows);
   return (

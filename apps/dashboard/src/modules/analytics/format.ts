@@ -77,7 +77,9 @@ export function formatChange(change: Nullable<number>) {
  * formatDimensionValue("referrer_domain", ""); // "None (direct)"
  */
 export function formatDimensionValue(dimension: string, value: string) {
-  if (value === "") return dimension === "referrer_domain" ? "None (direct)" : "Unknown";
+  if ((value === "" || value === "(none)") && dimension.startsWith("utm_")) return "Untagged";
+  if (value === "" || value === "(none)")
+    return dimension === "referrer_domain" ? "None (direct)" : "Unknown";
   if (dimension === "country" && /^[A-Z]{2}$/.test(value)) return regions.of(value) ?? value;
   if (dimension === "device") return formatDevice(value);
   return value;

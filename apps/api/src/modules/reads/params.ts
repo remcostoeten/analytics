@@ -84,7 +84,14 @@ export function readRange(params: URLSearchParams, now: Date): Result<Range, Eng
  * @example
  * previousRange({ from, to });
  */
-export function previousRange(range: Range): Range {
+export function previousRange(range: Range, comparison?: string | null): Range {
+  if (comparison === "year") {
+    const from = new Date(range.from);
+    const month = from.getUTCMonth();
+    from.setUTCFullYear(from.getUTCFullYear() - 1);
+    if (from.getUTCMonth() !== month) from.setUTCDate(0);
+    return { from, to: new Date(from.getTime() + range.to.getTime() - range.from.getTime()) };
+  }
   const length = range.to.getTime() - range.from.getTime();
   return { from: new Date(range.from.getTime() - length), to: range.from };
 }

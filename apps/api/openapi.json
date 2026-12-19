@@ -6423,6 +6423,16 @@
                 }
               }
             }
+          },
+          {
+            "name": "baseline",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Compare against an equal-length range beginning one UTC year earlier.",
+              "const": "year",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -6955,6 +6965,16 @@
               "const": "previous",
               "type": "string"
             }
+          },
+          {
+            "name": "baseline",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Compare against an equal-length range beginning one UTC year earlier.",
+              "const": "year",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -7039,7 +7059,7 @@
                             "type": "number"
                           },
                           "previous": {
-                            "description": "The metric in the matching bucket of the previous range; only with `compare=previous`.",
+                            "description": "The metric in the matching bucket of the previous range; with a comparison.",
                             "type": "number"
                           }
                         }
@@ -7061,7 +7081,7 @@
                       "description": "Bucket size for a series. Buckets start at UTC midnight; weeks start on Monday."
                     },
                     "previousRange": {
-                      "description": "The range the `previous` values cover; only with `compare=previous`.",
+                      "description": "The range the `previous` values cover; with a comparison.",
                       "type": "object",
                       "required": [
                         "from",
@@ -7335,6 +7355,33 @@
             }
           },
           {
+            "name": "series",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "visitors",
+                "sessions",
+                "pageviews",
+                "bounce_rate",
+                "session_duration"
+              ]
+            }
+          },
+          {
+            "name": "changes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "previous",
+                "year"
+              ]
+            }
+          },
+          {
             "name": "metrics",
             "in": "query",
             "required": false,
@@ -7452,6 +7499,16 @@
                         "filters"
                       ],
                       "properties": {
+                        "interval": {
+                          "type": "string",
+                          "enum": [
+                            "hour",
+                            "day",
+                            "week",
+                            "month"
+                          ],
+                          "description": "Bucket size for a series. Buckets start at UTC midnight; weeks start on Monday."
+                        },
                         "data": {
                           "type": "array",
                           "items": {
@@ -7498,6 +7555,38 @@
                                 "minimum": 0,
                                 "description": "Average time to the session's next pageview, in milliseconds; the `time_on_page` metric.",
                                 "type": "number"
+                              },
+                              "sessionDurationMs": {
+                                "minimum": 0,
+                                "type": "number"
+                              },
+                              "previous": {
+                                "type": "number"
+                              },
+                              "points": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "bucket",
+                                    "value"
+                                  ],
+                                  "properties": {
+                                    "bucket": {
+                                      "format": "date-time",
+                                      "description": "Start of the bucket, in UTC.",
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "description": "The metric in the bucket; 0 for an empty bucket.",
+                                      "type": "number"
+                                    },
+                                    "previous": {
+                                      "description": "The metric in the matching bucket of the previous range; with a comparison.",
+                                      "type": "number"
+                                    }
+                                  }
+                                }
                               },
                               "timeOnPageMs": {
                                 "minimum": 0,
@@ -19401,6 +19490,16 @@
                 }
               }
             }
+          },
+          {
+            "name": "baseline",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Compare against an equal-length range beginning one UTC year earlier.",
+              "const": "year",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -19923,6 +20022,16 @@
               "const": "previous",
               "type": "string"
             }
+          },
+          {
+            "name": "baseline",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Compare against an equal-length range beginning one UTC year earlier.",
+              "const": "year",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -20007,7 +20116,7 @@
                             "type": "number"
                           },
                           "previous": {
-                            "description": "The metric in the matching bucket of the previous range; only with `compare=previous`.",
+                            "description": "The metric in the matching bucket of the previous range; with a comparison.",
                             "type": "number"
                           }
                         }
@@ -20029,7 +20138,7 @@
                       "description": "Bucket size for a series. Buckets start at UTC midnight; weeks start on Monday."
                     },
                     "previousRange": {
-                      "description": "The range the `previous` values cover; only with `compare=previous`.",
+                      "description": "The range the `previous` values cover; with a comparison.",
                       "type": "object",
                       "required": [
                         "from",
@@ -20283,6 +20392,33 @@
             }
           },
           {
+            "name": "series",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "visitors",
+                "sessions",
+                "pageviews",
+                "bounce_rate",
+                "session_duration"
+              ]
+            }
+          },
+          {
+            "name": "changes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "previous",
+                "year"
+              ]
+            }
+          },
+          {
             "name": "metrics",
             "in": "query",
             "required": false,
@@ -20412,6 +20548,38 @@
                                 "minimum": 0,
                                 "description": "Average time to the session's next pageview, in milliseconds; the `time_on_page` metric.",
                                 "type": "number"
+                              },
+                              "sessionDurationMs": {
+                                "minimum": 0,
+                                "type": "number"
+                              },
+                              "previous": {
+                                "type": "number"
+                              },
+                              "points": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "bucket",
+                                    "value"
+                                  ],
+                                  "properties": {
+                                    "bucket": {
+                                      "format": "date-time",
+                                      "description": "Start of the bucket, in UTC.",
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "description": "The metric in the bucket; 0 for an empty bucket.",
+                                      "type": "number"
+                                    },
+                                    "previous": {
+                                      "description": "The metric in the matching bucket of the previous range; with a comparison.",
+                                      "type": "number"
+                                    }
+                                  }
+                                }
                               },
                               "timeOnPageMs": {
                                 "minimum": 0,
@@ -20771,6 +20939,33 @@
             }
           },
           {
+            "name": "series",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "visitors",
+                "sessions",
+                "pageviews",
+                "bounce_rate",
+                "session_duration"
+              ]
+            }
+          },
+          {
+            "name": "changes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "previous",
+                "year"
+              ]
+            }
+          },
+          {
             "name": "metrics",
             "in": "query",
             "required": false,
@@ -20888,6 +21083,16 @@
                         "filters"
                       ],
                       "properties": {
+                        "interval": {
+                          "type": "string",
+                          "enum": [
+                            "hour",
+                            "day",
+                            "week",
+                            "month"
+                          ],
+                          "description": "Bucket size for a series. Buckets start at UTC midnight; weeks start on Monday."
+                        },
                         "data": {
                           "type": "array",
                           "items": {
@@ -20934,6 +21139,38 @@
                                 "minimum": 0,
                                 "description": "Average time to the session's next pageview, in milliseconds; the `time_on_page` metric.",
                                 "type": "number"
+                              },
+                              "sessionDurationMs": {
+                                "minimum": 0,
+                                "type": "number"
+                              },
+                              "previous": {
+                                "type": "number"
+                              },
+                              "points": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "bucket",
+                                    "value"
+                                  ],
+                                  "properties": {
+                                    "bucket": {
+                                      "format": "date-time",
+                                      "description": "Start of the bucket, in UTC.",
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "description": "The metric in the bucket; 0 for an empty bucket.",
+                                      "type": "number"
+                                    },
+                                    "previous": {
+                                      "description": "The metric in the matching bucket of the previous range; with a comparison.",
+                                      "type": "number"
+                                    }
+                                  }
+                                }
                               },
                               "timeOnPageMs": {
                                 "minimum": 0,

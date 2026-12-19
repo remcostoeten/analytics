@@ -145,7 +145,7 @@ describe("AnomalyPanel", () => {
     const html = panel(utm);
     expect(html).toContain("UTM source");
     expect(html).toContain("newsletter");
-    expect(html).not.toContain("Filter the view on");
+    expect(html).toContain("Filter the view on newsletter");
   });
 
   test("a contributor's filter narrows the view to that value", () => {
@@ -165,7 +165,7 @@ describe("AnomalyPanel", () => {
 
   test("every explanation dimension maps to a filter or to none", () => {
     expect(anomalyFilter("page")).toBe("page");
-    expect(anomalyFilter("utm_campaign")).toBeNull();
+    expect(anomalyFilter("utm_campaign")).toBe("utm_campaign");
   });
 });
 

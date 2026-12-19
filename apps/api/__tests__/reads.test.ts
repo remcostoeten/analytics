@@ -172,6 +172,18 @@ describe("GET /v2/projects/:project/timeseries", () => {
     });
   });
 
+  test("year baselines work on project and combined timeseries", async () => {
+    for (const root of ["/v2/projects/site", "/v2"]) {
+      const series = await body(
+        root + "/timeseries?metric=pageviews&period=7d&baseline=year",
+        TimeseriesResponse,
+      );
+      expect(series.previousRange).toEqual({
+        from: "2025-09-20T16:00:00.000Z",
+        to: "2025-09-27T16:00:00.000Z",
+      });
+    }
+  });
   test("metric is required and must be known", async () => {
     expect((await get("/v2/projects/site/timeseries")).status).toBe(400);
     expect((await get("/v2/projects/site/timeseries?metric=likes")).status).toBe(400);
@@ -254,5 +266,36 @@ describe("public read rate limit", () => {
     expect((await get("/v2/projects/site/realtime", other, limited)).status).toBe(200);
     const token = { ...headers, authorization: "Bearer at_test_read" };
     expect((await get("/v2/projects/closed/realtime", token, limited)).status).toBe(200);
+  });
+});
+
+test("grouped direct series preserve zero buckets and match the filtered aggregate", async () => {
+  const path =
+    "/v2/projects/site/breakdown/referrer_domain?period=7d&metrics=sessions,bounce_rate,session_duration&series=pageviews&limit=5";
+  const split = await body(path, BreakdownResponse);
+  const single = await body(
+    "/v2/projects/site/timeseries?period=7d&metric=pageviews&filter[referrer_domain]=(none)",
+    TimeseriesResponse,
+  );
+  expect(split.data).toMatchObject([
+    { value: "", sessions: 3, bounceRate: 0.667, sessionDurationMs: 40000, points: single.data },
+  ]);
+  expect(split.interval).toBe("day");
+});
+test("changes include sources absent from either range", async () => {
+  const changes = await body(
+    "/v2/projects/site/breakdown/page?period=7d&metrics=pageviews&changes=previous",
+    BreakdownResponse,
+  );
+  expect(changes.data).toContainEqual(
+    expect.objectContaining({ value: "/projects", previous: 0, pageviews: 1 }),
+  );
+  const year = await body(
+    "/v2/projects/site/stats?from=2024-02-29T00:00:00Z&to=2024-03-01T00:00:00Z&baseline=year",
+    StatsResponse,
+  );
+  expect(year.previousRange).toEqual({
+    from: "2023-02-28T00:00:00.000Z",
+    to: "2023-03-01T00:00:00.000Z",
   });
 });

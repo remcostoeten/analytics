@@ -18,9 +18,12 @@ export function viewScope(
   project: ProjectID,
   state: ViewState,
 ): ProjectScope {
-  return api
-    .project(project)
-    .period(state.period)
+  const projectScope = api.project(project);
+  return (
+    state.range
+      ? projectScope.between(state.range.from, state.range.to)
+      : projectScope.period(state.period)
+  )
     .traffic(state.bots ? "all" : "human")
     .where(state.filters);
 }
@@ -40,7 +43,10 @@ export function speedViewScope(
   project: ProjectID,
   state: ViewState,
 ): ProjectScope {
-  return api.project(project).period(state.period).where(speedFilters(state.filters));
+  const scope = api.project(project);
+  return (
+    state.range ? scope.between(state.range.from, state.range.to) : scope.period(state.period)
+  ).where(speedFilters(state.filters));
 }
 
 /**

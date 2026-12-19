@@ -114,7 +114,7 @@ describe("client types", () => {
     expectTypeOf<Page>().toEqualTypeOf<{ limit?: number; cursor?: string }>();
     expectTypeOf<TimeseriesOptions>().toEqualTypeOf<{
       interval?: Interval;
-      compare?: "previous";
+      compare?: "previous" | "year";
     }>();
     expectTypeOf<AnomaliesOptions>().toEqualTypeOf<
       Page & { status?: "open" | "dismissed" | "all" }

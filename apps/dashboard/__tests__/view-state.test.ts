@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { formatChange, formatDimensionValue, formatMetric } from "../src/modules/analytics/format";
-import { metricPath, metricView } from "../src/modules/analytics/metrics";
+import { hasObservations, metricPath, metricView } from "../src/modules/analytics/metrics";
 import {
   hasFilters,
   readViewState,
@@ -146,4 +146,27 @@ describe("format", () => {
     expect(metricPath("/projects/a", metricView("visitors"))).toBe("/projects/a");
     expect(metricPath("/projects/a", metricView("visits"))).toBe("/projects/a/visits");
   });
+});
+
+test("a drill-down preserves exact UTC bounds, campaign exclusions and direct traffic", () => {
+  const state = readViewState({
+    from: "2024-02-29T13:00Z",
+    to: "2024-02-29T14:00Z",
+    compare: "year",
+    utm_campaign: "!spring",
+    referrer_domain: "(none)",
+    split: "utm_source",
+    entry_page: "/",
+  });
+  expect(state.range?.from).toBe("2024-02-29T13:00:00.000Z");
+  expect(readViewState(Object.fromEntries(new URLSearchParams(viewQuery(state))))).toEqual(state);
+  expect(readViewState({ from: "2024-03-02", to: "2024-03-01" }).range).toBeUndefined();
+});
+
+test("zero rates and durations require sessions, while zero counts are empty", () => {
+  for (const slug of ["duration", "bounce-rate"]) {
+    expect(hasObservations(metricView(slug), 1, false)).toBe(true);
+    expect(hasObservations(metricView(slug), 0, false)).toBe(false);
+  }
+  expect(hasObservations(metricView("pageviews"), 1, false)).toBe(false);
 });

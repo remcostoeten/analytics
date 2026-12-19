@@ -69,7 +69,6 @@ browser / server app
 | `apps/dashboard` | private | Next 16 under `basePath` `/dashboard`, port 3300 |
 | `apps/docs` | private | Fumadocs site, landing page, changelog, query page, `/dashboard` rewrite, port 3200 |
 | `examples/dashboard` | private | Plain reference dashboard on the client; its `steps/` feed the docs tutorial (decisions 22, 27). Port 3301 |
-| `examples/playground` | private | Exercises every route and SDK method. Its `dev` also uses port 3300 |
 | `e2e` | private | Playwright against the built SDK, the API on PGlite, the proxy and a production dashboard build; `parity/` runs under `bun test` |
 | `scripts` | private | Repo scripts, see [Commands](#commands) |
 | `tools/oxlint` | private | Vendored `anti-slop` plugin (never edit) and the `house` plugin with tests |

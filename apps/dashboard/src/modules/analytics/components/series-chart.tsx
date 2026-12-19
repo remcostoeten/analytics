@@ -18,7 +18,7 @@ import { failureMessage } from "@/shared/api/failure";
 
 export type ChartPoint = { bucket: string; value: Nullable<number> };
 
-export type ChartSeries = { label: string; points: ChartPoint[] };
+export type ChartSeries = { filterValue?: string; label: string; points: ChartPoint[] };
 
 type ChartThreshold = { value: number; label: string };
 
@@ -35,6 +35,8 @@ type Props = {
   anomalies?: TrafficAnomaly[];
   anomalyMetric?: Nullable<AnomalyMetric>;
   activeAnomaly?: Nullable<string>;
+  comparisonLabel?: string;
+  onBucket?: ((bucket: string) => void) | undefined;
   onAnomaly?: (anomaly: TrafficAnomaly) => void;
 };
 
@@ -121,6 +123,8 @@ export function SeriesChart({
   anomalies = [],
   anomalyMetric = null,
   activeAnomaly = null,
+  comparisonLabel = "Previous period",
+  onBucket,
   onAnomaly,
 }: Props) {
   const queryClient = useQueryClient();
@@ -147,7 +151,7 @@ export function SeriesChart({
     (entry) => entry.points.flatMap((point) => (point.value === null ? [] : [point.value])),
   );
   const peak = Math.max(0, ...values, ...thresholds.map((threshold) => threshold.value));
-  const tickStep = niceStep(peak, format);
+  const tickStep = niceStep(peak || 1, format);
   const top = Math.max(tickStep, Math.ceil(peak / tickStep) * tickStep);
   const plotWidth = Math.max(width - pad.left - pad.right, 0);
   const plotHeight = height - pad.top - pad.bottom;
@@ -187,7 +191,7 @@ export function SeriesChart({
         <svg
           width={width}
           height={height}
-          role="img"
+          role={onBucket ? "group" : "img"}
           aria-label={`${label} over time`}
           className="block touch-none"
           onPointerLeave={() => setHover(null)}
@@ -290,6 +294,45 @@ export function SeriesChart({
               />
             </g>
           ))}
+          {onBucket ? (
+            <rect
+              x={pad.left}
+              y={pad.top}
+              width={plotWidth}
+              height={plotHeight}
+              fill="transparent"
+              role="button"
+              tabIndex={0}
+              className="cursor-pointer outline-none focus:fill-current/5"
+              aria-label={`View visitors at ${bucketLabel(hovered ?? buckets[0] ?? "", interval, true)}. Use left and right arrows to choose a time.`}
+              onFocus={() => setHover((current) => current ?? 0)}
+              onBlur={() => setHover(null)}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                  event.preventDefault();
+                  setHover(
+                    Math.max(
+                      0,
+                      Math.min(
+                        buckets.length - 1,
+                        (hover ?? 0) + (event.key === "ArrowRight" ? 1 : -1),
+                      ),
+                    ),
+                  );
+                } else if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  const bucket = buckets[hover ?? 0];
+                  if (bucket) onBucket(bucket);
+                }
+              }}
+              onClick={(event) => {
+                const left = event.currentTarget.getBoundingClientRect().left;
+                const index = step ? Math.round((event.clientX - left) / step) : 0;
+                const bucket = buckets[Math.max(0, Math.min(buckets.length - 1, index))];
+                if (bucket) onBucket(bucket);
+              }}
+            />
+          ) : null}
           {placed.map((entry) => {
             const left = markerX(entry);
             const right = entry.endIndex === null ? left : pad.left + entry.endIndex * step;
@@ -387,7 +430,7 @@ export function SeriesChart({
             );
           })}
           {hover !== null ? (
-            <g>
+            <g pointerEvents="none">
               <line
                 x1={x(hover)}
                 x2={x(hover)}
@@ -443,7 +486,7 @@ export function SeriesChart({
           {comparing ? (
             <p className="flex items-center gap-2 text-xs text-muted">
               <span className="h-0 w-2 shrink-0 border-t border-dashed border-muted" />
-              <span className="min-w-0 flex-1 truncate">Previous period</span>
+              <span className="min-w-0 flex-1 truncate">{comparisonLabel}</span>
               <span className="tabular-nums">
                 {formatMetric(previous[hover]?.value ?? 0, format)}
               </span>

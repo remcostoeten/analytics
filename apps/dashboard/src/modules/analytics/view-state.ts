@@ -16,6 +16,11 @@ export const dimensions = [
   { value: "device", label: "Device type" },
   { value: "channel", label: "Channel" },
   { value: "release", label: "Release" },
+  { value: "utm_source", label: "UTM source" },
+  { value: "utm_medium", label: "UTM medium" },
+  { value: "utm_campaign", label: "UTM campaign" },
+  { value: "entry_page", label: "Entry page" },
+  { value: "exit_page", label: "Exit page" },
 ] as const satisfies readonly { value: BuiltInDimension; label: string }[];
 
 export type FilterDimension = (typeof dimensions)[number]["value"];
@@ -24,6 +29,8 @@ export type ViewFilters = { [Name in FilterDimension]?: string };
 
 export type ViewState = {
   period: Period;
+  range?: { from: string; to: string } | undefined;
+  comparison?: "year" | undefined;
   bots: boolean;
   split: Nullable<FilterDimension>;
   filters: ViewFilters;
@@ -89,6 +96,8 @@ const isIssueStatus = isOption(issueStatuses);
  * readViewState({ period: "30d", country: "!NL" }).filters; // { country: "!NL" }
  */
 export function readViewState(params: SearchParams): ViewState {
+  const from = Date.parse(single(params.from) ?? "");
+  const to = Date.parse(single(params.to) ?? "");
   const period = single(params.period);
   const split = single(params.split);
   const percentile = Number(single(params.percentile));
@@ -100,6 +109,11 @@ export function readViewState(params: SearchParams): ViewState {
     if (filter && filter !== "!") filters[value] = filter;
   }
   return {
+    range:
+      from < to && to - from <= 367 * 86400000
+        ? { from: new Date(from).toISOString(), to: new Date(to).toISOString() }
+        : undefined,
+    comparison: single(params.compare) === "year" ? "year" : undefined,
     period: isPeriod(period) ? period : defaults.period,
     bots: single(params.bots) === "include",
     split: isDimension(split) ? split : null,
@@ -120,6 +134,11 @@ export function readViewState(params: SearchParams): ViewState {
  */
 export function viewQuery(state: ViewState) {
   const query = new URLSearchParams();
+  if (state.range) {
+    query.set("from", state.range.from);
+    query.set("to", state.range.to);
+  }
+  if (state.comparison) query.set("compare", state.comparison);
   if (state.period !== defaults.period) query.set("period", state.period);
   if (state.bots) query.set("bots", "include");
   if (state.split) query.set("split", state.split);

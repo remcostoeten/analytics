@@ -17,7 +17,6 @@ type Route = {
   skeleton: string;
   shell: (page: Page) => Locator;
   deferred?: (page: Page) => Locator;
-  hydrates?: boolean;
 };
 
 function heading(name: string) {
@@ -37,7 +36,6 @@ const routes: Route[] = [
     link: "Home",
     shell: heading("Overview"),
     deferred: text("Core Web Vitals"),
-    hydrates: true,
   },
   {
     name: "web analytics",
@@ -165,26 +163,37 @@ test("the build serves only the static shell to a locked page load", async ({ re
   expect(locked).toContain('aria-busy="true"');
 });
 
-for (const route of routes) {
-  test(`a page load of ${route.name} shows its skeleton`, async ({ page, request }) => {
-    if (route.hydrates) {
-      const headers = { cookie: `${adminCookie}=1; next-instant-navigation-testing=1` };
-      const locked = await (await request.get(`${base}${route.path}`, { headers })).text();
-      expect(locked).toContain(`data-testid="${route.skeleton}-skeleton"`);
-      expect(locked).not.toContain("</h1>");
-      return;
-    }
-    await instant(
-      page,
-      async () => {
-        await page.goto(`${base}${route.path}`);
-        await expect(page.getByTestId(`${route.skeleton}-skeleton`)).toBeVisible();
-        await expect(route.shell(page)).toHaveCount(0);
-      },
-      { baseURL: origin },
+const details = [
+  { name: "a visitor", path: `${project}/visitors/visitor-shell` },
+  { name: "a session", path: `${project}/sessions/session-shell` },
+  { name: "an issue", path: `${project}/issues/issue-shell` },
+];
+
+test.describe("initial dashboard HTML", () => {
+  test.beforeEach(async ({ page }) => {
+    // Let inline streaming scripts reveal the shell before React can hydrate it.
+    await page.route("**/_next/static/**", (route) =>
+      route.request().resourceType() === "script" ? route.abort() : route.continue(),
     );
   });
 
+  const pages = [...routes, ...details.map((detail) => ({ ...detail, skeleton: "detail" }))];
+  for (const route of pages) {
+    test(`a page load of ${route.name} shows its skeleton`, async ({ page }) => {
+      await instant(
+        page,
+        async () => {
+          await page.goto(`${base}${route.path}`);
+          await expect(page.getByTestId(`${route.skeleton}-skeleton`)).toBeVisible();
+          await expect(page.getByRole("heading", { level: 1 })).toHaveCount(0);
+        },
+        { baseURL: origin },
+      );
+    });
+  }
+});
+
+for (const route of routes) {
   test(`a client navigation to ${route.name} renders its shell without the server`, async ({
     page,
   }) => {
@@ -200,26 +209,6 @@ for (const route of routes) {
       await expect(route.shell(page)).toBeVisible();
     });
     if (route.deferred) await expect(route.deferred(page).first()).toBeVisible();
-  });
-}
-
-const details = [
-  { name: "a visitor", path: `${project}/visitors/visitor-shell` },
-  { name: "a session", path: `${project}/sessions/session-shell` },
-  { name: "an issue", path: `${project}/issues/issue-shell` },
-];
-
-for (const detail of details) {
-  test(`a page load of ${detail.name} shows its skeleton`, async ({ page }) => {
-    await instant(
-      page,
-      async () => {
-        await page.goto(`${base}${detail.path}`);
-        await expect(page.getByTestId("detail-skeleton")).toBeVisible();
-        await expect(page.getByRole("heading", { level: 1 })).toHaveCount(0);
-      },
-      { baseURL: origin },
-    );
   });
 }
 

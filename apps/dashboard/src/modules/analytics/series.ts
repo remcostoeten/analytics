@@ -1,12 +1,12 @@
 import type { AllScope, ClientError, ProjectScope } from "@spoar/client";
 import type { BreakdownResponse, TimeseriesResponse } from "@spoar/contract";
-import { err, ok } from "@spoar/shared/result";
+import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
 
 import type { ChartSeries } from "./components/series-chart";
 import type { MetricView } from "./metrics";
-import type { FilterDimension, ViewFilters } from "./view-state";
+import type { FilterDimension } from "./view-state";
 
 export type SplitSeries = { value: string; total: Nullable<number>; series: TimeseriesResponse };
 
@@ -24,8 +24,7 @@ export function isQuiet(series: readonly ChartSeries[]) {
 
 /**
  * @name readSplitSeries
- * @description One series per top value of a dimension, for the summary chart's split view. Empty
- * values are skipped, because the API cannot filter on them.
+ * @description One series per top value of a dimension, for the summary chart's split view.
  *
  * @example
  * const split = await readSplitSeries(scope, metricView("visitors"), "country", 5);
@@ -36,21 +35,28 @@ export async function readSplitSeries(
   dimension: FilterDimension,
   limit: number,
 ): Promise<Result<SplitSeries[], ClientError>> {
-  const top = await scope.breakdown(dimension, { limit, metrics: [view.count] });
+  const top = await scope.breakdown(dimension, {
+    limit,
+    metrics: [view.count],
+    series: view.series,
+  });
   if (!top.ok) return top;
-  const rows = top.value.data.filter((row) => row.value !== "");
-  const series = await Promise.all(
-    rows.map(async (row) => {
-      const filter: ViewFilters = {};
-      filter[dimension] = row.value;
-      const read = await scope.where(filter).timeseries(view.series);
-      const total = row[view.count] ?? null;
-      return read.ok ? ok({ value: row.value, total, series: read.value }) : err(read.error);
-    }),
+  const { range, traffic, environment, filters, interval } = top.value;
+  return ok(
+    top.value.data.map((row) => ({
+      value: row.value,
+      total: row[view.count] ?? null,
+      series: {
+        range,
+        traffic,
+        environment,
+        filters,
+        interval: interval ?? "day",
+        metric: view.series,
+        data: row.points ?? [],
+      },
+    })),
   );
-  const failed = series.find((entry) => !entry.ok);
-  if (failed && !failed.ok) return err(failed.error);
-  return ok(series.flatMap((entry) => (entry.ok ? [entry.value] : [])));
 }
 
 /**
@@ -67,5 +73,8 @@ export async function readTopList(
   count: MetricView["count"],
   limit: number,
 ): Promise<Result<BreakdownResponse, ClientError>> {
-  return scope.breakdown(dimension, { limit, metrics: [count] });
+  return scope.breakdown(dimension, {
+    limit,
+    metrics: count === "sessions" ? [count, "bounce_rate", "session_duration"] : [count],
+  });
 }

@@ -134,6 +134,11 @@ export const TimeseriesQuery = Type.Object({
       description: "Adds the previous range's value to each bucket as `previous`.",
     }),
   ),
+  baseline: Type.Optional(
+    Type.Literal("year", {
+      description: "Compare against an equal-length range beginning one UTC year earlier.",
+    }),
+  ),
 });
 export type TimeseriesQuery = Static<typeof TimeseriesQuery>;
 
@@ -142,8 +147,7 @@ export const TimeseriesPoint = Type.Object({
   value: Type.Number({ description: "The metric in the bucket; 0 for an empty bucket." }),
   previous: Type.Optional(
     Type.Number({
-      description:
-        "The metric in the matching bucket of the previous range; only with `compare=previous`.",
+      description: "The metric in the matching bucket of the previous range; with a comparison.",
     }),
   ),
 });
@@ -156,7 +160,7 @@ export const TimeseriesResponse = Type.Object(
     interval: Interval,
     previousRange: Type.Optional(
       Type.Object(Range.properties, {
-        description: "The range the `previous` values cover; only with `compare=previous`.",
+        description: "The range the `previous` values cover; with a comparison.",
       }),
     ),
     ...Scope,
@@ -166,6 +170,10 @@ export const TimeseriesResponse = Type.Object(
 export type TimeseriesResponse = Static<typeof TimeseriesResponse>;
 
 export const BreakdownQuery = Type.Object({
+  series: Type.Optional(
+    oneOf(["visitors", "sessions", "pageviews", "bounce_rate", "session_duration"]),
+  ),
+  changes: Type.Optional(oneOf(["previous", "year"])),
   metrics: Type.Optional(
     Type.String({
       minLength: 1,
@@ -204,6 +212,9 @@ export const BreakdownRow = Type.Object(
           "Average time to the session's next pageview, in milliseconds; the `time_on_page` metric.",
       }),
     ),
+    sessionDurationMs: Type.Optional(Type.Number({ minimum: 0 })),
+    previous: Type.Optional(Type.Number()),
+    points: Type.Optional(Type.Array(TimeseriesPoint)),
     timeOnPageMs: Type.Optional(Type.Number({ minimum: 0 })),
     scrollDepth: Type.Optional(
       Type.Number({
@@ -243,6 +254,7 @@ export type BreakdownRow = Static<typeof BreakdownRow>;
 
 export const BreakdownResponse = Type.Object(
   {
+    interval: Type.Optional(Interval),
     data: Type.Array(BreakdownRow),
     dimension: Type.String({ minLength: 1, description: "The dimension as requested." }),
     total: Type.Integer({
