@@ -1,5 +1,11 @@
 # @spoar/client
 
+## 2.4.3
+
+### Patch Changes
+
+- 0408b39: Compare traffic with last year and request grouped chart points or ranked changes in a breakdown.
+
 ## 2.4.2
 
 ### Patch Changes
