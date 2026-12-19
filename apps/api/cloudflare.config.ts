@@ -1,8 +1,12 @@
 import { execFileSync } from "node:child_process";
 
-import { bindings, defineConfig } from "cf/config";
+import { bindings, defineConfig, triggers } from "cf/config";
+
+import { rateLimits } from "./src/rate-limits";
+import { schedules } from "./src/schedules";
 
 const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+const hyperdrive = process.env.SPOAR_HYPERDRIVE_ID;
 
 export default defineConfig({
   worker: {
@@ -12,6 +16,7 @@ export default defineConfig({
     entrypoint: "src/worker.ts",
     observability: { enabled: true },
     domains: ["api.analytics.remcostoeten.nl"],
+    triggers: schedules.map((schedule) => triggers.scheduled({ schedule: schedule.cron })),
     env: {
       NODE_ENV: bindings.text("production"),
       COMMIT_SHA: bindings.text(commit),
@@ -28,6 +33,10 @@ export default defineConfig({
       IP_HASH_SECRET: bindings.secret(),
       SPOAR_PRIVACY_HOSTING: bindings.text("Cloudflare Workers"),
       SPOAR_PRIVACY_DATABASE: bindings.text("Neon Postgres"),
+      HYPERDRIVE: hyperdrive ? bindings.hyperdrive({ id: hyperdrive }) : null,
+      INGEST_LIMIT: bindings.rateLimit({ namespace: "7301", simple: rateLimits.ingest }),
+      READ_LIMIT: bindings.rateLimit({ namespace: "7302", simple: rateLimits.reads }),
+      REPLAY_LIMIT: bindings.rateLimit({ namespace: "7303", simple: rateLimits.replay }),
     },
   },
 });
