@@ -1,5 +1,11 @@
 # @spoar/sdk
 
+## 2.6.2
+
+### Patch Changes
+
+- 0408b39: Compare traffic with last year and request grouped chart points or ranked changes in a breakdown.
+
 ## 2.6.1
 
 ### Patch Changes
