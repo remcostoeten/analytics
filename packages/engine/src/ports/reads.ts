@@ -60,7 +60,13 @@ export type Headline = {
 
 export type Bucket = { bucket: Date; value: number };
 
-export type BreakdownPage = Counted<{ value: string; metrics: number[]; visitors: number }> & {
+export type BreakdownPage = Counted<{
+  value: string;
+  metrics: number[];
+  visitors: number;
+  points?: Bucket[];
+  previous?: number;
+}> & {
   scopeVisitors: number;
 };
 
@@ -136,6 +142,7 @@ export type ReadStore = {
     dimension: Dimension,
     metrics: Metric[],
     page: Offset,
+    report?: { series: Metric; interval: Interval } | { before: ReadScope },
   ) => EngineReply<BreakdownPage>;
   realtime: (projectIds: ProjectID[], from: Date, to: Date) => EngineReply<Realtime>;
   paths: (scope: ReadScope, page: string, direction: PathDirection) => EngineReply<Paths>;

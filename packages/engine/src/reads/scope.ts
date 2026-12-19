@@ -76,11 +76,25 @@ export function environmentCondition(
   return environment === "preview" ? columns.preview : sql`NOT ${columns.preview}`;
 }
 
+const sourceDimensions = new Set(["referrer_domain", "utm_source", "utm_medium", "utm_campaign"]);
+
+/**
+ * @name breakdownKey
+ * @description Groups missing referrers and campaign tags with empty values in traffic reports.
+ * @example
+ * breakdownKey(dimension, scope.from)
+ */
+export function breakdownKey(dimension: Dimension, from: Date): SQL {
+  const expression = dimension.expression({ from });
+  return sourceDimensions.has(dimension.name) ? sql`COALESCE(${expression}, '')` : expression;
+}
+
 function filterCondition(filter: ReadFilter, scope: ReadScope): SQL {
-  const at = { from: scope.from };
+  const value =
+    filter.value === "(none)" && sourceDimensions.has(filter.dimension.name) ? "" : filter.value;
   const matches = filter.dimension.matches
-    ? filter.dimension.matches(filter.value, at)
-    : sql`(${filter.dimension.expression(at)}) = ${filter.value}`;
+    ? filter.dimension.matches(value, { from: scope.from })
+    : sql`(${breakdownKey(filter.dimension, scope.from)}) = ${value}`;
   return filter.exclude ? sql`NOT COALESCE(${matches}, false)` : sql`COALESCE(${matches}, false)`;
 }
 

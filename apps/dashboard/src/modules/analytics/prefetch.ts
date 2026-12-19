@@ -87,7 +87,7 @@ export function prefetchHref(client: QueryClient, api: Client<ProjectID>, href: 
   }
   if (rest === "/visitors") {
     prefetchReads(client, [
-      ...visitorSummaryReads(scope),
+      ...visitorSummaryReads(scope, state.comparison),
       ...visitorMapReads(scope),
       visitorsQuery(scope, target.cursor),
     ]);
@@ -109,8 +109,8 @@ export function prefetchHref(client: QueryClient, api: Client<ProjectID>, href: 
   if (slug !== "" && !metricViews.some((entry) => entry.slug === slug)) return;
   const view = metricView(slug || undefined);
   prefetchReads(client, [
-    ...railReads(scope),
-    ...summaryReads(scope, view, state.split),
+    ...railReads(scope, state.comparison),
+    ...summaryReads(scope, view, state.split, state.comparison),
     ...breakdownReads(scope, view, state.items),
     speedSummaryQuery(speedViewScope(api, project, state), state),
   ]);

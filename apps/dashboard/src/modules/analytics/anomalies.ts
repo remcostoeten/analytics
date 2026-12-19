@@ -20,8 +20,8 @@ const botShareStep = 0.05;
 
 const anomalyFilters = {
   referrer_domain: "referrer_domain",
-  utm_source: null,
-  utm_campaign: null,
+  utm_source: "utm_source",
+  utm_campaign: "utm_campaign",
   channel: "channel",
   country: "country",
   page: "page",
@@ -29,8 +29,6 @@ const anomalyFilters = {
   browser: "browser",
   release: "release",
 } as const satisfies { [Dimension in AnomalyDimension]: Nullable<FilterDimension> };
-
-const utmLabels = { utm_source: "UTM source", utm_campaign: "UTM campaign" } as const;
 
 /**
  * @name anomaliesQuery
@@ -102,7 +100,7 @@ export function placeAnomalies(
  *
  * @example
  * anomalyFilter("referrer_domain"); // "referrer_domain"
- * anomalyFilter("utm_source"); // null
+ * anomalyFilter("utm_source"); // "utm_source"
  */
 export function anomalyFilter(dimension: AnomalyDimension): Nullable<FilterDimension> {
   return anomalyFilters[dimension];
@@ -116,9 +114,7 @@ export function anomalyFilter(dimension: AnomalyDimension): Nullable<FilterDimen
  * anomalyDimensionLabel("utm_campaign"); // "UTM campaign"
  */
 export function anomalyDimensionLabel(dimension: AnomalyDimension) {
-  const filter = anomalyFilters[dimension];
-  if (filter !== null) return dimensionLabel(filter);
-  return dimension === "utm_source" ? utmLabels.utm_source : utmLabels.utm_campaign;
+  return dimensionLabel(anomalyFilters[dimension]);
 }
 
 /**

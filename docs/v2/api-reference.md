@@ -104,6 +104,10 @@ Metrics, for `timeseries` and the `metrics=` list on `breakdown` (default `visit
 
 Every list or breakdown route also answers `Accept: text/csv` with the same rows as CSV.
 
+Use `baseline=year` on stats and timeseries for an equal-length range beginning one UTC year earlier. February 29 maps to February 28. Send `from` and `to` as ISO timestamps. The end is exclusive.
+
+On a breakdown, `series=pageviews` adds zero-filled points per ranked row and an interval. Choose visitors, sessions, pageviews, bounce_rate or session_duration. The limit is 20 rows over 367 days. Alternatively, `changes=previous` or `changes=year` returns the previous count for the first metric and interleaves the largest increases and decreases, including values present in only one range. Use `filter[referrer_domain]=(none)` for direct visits or the same value for untagged UTM source, medium or campaign.
+
 An unknown dimension answers `400 VALIDATION_FAILED`, in the `breakdown/:dimension` path and in `filter[<dimension>]` alike.
 
 Events the server SDK sends without a visitor or session share the id `server`. They count in `pageviews`, `events` and every breakdown of events, but never as a visitor or a session: `visitors`, `sessions`, `bounce_rate`, `session_duration`, `pages_per_session`, `conversion_rate`, `paths`, `retention`, `lifecycle`, `stickiness`, the map's visitors and the visitor, session and people lists leave them out.

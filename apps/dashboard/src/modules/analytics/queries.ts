@@ -36,7 +36,12 @@ export function parseTarget(href: string): Target {
   };
 }
 
-export function statsQuery(scope: ProjectScope) {
+export function statsQuery(scope: ProjectScope, comparison?: "year") {
+  if (comparison)
+    return {
+      queryKey: scope.key("stats", { compare: comparison }),
+      queryFn: () => scope.stats({ compare: comparison }),
+    };
   return { queryKey: scope.key("stats"), queryFn: () => scope.stats() };
 }
 
@@ -44,8 +49,12 @@ export function timeseriesQuery(scope: ProjectScope, metric: MetricView["series"
   return { queryKey: scope.key("timeseries", metric), queryFn: () => scope.timeseries(metric) };
 }
 
-export function comparedSeriesQuery(scope: ProjectScope, metric: MetricView["series"]) {
-  const options = { compare: "previous" } as const;
+export function comparedSeriesQuery(
+  scope: ProjectScope,
+  metric: MetricView["series"],
+  comparison?: "year",
+) {
+  const options = { compare: comparison ?? "previous" } as const;
   return {
     queryKey: scope.key("timeseries", metric, options),
     queryFn: () => scope.timeseries(metric, options),
@@ -66,7 +75,10 @@ export function topListQuery(
   limit: number,
 ) {
   return {
-    queryKey: scope.key("breakdown", dimension, { limit, metrics: [count] }),
+    queryKey: scope.key("breakdown", dimension, {
+      limit,
+      metrics: count === "sessions" ? [count, "bounce_rate", "session_duration"] : [count],
+    }),
     queryFn: () => readTopList(scope, dimension, count, limit),
   };
 }

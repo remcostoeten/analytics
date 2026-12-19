@@ -556,3 +556,16 @@ describe("errors and auth", () => {
     expect(api.paths()).toEqual(["/v2/projects/stats/stats", "/v2/stats"]);
   });
 });
+
+test("grouped reports and year comparisons use one request each", async () => {
+  const api = fakeApi(() => ({ status: 200, body: {} }));
+  const scope = client(api.fetcher).project("skriuw");
+  await scope.stats({ compare: "year" });
+  await scope.timeseries("sessions", { compare: "year" });
+  await scope.breakdown("country", { series: "sessions", limit: 5 });
+  expect(api.paths()).toEqual([
+    "/v2/projects/skriuw/stats?baseline=year",
+    "/v2/projects/skriuw/timeseries?metric=sessions&baseline=year",
+    "/v2/projects/skriuw/breakdown/country?series=sessions&limit=5",
+  ]);
+});

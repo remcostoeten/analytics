@@ -24,6 +24,7 @@ import { ChartIllustration, EmptyState, SearchIllustration } from "@/shared/ui/e
 
 import { anomaliesQuery, anomalyMetricOf, withAnomaly } from "../anomalies";
 import { formatDimensionValue, formatMetric } from "../format";
+import { hasObservations } from "../metrics";
 import type { MetricView } from "../metrics";
 import { annotationsQuery, comparedSeriesQuery, splitSeriesQuery, statsQuery } from "../queries";
 import { isQuiet } from "../series";
@@ -56,7 +57,16 @@ const splits = [
   ...splitsOf(["referrer_domain", "host", "country", "page", "browser"]),
 ] satisfies readonly Split[];
 
-const moreSplits = splitsOf(["os", "device", "channel"]);
+const moreSplits = splitsOf([
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "entry_page",
+  "exit_page",
+  "os",
+  "device",
+  "channel",
+]);
 
 /**
  * @name summaryReads
@@ -70,10 +80,13 @@ export function summaryReads(
   scope: ProjectScope,
   view: MetricView,
   split: Nullable<FilterDimension>,
+  comparison?: "year",
 ): Prefetchable[] {
   return [
-    statsQuery(scope),
-    split === null ? comparedSeriesQuery(scope, view.series) : splitSeriesQuery(scope, view, split),
+    statsQuery(scope, comparison),
+    split === null
+      ? comparedSeriesQuery(scope, view.series, comparison)
+      : splitSeriesQuery(scope, view, split),
     annotationsQuery(scope),
     ...(split === null && anomalyMetricOf(view) !== null ? [anomaliesQuery(scope)] : []),
   ];
@@ -157,8 +170,11 @@ function useSeries(
   scope: ProjectScope,
   view: MetricView,
   split: Nullable<FilterDimension>,
+  comparison?: "year",
 ): ReadState<Drawn> {
-  const whole = useReadOf(comparedSeriesQuery(scope, view.series), { enabled: split === null });
+  const whole = useReadOf(comparedSeriesQuery(scope, view.series, comparison), {
+    enabled: split === null,
+  });
   const splitRead = useReadOf(splitSeriesQuery(scope, view, split ?? "page"), {
     enabled: split !== null,
   });
@@ -181,6 +197,7 @@ function useSeries(
     value: {
       series: splitRead.value.map((entry) => ({
         label: formatDimensionValue(split, entry.value),
+        filterValue: entry.value || "(none)",
         points: entry.series.data,
       })),
       previous: [],
@@ -191,10 +208,15 @@ function useSeries(
 }
 
 export function SummarySection({ scope, view, state, path, project }: Props) {
-  const read = useSeries(scope, view, state.split);
-  const stats = useReadOf(statsQuery(scope));
+  const read = useSeries(scope, view, state.split, state.comparison);
+  const stats = useReadOf(statsQuery(scope, state.comparison));
   const annotations = useReadOf(annotationsQuery(scope));
-  const editable = useSession().isAdmin;
+  const session = useSession();
+  const editable = session.isAdmin;
+  const [selection, setSelection] = useState<{ key: string; bucket: string } | null>(null);
+  const selectionKey = path + viewQuery(state);
+  const selected = selection?.key === selectionKey ? selection.bucket : null;
+  const range = readyValue(stats)?.range;
   const anomalies = useAnomalies(scope, view, state, path, project);
   if (read.status === "loading" || stats.status === "loading")
     return <GhostSection kind="summary" height={ghostSizes.summary} />;
@@ -240,7 +262,11 @@ export function SummarySection({ scope, view, state, path, project }: Props) {
           clear={clearFiltersHref(path, state)}
           className="min-h-60"
         />
-      ) : isQuiet(read.value.series) ? (
+      ) : !hasObservations(
+          view,
+          readyValue(stats)?.data.sessions.value,
+          !isQuiet(read.value.series),
+        ) ? (
         <EmptyState
           title={`No ${view.label.toLowerCase()} in this range`}
           description={
@@ -281,7 +307,7 @@ export function SummarySection({ scope, view, state, path, project }: Props) {
               <li className="legend-cell self-end">
                 <span className="flex items-center gap-1.5 text-xs text-muted">
                   <span className="h-0 w-3 border-t border-dashed border-muted" />
-                  Previous period
+                  {state.comparison ? "Previous year" : "Previous period"}
                 </span>
               </li>
             ) : null}
@@ -313,6 +339,12 @@ export function SummarySection({ scope, view, state, path, project }: Props) {
             />
           ) : (
             <SeriesChart
+              comparisonLabel={state.comparison ? "Previous year" : "Previous period"}
+              onBucket={
+                session.user && session.role !== "viewer" && range
+                  ? (bucket) => setSelection({ bucket, key: selectionKey })
+                  : undefined
+              }
               series={read.value.series}
               format={view.format}
               interval={read.value.interval}
@@ -327,6 +359,35 @@ export function SummarySection({ scope, view, state, path, project }: Props) {
               onAnomaly={anomalies.select}
             />
           )}
+          {selected && range ? (
+            <div className="flex flex-wrap gap-3 text-sm">
+              <span>Visitors · {selected.slice(0, 16).replace("T", " ")} UTC</span>
+              {read.value.series.map((entry) => {
+                const start = Date.parse(selected);
+                const end = start + (read.value.interval === "hour" ? 3600000 : 86400000);
+                const next =
+                  state.split && entry.filterValue
+                    ? withFilter(state, state.split, entry.filterValue)
+                    : state;
+                const bucketRange = {
+                  from: new Date(Math.max(start, Date.parse(range.from))).toISOString(),
+                  to: new Date(Math.min(end, Date.parse(range.to))).toISOString(),
+                };
+                return (
+                  <Link
+                    key={entry.label}
+                    className="text-link underline"
+                    href={`/projects/${encodeURIComponent(project)}/visitors${viewQuery({ ...next, range: bucketRange })}`}
+                  >
+                    {state.split ? entry.label : "View visitors and sessions"}
+                  </Link>
+                );
+              })}
+              <button className="ghost-button" onClick={() => setSelection(null)}>
+                Close
+              </button>
+            </div>
+          ) : null}
           {shown === null ? null : (
             <AnomalyPanel
               anomaly={shown}

@@ -70,7 +70,7 @@ import {
   pageQuery,
   pathsQuery,
   retentionQuery,
-  scopeQuery,
+  statsQuery,
   speedQuery,
   timeseriesQuery,
 } from "../reads/query";
@@ -195,7 +195,7 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
   return new Elysia({ name: "combined" })
     .use(access(deps, docsBase))
     .get("/stats", explore(stats), {
-      query: scopeQuery,
+      query: statsQuery,
       access: "public",
       response: { 200: StatsResponse, ...readResponses },
       detail: {

@@ -138,24 +138,9 @@
         "@types/react-dom": "19.2.3",
       },
     },
-    "examples/playground": {
-      "name": "@spoar/example-playground",
-      "version": "0.0.0",
-      "dependencies": {
-        "@spoar/debugtools": "workspace:*",
-        "@spoar/sdk": "workspace:*",
-        "react": "19.3.1",
-        "react-dom": "19.3.1",
-        "shiki": "4.5.0",
-      },
-      "devDependencies": {
-        "@types/react": "19.2.14",
-        "@types/react-dom": "19.2.3",
-      },
-    },
     "packages/client": {
       "name": "@spoar/client",
-      "version": "2.2.0",
+      "version": "2.4.2",
       "devDependencies": {
         "@spoar/contract": "workspace:*",
         "@spoar/shared": "workspace:*",
@@ -174,7 +159,7 @@
     },
     "packages/debugtools": {
       "name": "@spoar/debugtools",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "devDependencies": {
         "@happy-dom/global-registrator": "20.14.5",
         "@spoar/client": "workspace:*",
@@ -225,7 +210,7 @@
     },
     "packages/sdk": {
       "name": "@spoar/sdk",
-      "version": "2.4.0",
+      "version": "2.6.1",
       "dependencies": {
         "@spoar/debugtools": "workspace:^",
         "web-vitals": "6.2.2",
@@ -1282,8 +1267,6 @@
     "@spoar/engine": ["@spoar/engine@workspace:packages/engine"],
 
     "@spoar/example-dashboard": ["@spoar/example-dashboard@workspace:examples/dashboard"],
-
-    "@spoar/example-playground": ["@spoar/example-playground@workspace:examples/playground"],
 
     "@spoar/oxlint-house": ["@spoar/oxlint-house@workspace:tools/oxlint/house"],
 
@@ -2923,10 +2906,6 @@
 
     "@spoar/example-dashboard/react-dom": ["react-dom@19.3.1", "", { "dependencies": { "scheduler": "^0.28.0" }, "peerDependencies": { "react": "^19.3.1" } }, "sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ=="],
 
-    "@spoar/example-playground/react": ["react@19.3.1", "", {}, "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw=="],
-
-    "@spoar/example-playground/react-dom": ["react-dom@19.3.1", "", { "dependencies": { "scheduler": "^0.28.0" }, "peerDependencies": { "react": "^19.3.1" } }, "sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ=="],
-
     "@spoar/scripts/@electric-sql/pglite": ["@electric-sql/pglite@0.5.8", "", {}, "sha512-n9tsbUOhwx2epK1V0ZG9Ar4SHWUju04dhmzZXiSBXwBoleOvIfals33NAaWgagQVAL4Rbvx/Ptsu3P+pA09f6Q=="],
 
     "@spoar/scripts/@types/d3-geo": ["@types/d3-geo@3.1.1", "", { "dependencies": { "@types/geojson": "*" } }, "sha512-65Emv9fQiQQqphLlRkuQ5ypPsOmWPhtBGCMv61JDPEPMvsx+gzhGf74yw1a78xFKPj6zw4AgQICJoQv0vK9M2w=="],
@@ -3362,8 +3341,6 @@
     "@spoar/docs/react-dom/scheduler": ["scheduler@0.28.0", "", {}, "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw=="],
 
     "@spoar/example-dashboard/react-dom/scheduler": ["scheduler@0.28.0", "", {}, "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw=="],
-
-    "@spoar/example-playground/react-dom/scheduler": ["scheduler@0.28.0", "", {}, "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw=="],
 
     "@spoar/sdk/next/@next/env": ["@next/env@16.4.0-canary.59", "", {}, "sha512-9Bt43r8dxZhZYDQWnbcNrChl+cMn5RtEJX5sEvZuV39OjnwsM2CRykAwyzi/Td6Oc5JJ+c/69GZUai9BvJ1/BQ=="],
 

@@ -23,6 +23,11 @@ const countryRows = 10;
 const mapRows = 100;
 
 const sources = [
+  { dimension: "utm_source", title: "UTM sources" },
+  { dimension: "utm_medium", title: "UTM mediums" },
+  { dimension: "utm_campaign", title: "UTM campaigns" },
+  { dimension: "entry_page", title: "Entry pages" },
+  { dimension: "exit_page", title: "Exit pages" },
   { dimension: "referrer_domain", title: "Referrers" },
   { dimension: "page", title: "Paths" },
   { dimension: "host", title: "Hosts" },
@@ -31,6 +36,9 @@ const sources = [
   { dimension: "device", title: "Device types" },
 ] as const satisfies readonly { dimension: FilterDimension; title: string }[];
 
+function ranking(dimension: FilterDimension, view: MetricView) {
+  return dimension === "entry_page" || dimension === "exit_page" ? "sessions" : view.count;
+}
 function hrefFor(path: string, state: ViewState, dimension: FilterDimension) {
   return (value: string) => `${path}${viewQuery(withFilter(state, dimension, value))}`;
 }
@@ -67,7 +75,9 @@ export function breakdownReads(
 ): Prefetchable[] {
   return [
     topListQuery(scope, "country", view.count, mapRows),
-    ...sources.map((source) => topListQuery(scope, source.dimension, view.count, items)),
+    ...sources.map((source) =>
+      topListQuery(scope, source.dimension, ranking(source.dimension, view), items),
+    ),
   ];
 }
 
@@ -103,7 +113,8 @@ export function CountrySection({ scope, view, state, path }: Props) {
           />
           <div className="grid content-start gap-3">
             <TopList
-              title="Top countries"
+              view={view}
+              title={view.format === "count" ? "Top countries" : "Top countries by sessions"}
               dimension="country"
               rows={countries.value.data.slice(0, countryRows)}
               count={view.count}
@@ -124,7 +135,8 @@ export function CountrySection({ scope, view, state, path }: Props) {
 type SourceProps = Props & { dimension: FilterDimension; title: string };
 
 function SourceCell({ scope, view, state, path, dimension, title }: SourceProps) {
-  const list = useTopList(scope, dimension, view.count, state.items);
+  const count = ranking(dimension, view);
+  const list = useTopList(scope, dimension, count, state.items);
   if (list.status === "loading") return <GhostList height={ghostSizes.sourceList} rows={5} />;
   if (list.status === "failed") {
     return (
@@ -136,10 +148,11 @@ function SourceCell({ scope, view, state, path, dimension, title }: SourceProps)
   }
   return (
     <TopList
-      title={title}
+      view={view}
+      title={count === "sessions" ? title + " by sessions" : title}
       dimension={dimension}
       rows={list.value.data}
-      count={view.count}
+      count={count}
       hrefFor={hrefFor(path, state, dimension)}
     />
   );

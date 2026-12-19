@@ -312,3 +312,16 @@ describe("drizzleReads", () => {
     expect(value(await reads.realtime([], week.from, week.to)).visitors).toBe(0);
   });
 });
+
+test("path filters preserve session entry and exit, including single-page visits", async () => {
+  const scope = {
+    ...week,
+    filters: [{ dimension: dimension("page"), value: "/pricing", exclude: false }],
+  };
+  const sessions: Metric = { kind: "built-in", name: "sessions" };
+  const page = { limit: 5, offset: 0 };
+  const entries = value(await reads.breakdown(scope, dimension("entry_page"), [sessions], page));
+  expect(entries.rows.map((row) => row.value)).toEqual(["/", "/pricing"]);
+  const exits = value(await reads.breakdown(scope, dimension("exit_page"), [sessions], page));
+  expect(exits.rows.map((row) => [row.value, row.metrics])).toEqual([["/pricing", [2]]]);
+});

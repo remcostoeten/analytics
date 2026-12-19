@@ -19,11 +19,29 @@ export function PeriodSelect({ path, state, query = viewQuery }: Props) {
       <Select
         variant="bare"
         label="Time range"
-        value={state.period}
-        options={periods}
+        value={state.range ? "custom" : state.period}
+        options={
+          state.range
+            ? [
+                {
+                  value: "custom",
+                  label:
+                    state.range.from.slice(0, 16).replace("T", " ") +
+                    " to " +
+                    new Date(Date.parse(state.range.to) - 1)
+                      .toISOString()
+                      .slice(0, 16)
+                      .replace("T", " "),
+                },
+                ...periods,
+              ]
+            : periods
+        }
         onChange={(period) => {
           if (isPeriod(period))
-            router.push(`${path}${query({ ...state, period })}`, { scroll: false });
+            router.push(`${path}${query({ ...state, period, range: undefined })}`, {
+              scroll: false,
+            });
         }}
       />
       <span className="font-mono text-xs text-muted">UTC</span>

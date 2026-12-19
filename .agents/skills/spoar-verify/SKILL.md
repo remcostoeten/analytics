@@ -62,7 +62,7 @@ bun run --cwd apps/docs dev                   # :3200
 bun run admin                                 # :3400, needs apps/api/.env.playground
 ```
 
-`apps/api/.env.example` lists the variables. `examples/playground` also wants port 3300; start it with another port when the dashboard runs.
+`apps/api/.env.example` lists the variables.
 
 ## CI
 
