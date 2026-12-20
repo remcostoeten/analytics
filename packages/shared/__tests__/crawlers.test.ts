@@ -11,6 +11,11 @@ describe("isAiCrawler", () => {
     ).toBe(true);
     expect(
       isAiCrawler(
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 (compatible; meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))",
+      ),
+    ).toBe(true);
+    expect(
+      isAiCrawler(
         "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot",
       ),
     ).toBe(true);
