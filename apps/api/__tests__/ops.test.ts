@@ -32,7 +32,8 @@ const api = testApp({
     ops: stores.ops,
     crux: {
       key: "crux-key-for-tests",
-      send: async (url, init) => {
+      async send(this: unknown, url, init) {
+        if (this !== undefined) throw new Error("fetch was called with a this binding");
         cruxCalls.push({ url, init });
         if (typeof init.body !== "string") throw new Error("the body is not a string");
         const origin = (JSON.parse(init.body) as { origin: string }).origin;

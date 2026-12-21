@@ -210,7 +210,10 @@ describe("members", () => {
 describe("githubDirectory", () => {
   function directory(status: number, body: unknown) {
     return githubDirectory({
-      send: async () => new Response(JSON.stringify(body), { status }),
+      async send(this: unknown) {
+        if (this !== undefined) throw new Error("fetch was called with a this binding");
+        return new Response(JSON.stringify(body), { status });
+      },
       token: "ghp_test",
     });
   }

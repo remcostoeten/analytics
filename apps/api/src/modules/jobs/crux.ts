@@ -68,8 +68,10 @@ async function cruxP75(
   options: CruxOptions,
   domain: string,
 ): EngineReply<Nullable<{ [metric in Metric]?: number }>> {
+  const { send } = options;
   try {
-    const response = await options.send(endpoint, {
+    // Workers reject fetch called as a method of another object.
+    const response = await send(endpoint, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": options.key },
       body: JSON.stringify({ origin: originOf(domain), metrics: Object.values(cruxNames) }),

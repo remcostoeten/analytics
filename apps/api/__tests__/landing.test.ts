@@ -17,7 +17,8 @@ const activity = [
 
 function github(status: number, body: unknown): typeof fetch {
   let calls = 0;
-  async function send() {
+  async function send(this: unknown) {
+    if (this !== undefined) throw new Error("fetch was called with a this binding");
     calls += 1;
     return Response.json(body, { status });
   }
