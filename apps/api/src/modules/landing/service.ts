@@ -97,8 +97,10 @@ const CommitActivity = Type.Array(
  * const history = await fetchHistory({ repo: "remcostoeten/analytics", send: fetch, token: null });
  */
 export async function fetchHistory(source: HistorySource): Promise<Nullable<History>> {
+  const { send } = source;
   try {
-    const response = await source.send(
+    // Workers reject fetch called as a method of another object.
+    const response = await send(
       `https://api.github.com/repos/${source.repo}/stats/commit_activity`,
       {
         headers: {

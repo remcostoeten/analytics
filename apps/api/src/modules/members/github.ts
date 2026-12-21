@@ -38,17 +38,16 @@ const GithubUser = Type.Object({
 export function githubDirectory(source: GithubSource): GithubDirectory {
   return {
     lookup: async (login) => {
+      const { send } = source;
       try {
-        const response = await source.send(
-          `https://api.github.com/users/${encodeURIComponent(login)}`,
-          {
-            headers: {
-              accept: "application/vnd.github+json",
-              "user-agent": "spoar-api",
-              ...(source.token ? { authorization: `Bearer ${source.token}` } : {}),
-            },
+        // Workers reject fetch called as a method of another object.
+        const response = await send(`https://api.github.com/users/${encodeURIComponent(login)}`, {
+          headers: {
+            accept: "application/vnd.github+json",
+            "user-agent": "spoar-api",
+            ...(source.token ? { authorization: `Bearer ${source.token}` } : {}),
           },
-        );
+        });
         if (response.status === 404) return ok(null);
         if (response.status === 403 || response.status === 429) {
           return err(engineError("UNAVAILABLE", "GitHub's rate limit is reached, try again later"));
