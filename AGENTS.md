@@ -49,7 +49,7 @@ browser / server app
                        dimensions, reads, query, jobs, alerts, ports and adapters
                                           │
                                           ▼
-                     Postgres (Neon over HTTP in prod, PGlite in tests, Docker locally)
+                     Postgres (Neon through Hyperdrive or HTTP in prod, PGlite in tests, Docker locally)
                                           ▲
   apps/dashboard, apps/docs, examples, scripts, MCP clients
      └─ @spoar/client (typed reads and admin, Result values) ──GET/POST /v2/...
@@ -99,7 +99,7 @@ The SDK may only use contract types plus the `@spoar/contract/limits` and `@spoa
 - Access: routes declare `access: "<level>"` through the macro in `src/plugins/access.ts`; routes under `/projects/:project` use `projectAccess: "<level>"` instead, which resolves the project (missing answers `NOT_FOUND`) and hands handlers a non-null project record. `resolveCaller` (`src/access/caller.ts`) checks a bearer `at_` API token or `wt_` widget token (sha256 lookup; an unknown token is `UNAUTHORIZED`, never anonymous), then the Better Auth session cookie, then anonymous. Levels and rules are in `src/access/decide.ts` and `rules.ts`. A private project the caller cannot read answers `NOT_FOUND`. Some routes are `public` at the macro and authorize in the service (SQL, combined reads, MCP).
 - Sign-in is GitHub OAuth through Better Auth (`src/auth/better-auth.ts`) with the `dashboard_users` allowlist, one organization, roles owner, admin, analyst, viewer, and the cookie `__Secure-ra.session_token`. Members are managed by the owner only (decision 36).
 - Ingest (`POST /v2/events`) is authorized by the engine: `pk_live_` public key from an allowed origin, or `Bearer sk_live_` from a server or the proxy. Body up to 60 KB and 50 events.
-- Jobs: `POST /v2/admin/jobs/{rollup,cleanup,alerts,crux,anomalies}` behind `CRON_SECRET`, called by `.github/workflows/jobs.yml`. Deletion happens only for projects with `retention_enabled` (decision 46).
+- Jobs: `POST /v2/admin/jobs/{rollup,cleanup,alerts,crux,anomalies}` behind `CRON_SECRET`. On the Worker, Cron Triggers from `src/schedules.ts` call them through `scheduled()` in `src/worker.ts`; `.github/workflows/jobs.yml` only runs one by hand. Deletion happens only for projects with `retention_enabled` (decision 46).
 - The `live` WebSocket is off on the Worker; long-poll and SSE routes cover realtime. Geo comes from `request.cf` on the Worker and from MaxMind files elsewhere.
 
 ### Engine
@@ -183,7 +183,7 @@ Bun test runs stay small: `bun test --parallel=2 --max-concurrency=2` for direct
 
 - `.github/workflows/ci.yml` runs on pushes to `master` and every pull request: build of `v1/packages/*` and `packages/*`, `size`, typecheck, lint, format check, boundaries, deps, knip, test, gitleaks. Pull requests also run `e2e`.
 - `openapi.yml` fails a pull request touching `apps/api` or `packages/contract` with a breaking change to `apps/api/openapi.json` (oasdiff).
-- `codeql.yml` on pull requests, pushes and weekly. `migrate.yml` and `jobs.yml` are described in `docs/v2/deploy.md`. Renovate opens grouped pull requests on Mondays.
+- `codeql.yml` on pull requests, pushes and weekly. `migrate.yml` and `jobs.yml` (manual runs only) are described in `docs/v2/deploy.md`. Renovate opens grouped pull requests on Mondays.
 - Lefthook runs oxfmt, Oxlint (not type-aware, so `no-floating-promises` only fails in CI) and gitleaks on staged files, and rejects non-conventional commit subjects.
 
 ## Branching and shipping
@@ -205,7 +205,8 @@ Bun test runs stay small: `bun test --parallel=2 --max-concurrency=2` for direct
 - SDK budgets are full: core is about 4.99 of 5 KB and `errors` sits at its 0.7 KB limit. Measure every core change with a fresh build. Raising a budget needs a decision row.
 - A new `Analytics` method also needs a stub in `packages/sdk/src/react/noop-client.ts`, and possibly in debugtools' `ConsoleHost`.
 - A new dependency of `createApp` goes into `build.ts` and, when tests, e2e or the OpenAPI document need it, into `localApp` in `apps/api/src/local-app.ts`, the shared PGlite factory behind the API tests (`testApp`), `scripts/openapi.ts`, `e2e/serve.ts` and `e2e/parity/seed.ts`.
-- Ingest and public-read rate limits use `memoryLimiter`, which is per isolate on the Worker.
+- On the Worker, ingest, anonymous-read and replay limits use the rate limiting bindings, which count per Cloudflare location and only for the limit in `apps/api/src/rate-limits.ts`; elsewhere they use `memoryLimiter`, per process.
+- With the `HYPERDRIVE` binding, the Worker opens one Postgres connection per request (`withConnection` in `src/request-connection.ts`), because Workers cannot share a socket between requests. Code that runs outside a request handler reaches the database over Neon HTTP.
 - After changing debugtools Tailwind classes, run `bun run --cwd packages/debugtools styles`; a test fails when `src/styles/compiled.ts` is stale.
 - A new dashboard project section must be added to `projectSections` in `apps/dashboard/src/modules/shell/components/sidebar.tsx`, or "Web analytics" also shows as active.
 - The Next agent block in `apps/dashboard/AGENTS.md` and `apps/docs/AGENTS.md` points at `node_modules/next/dist/docs/`. Those docs exist once `bun install` has run; read them before writing Next code.
