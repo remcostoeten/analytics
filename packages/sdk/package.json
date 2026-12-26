@@ -1,6 +1,6 @@
 {
 	"name": "@spoar/sdk",
-	"version": "2.6.2",
+	"version": "2.7.0",
 	"description": "Privacy-first analytics for browsers, servers and React: typed events, batching, consent and plugins.",
 	"license": "MIT",
 	"repository": {
