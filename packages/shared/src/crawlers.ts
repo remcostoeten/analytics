@@ -1,6 +1,7 @@
 const aiCrawlers = [
   "meta-externalagent",
   "meta-externalfetcher",
+  "meta-webindexer",
   "facebookbot",
   "gptbot",
   "chatgpt-user",
