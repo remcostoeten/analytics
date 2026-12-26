@@ -821,7 +821,7 @@ Decision 51. Outside React and Next every app writes the same glue: create the c
    - Framework error reporting (Vue's `app.config.errorHandler`, Svelte and Solid error boundaries) forwarded to the `errors` plugin.
    - `route` set from the router's route pattern where the framework has one, with the same rules as `computeRoute` in `react/route.ts`, so the `pageviews` plugin steps aside as it does for the `next` entry.
 3. **Budgets.** 0.6 KB min+gzip per entry, each bundled alone, added to `scripts/size-check.ts` and to the `bun run size` row in `AGENTS.md`.
-4. **Effect.** A `Context.Tag` service and Layers instead of components, with tracking as effects that never fail the program. Its ticket settles the details.
+4. **Effect.** A service and Layers instead of components, with tracking as effects that never fail the program. `./effect` is for Effect 3 and `./effect/v4` for Effect 4, under the peer range `^3.10.0 || ^4.0.0`.
 
 Angular, Qwik and other frameworks wait until someone asks. Separate npm packages per framework are out of scope.
 

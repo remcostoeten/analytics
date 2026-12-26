@@ -1,44 +1,16 @@
 import { createAnalytics } from "@spoar/sdk";
-import type { Analytics as Client, AnalyticsConfig, Props } from "@spoar/sdk";
+import type { AnalyticsConfig } from "@spoar/sdk";
 import { Cause, Context, Effect, Layer } from "effect";
 
+import { browserMethods } from "./methods";
+import type { AnalyticsMethods } from "./methods";
 import { settle } from "./settle";
 
-export type AnalyticsService = {
-  track: (name: string, props?: Props) => Effect.Effect<void>;
-  identify: (userId: string, traits?: Props) => Effect.Effect<void>;
-  captureException: (error: unknown, tags?: Props) => Effect.Effect<void>;
-  flush: () => Effect.Effect<void>;
-};
+export type AnalyticsService = AnalyticsMethods<Effect.Effect<void>>;
 
 export type Analytics = AnalyticsService;
 
 export const Analytics = Context.GenericTag<Analytics, AnalyticsService>("@spoar/Analytics");
-
-function browserService(client: Client): AnalyticsService {
-  return {
-    track: (name, props) =>
-      settle("track", async () => {
-        client.track(name, props);
-        return null;
-      }),
-    identify: (userId, traits) =>
-      settle("identify", async () => {
-        client.identify(userId, traits);
-        return null;
-      }),
-    captureException: (error, tags) =>
-      settle("captureException", async () => {
-        client.captureError(error, tags ? { tags } : {});
-        return null;
-      }),
-    flush: () =>
-      settle("flush", async () => {
-        const { failed } = await client.flush();
-        return failed > 0 ? `${failed} events could not be sent` : null;
-      }),
-  };
-}
 
 /**
  * @name AnalyticsLive
@@ -58,7 +30,10 @@ export function AnalyticsLive(config: AnalyticsConfig): Layer.Layer<Analytics> {
         return null;
       }),
   );
-  return Layer.scoped(Analytics, Effect.map(client, browserService));
+  return Layer.scoped(
+    Analytics,
+    Effect.map(client, (created) => browserMethods(created, settle)),
+  );
 }
 
 /**
