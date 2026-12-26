@@ -12,6 +12,14 @@ const shared: UserConfig = {
 
 const client: UserConfig = { ...shared, banner: { js: '"use client";' } };
 
+const effectV4: NonNullable<UserConfig["plugins"]> = {
+  name: "effect-v4-specifier",
+  resolveId(id: string) {
+    if (id !== "effect-v4" && !id.startsWith("effect-v4/")) return null;
+    return { id: id.replace("effect-v4", "effect"), external: true };
+  },
+};
+
 const adapter: UserConfig = {
   ...shared,
   deps: { ...shared.deps, neverBundle: [/^@spoar\/sdk/, /^\$app\//] },
@@ -41,5 +49,14 @@ export default defineConfig([
       "effect-server": "src/effect/server.ts",
       "effect-platform": "src/effect/platform.ts",
     },
+  },
+  {
+    ...adapter,
+    entry: {
+      "effect-v4": "src/effect/v4/index.ts",
+      "effect-v4-server": "src/effect/v4/server.ts",
+      "effect-v4-http": "src/effect/v4/http.ts",
+    },
+    plugins: [effectV4],
   },
 ]);
