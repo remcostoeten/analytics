@@ -2,8 +2,8 @@ import { execFileSync } from "node:child_process";
 
 import { bindings, defineConfig, triggers } from "cf/config";
 
-import { rateLimits } from "./src/rate-limits";
-import { schedules } from "./src/schedules";
+import { rateLimits } from "./src/rate-limits.ts";
+import { schedules } from "./src/schedules.ts";
 
 const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 const hyperdrive = process.env.SPOAR_HYPERDRIVE_ID;
@@ -34,6 +34,7 @@ export default defineConfig({
       SPOAR_PRIVACY_HOSTING: bindings.text("Cloudflare Workers"),
       SPOAR_PRIVACY_DATABASE: bindings.text("Neon Postgres"),
       HYPERDRIVE: hyperdrive ? bindings.hyperdrive({ id: hyperdrive }) : null,
+      REPLAY_BUCKET: bindings.r2({ name: "spoar-replays" }),
       INGEST_LIMIT: bindings.rateLimit({ namespace: "7301", simple: rateLimits.ingest }),
       READ_LIMIT: bindings.rateLimit({ namespace: "7302", simple: rateLimits.reads }),
       REPLAY_LIMIT: bindings.rateLimit({ namespace: "7303", simple: rateLimits.replay }),
