@@ -9,7 +9,7 @@ const base =
 
 const variants = {
   primary:
-    "bg-fg text-bg hover:bg-accent hover:text-white focus-visible:bg-accent focus-visible:text-white",
+    "bg-fg text-bg hover:bg-accent hover:text-on-accent focus-visible:bg-accent focus-visible:text-on-accent",
   ghost: "border border-line bg-surface text-fg hover:border-fg focus-visible:bg-fg/10",
   danger: "border border-line bg-surface text-err hover:border-err focus-visible:bg-err/10",
 };

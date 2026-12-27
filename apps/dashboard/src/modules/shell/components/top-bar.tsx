@@ -3,7 +3,7 @@
 import { SignInLink } from "@/modules/session/components/sign-in-link";
 import { SignOutButton } from "@/modules/session/components/sign-out-button";
 import { useSessionRead } from "@/modules/session/use-session";
-import { ThemeToggle } from "@/modules/shell/components/theme-toggle";
+import { ThemePicker } from "@/modules/shell/components/theme-picker";
 import { AlertIcon } from "@/shared/ui/icons";
 
 function Account() {
@@ -35,7 +35,7 @@ export function TopBar() {
   return (
     <header className="top-bar">
       <div className="ml-auto flex items-center gap-3">
-        <ThemeToggle />
+        <ThemePicker />
         <Account />
       </div>
     </header>

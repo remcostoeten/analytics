@@ -33,7 +33,7 @@ export default async function Page() {
       >
         <Link
           href="/admin/projects/new"
-          className="caps inline-flex h-8 items-center rounded-md bg-fg px-3 text-bg hover:bg-accent hover:text-white"
+          className="caps inline-flex h-8 items-center rounded-md bg-fg px-3 text-bg hover:bg-accent hover:text-on-accent"
         >
           New project
         </Link>
