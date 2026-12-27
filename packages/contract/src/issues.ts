@@ -74,6 +74,17 @@ export const StackFrame = Type.Object({
   inApp: Type.Boolean({
     description: "False for frames from `node_modules`, browser extensions and native code.",
   }),
+  original: Type.Optional(
+    Type.Object(
+      {
+        file: Type.String(),
+        line: Type.Integer({ minimum: 1 }),
+        column: Type.Integer({ minimum: 1 }),
+        function: nullable(Type.String()),
+      },
+      { description: "Where the frame is in the source, when the release has a source map." },
+    ),
+  ),
 });
 export type StackFrame = Static<typeof StackFrame>;
 

@@ -30,6 +30,8 @@ import { detailsModule } from "./modules/details/route";
 import { eventsModule } from "./modules/events/route";
 import { healthModule } from "./modules/health/route";
 import { issuesModule } from "./modules/issues/route";
+import { sourceMapsModule } from "./modules/source-maps/route";
+import type { SourceMapDeps } from "./modules/source-maps/service";
 import { jobsModule } from "./modules/jobs/route";
 import { releasesModule } from "./modules/releases/route";
 import { landingModule } from "./modules/landing/route";
@@ -95,6 +97,7 @@ export type AppOptions = {
   privacy?: Nullable<PrivacyOptions>;
   seo?: Nullable<SeoDeps>;
   replay?: Nullable<ReplayDeps>;
+  sourceMaps?: Nullable<SourceMapDeps>;
   live?: LiveOptions;
   adapter?: ElysiaAdapter;
   liveSocket?: boolean;
@@ -197,7 +200,10 @@ export function createApp(options: AppOptions) {
     )
     .use(readsModule(options.access, reads, options.docsBase))
     .use(speedModule(options.access, options.reads, options.docsBase))
-    .use(issuesModule(options.access, options.reads, options.docsBase))
+    .use(issuesModule(options.access, options.reads, options.docsBase, options.sourceMaps ?? null))
+    .use(
+      sourceMapsModule(options.access, options.sourceMaps ?? null, options.clock, options.docsBase),
+    )
     .use(detailsModule(options.access, options.reads, options.docsBase))
     .use(combinedModule(options.access, options.reads, options.docsBase))
     .use(annotationsModule(options.access, options.reads, options.annotations, options.docsBase))
@@ -255,6 +261,7 @@ export function createApp(options: AppOptions) {
           releases: options.reads.releases ?? null,
           anomalies,
           replay: options.replay ?? null,
+          sourceMaps: options.sourceMaps ?? null,
         },
         options.docsBase,
       ),

@@ -16,6 +16,7 @@ import { access } from "../../plugins/access";
 import { readResponses } from "../../plugins/error-responses";
 import { readGate } from "../reads/guard";
 import type { ReadsOptions } from "../reads/guard";
+import type { SourceMapDeps } from "../source-maps/service";
 import {
   createErrorRule,
   deleteErrorRule,
@@ -51,7 +52,12 @@ const ruleParams = t.Composite([
  * @example
  * app.use(issuesModule(deps, reads, docsBase));
  */
-export function issuesModule(deps: AccessDeps, options: ReadsOptions, docsBase: string) {
+export function issuesModule(
+  deps: AccessDeps,
+  options: ReadsOptions,
+  docsBase: string,
+  sourceMaps: SourceMapDeps | null = null,
+) {
   const gate = readGate(options, docsBase);
   const store = options.issues;
 
@@ -92,7 +98,7 @@ export function issuesModule(deps: AccessDeps, options: ReadsOptions, docsBase: 
       "/projects/:project/issues/:issue/events",
       ({ request, caller, project, params: path, set }) =>
         gate.answer(request, caller, project, set, "private", (params, id) =>
-          issueEvents(store, [id], path.issue, params),
+          issueEvents(store, [id], path.issue, params, sourceMaps),
         ),
       {
         query: pagingQuery,

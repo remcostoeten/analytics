@@ -28,6 +28,7 @@ The v2 API on Elysia. Production runs it as the Cloudflare Worker `spoar-api`, a
 | `GET, POST /v2/projects/:project/actions`, `PATCH, DELETE actions/:action`, `POST actions/preview` | Named definitions over stored events for project admins, read back with the `action` dimension and alerting through `action.triggered` |
 | `GET, POST /v2/projects/:project/insights` and `boards`, `PATCH, DELETE` by id, `GET public-board` | Saved reads and boards: members list, admins change, and the public board is readable by anyone who may read the project |
 | `GET, POST /v2/projects/:project/share-links`, `DELETE share-links/:link`, `GET /v2/share` | Read links without sign-in: an `sl_` token reads one project's aggregates |
+| `PUT /v2/projects/:project/releases/:release/sourcemaps/:file`, `GET sourcemaps` | Source maps per release, stored in the bucket; issue stacks read through them |
 | `GET, POST /v2/projects/:project/segments`, `PATCH, DELETE segments/:segment` | Saved filter sets; a project read takes one as `segment=<name>` |
 | `GET, POST /v2/projects/:project/annotations`, `PATCH, DELETE annotations/:annotation` | Dated labels on the time series (release, post, content, incident, other): listed by overlap with the read range for anyone who may read the project, written by its admins. See `docs/v2/api-reference.md#annotations` |
 | `POST /v2/admin/jobs/rollup?days=` | Cron-secret job: rolls `web_vitals` into `rollup_vitals` and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on |

@@ -35,6 +35,7 @@ export type { AuditRecord, AuditStore, NewAuditRecord } from "./audit";
 export type { ActionMatch, ActionRecord, ActionStore, NewAction } from "./actions";
 export type { NewSegment, SegmentRecord, SegmentStore } from "./segments";
 export type { ShareLinkRecord, ShareLinkStore } from "./share-links";
+export type { SourceMapIndex, SourceMapKey, SourceMapRecord } from "./source-maps";
 export type { BoardRecord, InsightRecord, InsightStore, NewBoard, NewInsight } from "./insights";
 export type {
   AlertStore,

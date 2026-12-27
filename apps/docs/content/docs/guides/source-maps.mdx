@@ -1,0 +1,35 @@
+---
+title: Readable stack traces
+description: Upload source maps with each deploy so error stacks show your files instead of minified ones.
+---
+
+A production build's stack traces point at minified files. Upload the build's source maps with each deploy and the dashboard shows the original file, line and function next to every in-app frame.
+
+The maps are stored in the private bucket that session replay uses, so the API needs one: see [Session replay](/docs/guides/session-replay#set-up-the-bucket). Without a bucket the upload answers `503`.
+
+## Upload them
+
+1. Send a release with your errors: set `release` in the SDK, or let the Next and server entries read your build's commit.
+2. Build with source maps switched on.
+3. After the build, upload them under the same release:
+
+```sh
+SPOAR_PROJECT=example.com SPOAR_SECRET=sk_... \
+  npx @spoar/sdk sourcemaps upload --dir .next/static --release "$GIT_SHA"
+```
+
+| Setting | Value |
+| --- | --- |
+| `--dir` | The build folder; every `.js.map`, `.mjs.map` and `.cjs.map` under it is uploaded |
+| `--release` | The release the app reports; `SPOAR_RELEASE` or the build's commit variable by default |
+| `--project` | `SPOAR_PROJECT` by default |
+| `SPOAR_SECRET` or `SPOAR_TOKEN` | The project's secret key, or a `write` token |
+| `SPOAR_ENDPOINT` | Your API's URL |
+
+Each map is matched to frames by the script's file name, so upload the maps of the build you deploy. A map is at most 16 MB, and uploading the same file again replaces it.
+
+Do not serve the `.map` files publicly if you would rather keep your source private; uploading them is enough.
+
+## Retention
+
+Maps are kept until you turn on automatic deletion for the project, and then as long as its other data. Deleting a project deletes its maps.

@@ -36,7 +36,7 @@ Still not planned: goals, funnels, experiment statistics, feature flags, click h
 - [x] Event webhooks: deliver chosen events to a project's targets
 - [x] Email reports and daily digests per target
 - [x] React hooks over the admin client's reads
-- [ ] Source maps: upload route, upload CLI in `@spoar/sdk`, original file and line in issues
+- [x] Source maps: upload route, upload CLI in `@spoar/sdk`, original file and line in issues
 - [x] Replay: list filters, a link from an issue to its recording
 - [x] Replay storage on S3-compatible services for hosts other than Cloudflare
 - [x] LLM wrappers for the OpenAI and Anthropic clients

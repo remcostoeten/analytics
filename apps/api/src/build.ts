@@ -164,6 +164,8 @@ export function buildApi(host: Host) {
 
   const replayBucket = host.replayBucket ?? s3FromEnv();
 
+  const sourceMaps = replayBucket ? { index: stores.sourceMaps, bucket: replayBucket } : null;
+
   return createApp({
     engine: (log) =>
       createEngine(
@@ -269,6 +271,7 @@ export function buildApi(host: Host) {
         clock: () => clock.now(),
       }),
     },
+    sourceMaps,
     replay: replayBucket
       ? {
           bucket: replayBucket,

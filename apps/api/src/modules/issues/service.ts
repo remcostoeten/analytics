@@ -16,10 +16,14 @@ import type {
   IssueEventRecord,
   IssueRecord,
   IssueStore,
+  SourceMap,
 } from "@spoar/engine";
 import { err, ok } from "@spoar/shared/result";
+import type { Nullable } from "@spoar/shared/semantic";
 
 import { pageOut, readChoice, readPage } from "../reads/params";
+import { originalFrames } from "../source-maps/service";
+import type { SourceMapDeps } from "../source-maps/service";
 
 const isKind = isOneOf(BreadcrumbKind);
 const isDeviceType = isOneOf(DeviceType);
@@ -162,6 +166,7 @@ export async function issueEvents(
   projectIds: string[],
   id: string,
   params: URLSearchParams,
+  maps: Nullable<SourceMapDeps> = null,
 ): EngineReply<IssueEventList> {
   const page = readPage(params);
   if (!page.ok) return page;
@@ -169,7 +174,18 @@ export async function issueEvents(
   if (!issue.ok) return issue;
   const listed = await store.events(issue.value, page.value);
   if (!listed.ok) return listed;
-  return ok(pageOut(page.value, listed.value, shapeEvent));
+  const shaped = pageOut(page.value, listed.value, shapeEvent);
+  if (!maps) return ok(shaped);
+  const cache = new Map<string, Promise<Nullable<SourceMap>>>();
+  const data = await Promise.all(
+    shaped.data.map(async (event) => {
+      const { stack } = event.error;
+      const { projectId } = issue.value;
+      const frames = await originalFrames(maps, projectId, event.release, stack, cache);
+      return { ...event, error: { ...event.error, stack: frames } };
+    }),
+  );
+  return ok({ ...shaped, data });
 }
 
 /**
