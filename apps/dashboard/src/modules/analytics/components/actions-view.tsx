@@ -30,6 +30,7 @@ type Editor = { key: string; id: Action["id"] | null; draft: ActionDraft };
 function triggerText(action: Action) {
   if (!action.trigger) return "No alert";
   if (action.trigger.mode === "hourly") return `Alerts past ${action.trigger.threshold} an hour`;
+  if (action.trigger.mode === "each") return "Alerts on every match";
   return `Alerts on the ${triggerModes[1].label.toLowerCase()}`;
 }
 

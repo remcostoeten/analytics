@@ -48,7 +48,8 @@ export function webhook(options: WebhookOptions = {}): ChannelDriver<"webhook"> 
         },
         fetch: options.fetch,
       });
-      return sent.ok ? ok(null) : sendFailed(sent.error);
+      // A receiver may answer a success with any text, which the JSON helper reports as `parse`.
+      return sent.ok || sent.error.kind === "parse" ? ok(null) : sendFailed(sent.error);
     },
   };
 }

@@ -1,4 +1,4 @@
-import { alerts, discord, mail, smtp, webhook } from "@spoar/engine/alerts";
+import { alerts, discord, mail, slack, smtp, webhook } from "@spoar/engine/alerts";
 import { defineConfig } from "@spoar/engine/config";
 
 export default defineConfig({
@@ -11,6 +11,7 @@ export default defineConfig({
         }),
         webhook(),
         discord({ retry: { maxAge: "1h" } }),
+        slack({ retry: { maxAge: "1h" } }),
       ],
     }),
   ],

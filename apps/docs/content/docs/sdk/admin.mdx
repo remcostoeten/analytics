@@ -125,6 +125,16 @@ discord({ url: string; name?: string; on?: AlertEventName[]; enabled?: boolean }
 
 `url` is a Discord webhook URL.
 
+### `slack(options)`
+
+```ts
+slack({ url: string; name?: string; on?: AlertEventName[]; enabled?: boolean })
+```
+
+`url` is a Slack incoming webhook, `https://hooks.slack.com/...`.
+
+Every builder also takes `quiet?: { from: "HH:MM"; to: "HH:MM" }`, a UTC window in which nothing is sent.
+
 ### Defaults
 
 - `name` defaults to the channel, so one target per channel needs no name.
@@ -217,6 +227,14 @@ alerts.deliveries(
 ```
 
 Lists the delivery history, newest first. `limit` is 1 to 100.
+
+### `alerts.resend(project, delivery)`
+
+```ts
+alerts.resend(project: Projects, delivery: string): Result<{ id: string; status: "pending" }>
+```
+
+Queues a `failed` delivery again.
 
 ### `alerts.status()`
 

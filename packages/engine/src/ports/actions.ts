@@ -15,6 +15,8 @@ export type ActionRecord = {
 
 export type NewAction = Pick<ActionRecord, "name" | "matchers" | "trigger">;
 
+export type ActionMatch = { id: string; name: string; path: string; at: Date };
+
 export type ActionStore = {
   list: (project: ProjectID) => EngineReply<ActionRecord[]>;
   get: (project: ProjectID, id: string) => EngineReply<Nullable<ActionRecord>>;
@@ -27,6 +29,13 @@ export type ActionStore = {
   remove: (project: ProjectID, id: string) => EngineReply<boolean>;
   nameTaken: (project: ProjectID, name: string) => EngineReply<boolean>;
   triggered: (projects: ProjectID[]) => EngineReply<ActionRecord[]>;
+  matches: (
+    project: ProjectID,
+    matchers: ActionMatcher[],
+    from: Date,
+    to: Date,
+    limit: number,
+  ) => EngineReply<ActionMatch[]>;
   countMatches: (
     project: ProjectID,
     matchers: ActionMatcher[],

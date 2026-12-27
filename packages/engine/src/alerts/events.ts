@@ -194,6 +194,7 @@ export function alertTitle(event: AlertEvent): string {
   if (event.name === "external") return event.alert.title;
   if (event.name === "action.triggered") {
     const { name, mode, matches } = event.action;
+    if (mode === "each") return `${name} on ${event.action.event?.path ?? "a page"}`;
     return mode === "daily"
       ? `First ${name} of the day`
       : `${name} matched ${times(matches)} in an hour`;
@@ -238,7 +239,8 @@ export function alertUrl(event: AlertEvent): Nullable<string> {
 export function alertDetail(event: AlertEvent): string {
   if (event.name === "traffic.anomaly") return anomalyDetail(event.anomaly);
   if (event.name === "action.triggered") {
-    const { matches, from } = event.action;
+    const { matches, from, event: match } = event.action;
+    if (match) return `${match.name} at ${match.at.slice(0, 16).replace("T", " ")} UTC`;
     return `${times(matches)} since ${from.slice(0, 16).replace("T", " ")} UTC`;
   }
   if (event.name === "external") {

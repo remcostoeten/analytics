@@ -14,7 +14,7 @@ export type MatcherDraft = {
   path: string;
 };
 
-export type TriggerMode = "off" | "daily" | "hourly";
+export type TriggerMode = "off" | "daily" | "each" | "hourly";
 
 export type ActionDraft = {
   name: string;
@@ -39,6 +39,7 @@ export const triggerModes = [
   { value: "off", label: "No alert" },
   { value: "daily", label: "First match of the day" },
   { value: "hourly", label: "More than a number in an hour" },
+  { value: "each", label: "Every match, sent hourly" },
 ] as const satisfies readonly { value: TriggerMode; label: string }[];
 
 export function emptyMatcher(kind: MatcherKind = "event"): MatcherDraft {
@@ -90,7 +91,7 @@ export function matchersOf(draft: ActionDraft): ActionMatcher[] {
  * triggerOf({ ...draft, trigger: "hourly", threshold: "20" }); // { mode: "hourly", threshold: 20 }
  */
 export function triggerOf(draft: ActionDraft): Nullable<ActionTrigger> {
-  if (draft.trigger === "daily") return { mode: "daily" };
+  if (draft.trigger === "daily" || draft.trigger === "each") return { mode: draft.trigger };
   const threshold = Number(draft.threshold);
   if (draft.trigger === "off" || !Number.isInteger(threshold) || threshold < 0) return null;
   return { mode: "hourly", threshold };

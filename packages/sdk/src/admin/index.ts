@@ -7,7 +7,7 @@ export type {
   ReleasesAdmin,
   WebUrl,
 } from "@spoar/client";
-export { discord, mail, webhook } from "@spoar/client";
+export { discord, mail, slack, webhook } from "@spoar/client";
 export type {
   ActionsAdmin,
   SegmentsAdmin,
@@ -16,6 +16,7 @@ export type {
   AlertsAdmin,
   Dimension,
   DiscordTarget,
+  SlackTarget,
   Email,
   ExternalAlertInput,
   HttpsUrl,

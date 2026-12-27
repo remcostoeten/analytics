@@ -32,7 +32,7 @@ export type {
   Visibility,
 } from "./access";
 export type { AuditRecord, AuditStore, NewAuditRecord } from "./audit";
-export type { ActionRecord, ActionStore, NewAction } from "./actions";
+export type { ActionMatch, ActionRecord, ActionStore, NewAction } from "./actions";
 export type { NewSegment, SegmentRecord, SegmentStore } from "./segments";
 export type { ShareLinkRecord, ShareLinkStore } from "./share-links";
 export type { BoardRecord, InsightRecord, InsightStore, NewBoard, NewInsight } from "./insights";

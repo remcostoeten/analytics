@@ -2,7 +2,7 @@ import { ok } from "@spoar/shared/result";
 import type { ProjectID } from "@spoar/shared/semantic";
 
 import { webhookSecret } from "../alerts/sign-body";
-import { sameSpec } from "../alerts/target-spec";
+import { isQuiet, sameSpec } from "../alerts/target-spec";
 import type {
   AlertStore,
   DeliveryBatch,
@@ -185,12 +185,32 @@ export function memoryAlerts(
         .slice(0, limit);
       for (const delivery of due) {
         const target = stored.targets.find((candidate) => candidate.id === delivery.targetId);
-        if (!target?.enabled) continue;
+        if (!target?.enabled || isQuiet(target.quiet, now)) continue;
         const batch = batches.get(target.id) ?? { target, deliveries: [] };
         batch.deliveries.push(delivery);
         batches.set(target.id, batch);
       }
       return ok([...batches.values()]);
+    },
+    resend: async (project, delivery, now) => {
+      const index = stored.deliveries.findIndex(
+        (entry) =>
+          entry.id === delivery &&
+          entry.status === "failed" &&
+          stored.targets.some(
+            (target) => target.id === entry.targetId && target.projectId === project,
+          ),
+      );
+      const found = stored.deliveries[index];
+      if (!found) return ok(false);
+      stored.deliveries[index] = {
+        ...found,
+        status: "pending",
+        attempts: 0,
+        lastError: null,
+        nextAttemptAt: now,
+      };
+      return ok(true);
     },
     settle: async (outcomes) => {
       for (const outcome of outcomes) {

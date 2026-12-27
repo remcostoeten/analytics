@@ -7,6 +7,7 @@ import type {
   ChannelName,
   IssueAlert,
   SendExternalAlert,
+  ResentDelivery,
   TargetInput,
   TargetState,
 } from "@spoar/contract";
@@ -34,6 +35,7 @@ const isStatus = isOneOf(DeliveryStatus);
 function toSpec(input: TargetInput): TargetSpec {
   const base = {
     name: input.name ?? input.channel,
+    quiet: input.quiet ?? null,
     on: input.on ?? [...defaultAlertEvents],
     enabled: input.enabled ?? true,
   };
@@ -83,6 +85,7 @@ function shapeTarget(plugin: AlertsPlugin, target: TargetRecord): AlertTarget {
     name: target.name,
     on: target.on,
     enabled: target.enabled,
+    quiet: target.quiet ?? null,
     state,
     stateReason,
     createdAt: target.createdAt.toISOString(),
@@ -366,4 +369,25 @@ export async function sendExternal(
   now: Date,
 ): EngineReply<ExternalAlertRun> {
   return sendExternalAlert(deps.plugin, deps.store, project, body, now);
+}
+
+/**
+ * @name resendDelivery
+ * @description Puts a failed delivery back in the queue with its attempts reset, so the next
+ * alerts run sends it. `NOT_FOUND` when the project has no failed delivery with this id.
+ *
+ * @example
+ * await resendDelivery(deps, "skriuw", "42", new Date());
+ */
+export async function resendDelivery(
+  deps: AlertsDeps,
+  project: ProjectID,
+  delivery: string,
+  now: Date,
+): EngineReply<ResentDelivery["data"]> {
+  const resent = await deps.store.resend(project, delivery, now);
+  if (!resent.ok) return resent;
+  return resent.value
+    ? ok({ id: delivery, status: "pending" })
+    : err(engineError("NOT_FOUND", "No failed delivery with this id in this project"));
 }

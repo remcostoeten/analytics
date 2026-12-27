@@ -48,3 +48,7 @@ export type {
   RetryPolicy,
   TransportName,
 } from "./types";
+export { slack } from "./channels/slack";
+export type { SlackOptions } from "./channels/slack";
+export { renderSlack } from "./render-slack";
+export type { SlackMessage } from "./render-slack";
