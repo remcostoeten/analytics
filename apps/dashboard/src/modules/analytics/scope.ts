@@ -19,13 +19,14 @@ export function viewScope(
   state: ViewState,
 ): ProjectScope {
   const projectScope = api.project(project);
-  return (
+  const filtered = (
     state.range
       ? projectScope.between(state.range.from, state.range.to)
       : projectScope.period(state.period)
   )
     .traffic(state.bots ? "all" : "human")
     .where(state.filters);
+  return state.segment ? filtered.segment(state.segment) : filtered;
 }
 
 /**

@@ -38,6 +38,7 @@ export type ViewState = {
   bots: boolean;
   split: Nullable<FilterDimension>;
   filters: ViewFilters;
+  segment?: string | undefined;
   percentile: Percentile;
   status: IssueStatus;
   items: ListSize;
@@ -122,6 +123,7 @@ export function readViewState(params: SearchParams): ViewState {
     bots: single(params.bots) === "include",
     split: isDimension(split) ? split : null,
     filters,
+    segment: single(params.segment) || undefined,
     percentile: isPercentile(percentile) ? percentile : defaults.percentile,
     status: isIssueStatus(status) ? status : defaults.status,
     items: isListSize(items) ? items : defaults.items,
@@ -146,6 +148,7 @@ export function viewQuery(state: ViewState) {
   if (state.period !== defaults.period) query.set("period", state.period);
   if (state.bots) query.set("bots", "include");
   if (state.split) query.set("split", state.split);
+  if (state.segment) query.set("segment", state.segment);
   for (const { value } of dimensions) {
     const filter = state.filters[value];
     if (filter) query.set(value, filter);
@@ -165,7 +168,7 @@ export function viewQuery(state: ViewState) {
  * clearFiltersHref("/projects/site/visitors", state); // "/projects/site/visitors?period=30d"
  */
 export function clearFiltersHref(path: string, state: ViewState) {
-  return `${path}${viewQuery({ ...state, filters: {} })}`;
+  return `${path}${viewQuery({ ...state, filters: {}, segment: undefined })}`;
 }
 
 /**
@@ -207,7 +210,7 @@ export function withFilter(
  * hasFilters(withFilter(state, "country", "NL")); // true
  */
 export function hasFilters(state: ViewState) {
-  return Object.keys(state.filters).length > 0;
+  return Object.keys(state.filters).length > 0 || state.segment !== undefined;
 }
 
 /**

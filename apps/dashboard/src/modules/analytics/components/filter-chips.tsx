@@ -69,6 +69,15 @@ export function FilterChips({
           href={`${path}${query({ ...state, bots: true })}`}
         />
       )}
+      {state.segment ? (
+        <Chip
+          field="Segment"
+          operator="is"
+          value={state.segment}
+          href={`${path}${query({ ...state, segment: undefined })}`}
+          inactive={inactive.length > 0}
+        />
+      ) : null}
       {active.map(({ dimension, filter }) => {
         const negated = filter.startsWith("!");
         const value = negated ? filter.slice(1) : filter;

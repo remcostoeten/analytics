@@ -20,6 +20,7 @@ import { useProjectView } from "../use-view";
 import { viewQuery } from "../view-state";
 import type { ViewState } from "../view-state";
 import { AddFilter } from "./add-filter";
+import { SegmentMenu } from "./segment-menu";
 import { CountrySection, SourcesSection } from "./breakdown-sections";
 import { FilterChips } from "./filter-chips";
 import { MetricRail } from "./metric-rail";
@@ -93,7 +94,10 @@ export function AnalyticsView() {
           live={{ project, href: `${base}/realtime` }}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <AddFilter path={path} state={state} />
+            <div className="flex flex-wrap items-center gap-2">
+              <AddFilter path={path} state={state} />
+              <SegmentMenu project={project} path={path} state={state} />
+            </div>
             <ReportControls project={project} path={path} state={state} />
             <PeriodSelect path={path} state={state} />
           </div>
