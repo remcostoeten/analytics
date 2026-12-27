@@ -114,3 +114,15 @@ describe("observeAnthropic", () => {
     });
   });
 });
+
+describe("server flush", () => {
+  test("waits for a send already on its way", async () => {
+    const { sent, analytics } = recorder();
+    void analytics.track("signup", {});
+    await Promise.resolve();
+    await Promise.resolve();
+    await analytics.flush();
+
+    expect(sent.map((event) => event.name)).toEqual(["signup"]);
+  });
+});
