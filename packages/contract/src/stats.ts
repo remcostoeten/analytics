@@ -74,6 +74,7 @@ export const builtInDimensions = [
   "bot_reason",
   "release",
   "project",
+  "action",
 ] as const;
 
 const Scope = {

@@ -28,6 +28,7 @@ const knownEvents = {
   "release.regression": true,
   "traffic.anomaly": true,
   external: true,
+  "action.triggered": true,
 } satisfies { [Name in AlertEventName]: true };
 // "sha256=" followed by 64 lowercase hex digits, the HMAC-SHA256 of "<timestamp>.<body>".
 const signaturePattern = /^sha256=([0-9a-f]{64})$/;
@@ -74,6 +75,14 @@ function readEvent(value: Json): AlertEvent | null {
       !isRecord(value.anomaly) ||
       typeof value.anomaly.id !== "string" ||
       typeof value.anomaly.observed !== "number"
+    ) {
+      return null;
+    }
+  } else if (value.name === "action.triggered") {
+    if (
+      !isRecord(value.action) ||
+      typeof value.action.id !== "string" ||
+      typeof value.action.matches !== "number"
     ) {
       return null;
     }

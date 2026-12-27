@@ -28,6 +28,7 @@ export { discord, mail, webhook } from "./admin/targets";
 export type { AlertsAdmin, ExternalAlertInput } from "./admin/targets";
 export type { GoogleAdmin } from "./admin/google";
 export type { AuditAdmin } from "./admin/audit";
+export type { ActionsAdmin } from "./admin/actions";
 export type { MembersAdmin } from "./admin/members";
 export type { TokensAdmin } from "./admin/tokens";
 export type {

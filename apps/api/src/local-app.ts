@@ -111,6 +111,7 @@ export function localApp({
       perMinute: queriesPerMinute,
     },
     annotations: stores.annotations,
+    actions: stores.actions,
     authHandler: null,
     ...(widgetReportsPerMinute === undefined
       ? {}

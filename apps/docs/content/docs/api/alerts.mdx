@@ -11,7 +11,7 @@ There are two parts. Whoever runs the API turns alerts on in `apps/api/analytics
 | Word | Means |
 | --- | --- |
 | plugin | An opt-in part of the API, listed in the config: `alerts()` |
-| alert event | Something worth telling: `issue.new`, `issue.regression`, `speed.drop`, `release.regression`, `traffic.anomaly` |
+| alert event | Something worth telling: `issue.new`, `issue.regression`, `speed.drop`, `release.regression`, `traffic.anomaly`, `external`, [`action.triggered`](/docs/api/actions#alerts) |
 | channel | A way to send alerts, enabled in the config: `mail()`, `webhook()`, `discord()` |
 | target | Where one project's alerts go on one channel: recipients or a URL, and the events it wants |
 | transport | How mail leaves the deployment: `smtp(url)` or `resend(key)` |

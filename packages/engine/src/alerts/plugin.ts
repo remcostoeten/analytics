@@ -7,11 +7,13 @@ import type { EngineError } from "../errors";
 import type { AlertStore } from "../ports/alerts";
 import type { SavedAnomaly } from "../ports/anomalies";
 import type { IssueStore } from "../ports/issues";
+import type { ActionStore } from "../ports/actions";
 import type { ReleaseStore } from "../ports/releases";
 import type { SpeedStore } from "../ports/speed";
 import { dispatchAlerts } from "./dispatch";
 import type { DispatchSummary } from "./dispatch";
 import type { AlertLinks } from "./links";
+import { queueActionAlerts } from "./queue-actions";
 import { queueAnomalyAlerts } from "./queue-anomalies";
 import { queueIssueAlerts } from "./queue-issues";
 import { defaultReleaseRegression, queueReleaseAlerts } from "./queue-releases";
@@ -135,6 +137,27 @@ export async function runReleaseAlerts(
     rules: plugin.releaseRegression,
   });
   return worse.ok ? ok({ queued: worse.value.queued }) : worse;
+}
+
+/**
+ * @name runActionAlerts
+ * @description Queues an `action.triggered` for each action whose trigger fired. The alerts job
+ * runs it before it sends what is due.
+ *
+ * @example
+ * await runActionAlerts(plugin, { actions, alerts: store, links: apiLinks(apiUrl) }, new Date());
+ */
+export async function runActionAlerts(
+  plugin: AlertsPlugin,
+  job: { actions: ActionStore; alerts: AlertStore; links: AlertLinks },
+  now: Date,
+): Promise<Result<{ queued: number }, EngineError>> {
+  const fired = await queueActionAlerts(job.actions, job.alerts, {
+    links: job.links,
+    channels: plugin.channels.map((channel) => channel.name),
+    now,
+  });
+  return fired.ok ? ok({ queued: fired.value.queued }) : fired;
 }
 
 /**

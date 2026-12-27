@@ -1,5 +1,6 @@
 import { createClient } from "@spoar/client";
 import type {
+  ActionsAdmin,
   AlertsAdmin,
   AnnotationsAdmin,
   BreakdownOptions,
@@ -57,6 +58,7 @@ export type ReadsAdmin<Projects extends string> = {
 export type Admin<Projects extends string> = ReadsAdmin<Projects> & {
   alerts: AlertsAdmin<Projects>;
   annotations: AnnotationsAdmin<Projects>;
+  actions: ActionsAdmin<Projects>;
   releases: ReleasesAdmin<Projects>;
   projects: Omit<ProjectsAdmin<Projects>, "remove">;
   tokens: TokensAdmin;
@@ -98,6 +100,7 @@ export function createAdmin<Projects extends string = string>(
     issues: (project, options = {}) => client.project(project).issues(options),
     alerts: client.alerts,
     annotations: client.annotations,
+    actions: client.actions,
     releases: client.releases,
     projects: client.projects,
     tokens: client.tokens,

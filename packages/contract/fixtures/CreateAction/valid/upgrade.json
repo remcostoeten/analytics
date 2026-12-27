@@ -1,0 +1,1 @@
+{ "name": "upgrade-click", "matchers": [{ "autocapture": { "selector": "button[id=\"upgrade\"]" } }] }
