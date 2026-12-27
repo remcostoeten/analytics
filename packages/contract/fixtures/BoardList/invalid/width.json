@@ -1,0 +1,16 @@
+{
+  "expectedPath": "/data/0/items/0/width",
+  "value": {
+    "data": [
+      {
+        "id": "brd_1",
+        "name": "Launch",
+        "items": [{ "insight": "ins_1", "width": "third" }],
+        "public": false,
+        "createdAt": "2026-12-27T17:00:00.000Z",
+        "updatedAt": "2026-12-27T17:00:00.000Z"
+      }
+    ],
+    "nextCursor": null
+  }
+}

@@ -1,0 +1,1 @@
+{ "name": "Visitors", "kind": "trend", "query": { "period": "30d", "metric": "visitors" }, "chart": "line" }

@@ -1,4 +1,11 @@
-import type { ActionStore, AnnotationStore, Engine, Logger, OpsStore } from "@spoar/engine";
+import type {
+  ActionStore,
+  AnnotationStore,
+  Engine,
+  InsightStore,
+  Logger,
+  OpsStore,
+} from "@spoar/engine";
 import type { Nullable } from "@spoar/shared/semantic";
 import { Elysia } from "elysia";
 import type { ElysiaAdapter } from "elysia";
@@ -9,6 +16,7 @@ import type { AccessDeps } from "./access/types";
 import { adminModule } from "./modules/admin/route";
 import { alertsModule } from "./modules/alerts/route";
 import { actionsModule } from "./modules/actions/route";
+import { insightsModule } from "./modules/insights/route";
 import { segmentsModule } from "./modules/segments/route";
 import { annotationsModule } from "./modules/annotations/route";
 import { anomaliesModule } from "./modules/anomalies/route";
@@ -71,6 +79,7 @@ export type AppOptions = {
   query: QueryOptions;
   annotations: AnnotationStore;
   actions?: Nullable<ActionStore>;
+  insights?: Nullable<InsightStore>;
   anomalies?: Nullable<AnomaliesDeps>;
   authHandler: Nullable<(request: Request) => Promise<Response>>;
   ops?: Nullable<OpsStore>;
@@ -199,6 +208,15 @@ export function createApp(options: AppOptions) {
       options.reads.segments
         ? segmentsModule(options.access, options.reads.segments, options.docsBase)
         : new Elysia({ name: "segments-off" }),
+    )
+    .use(
+      options.insights
+        ? insightsModule(
+            options.access,
+            { store: options.insights, saved: options.query?.saved ?? null, clock: options.clock },
+            options.docsBase,
+          )
+        : new Elysia({ name: "insights-off" }),
     )
     .use(
       releasesModule(

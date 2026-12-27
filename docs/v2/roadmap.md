@@ -23,7 +23,7 @@ Still not planned: goals, funnels, experiment statistics, feature flags, click h
 - [x] Actions: matchers compiled to SQL, `action` dimension and filter (#222)
 - [x] Actions: dashboard (#223)
 - [x] Actions: alert trigger (#224)
-- [ ] Insights and boards: tables and routes (#229)
+- [x] Insights and boards: tables and routes (#229)
 - [ ] Insight builder (#230)
 - [ ] Boards and the public board (#231)
 

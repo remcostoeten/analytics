@@ -76,6 +76,10 @@
       "description": "Saved filter sets"
     },
     {
+      "name": "Insights",
+      "description": "Saved reads and boards"
+    },
+    {
       "name": "Anomalies",
       "description": "Daily traffic jumps and drops with what explains them"
     },
@@ -34011,6 +34015,2418 @@
           }
         },
         "operationId": "deleteV2ProjectsByProjectSegmentsBySegment"
+      }
+    },
+    "/v2/projects/{project}/insights": {
+      "get": {
+        "summary": "List insights",
+        "description": "For members and tokens of the project. `problem` names why stored parameters no longer validate; such an insight should not be run.",
+        "tags": [
+          "Insights"
+        ],
+        "security": [
+          {},
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "kind",
+                          "query",
+                          "chart",
+                          "savedQuery",
+                          "problem",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "minLength": 1,
+                            "maxLength": 128,
+                            "type": "string"
+                          },
+                          "name": {
+                            "minLength": 1,
+                            "maxLength": 120,
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "trend",
+                              "breakdown",
+                              "paths",
+                              "retention",
+                              "stickiness",
+                              "lifecycle",
+                              "sql"
+                            ],
+                            "description": "The read the insight runs: `trend` is `timeseries`, `breakdown`, `paths`, `retention`, `stickiness` and `lifecycle` their routes, `sql` a saved query."
+                          },
+                          "query": {
+                            "maxProperties": 30,
+                            "description": "The query parameters of the route the kind names, such as `period`, `metric`, `dimension`, `filter[country]` and `segment`.",
+                            "type": "object",
+                            "patternProperties": {
+                              "^(.*)$": {
+                                "maxLength": 512,
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "chart": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "table",
+                              "line",
+                              "bar"
+                            ],
+                            "description": "How the query page draws the result."
+                          },
+                          "savedQuery": {
+                            "minLength": 1,
+                            "maxLength": 128,
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "problem": {
+                            "description": "Why the stored query no longer validates against its route; such an insight is not run.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "description": "ISO 8601 timestamp in UTC.",
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "format": "date-time",
+                            "description": "ISO 8601 timestamp in UTC.",
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "nextCursor": {
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectInsights"
+      },
+      "post": {
+        "summary": "Save an insight",
+        "description": "A `kind` and the query parameters of its route. Parameters the route would refuse are `400`; a `sql` insight names a saved query.",
+        "tags": [
+          "Insights"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "examples": [
+                  {
+                    "name": "Visitors",
+                    "kind": "trend",
+                    "query": {
+                      "period": "30d",
+                      "metric": "visitors"
+                    },
+                    "chart": "line"
+                  }
+                ],
+                "type": "object",
+                "required": [
+                  "name",
+                  "kind",
+                  "query"
+                ],
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "trend",
+                      "breakdown",
+                      "paths",
+                      "retention",
+                      "stickiness",
+                      "lifecycle",
+                      "sql"
+                    ],
+                    "description": "The read the insight runs: `trend` is `timeseries`, `breakdown`, `paths`, `retention`, `stickiness` and `lifecycle` their routes, `sql` a saved query."
+                  },
+                  "query": {
+                    "maxProperties": 30,
+                    "description": "The query parameters of the route the kind names, such as `period`, `metric`, `dimension`, `filter[country]` and `segment`.",
+                    "type": "object",
+                    "patternProperties": {
+                      "^(.*)$": {
+                        "maxLength": 512,
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "chart": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "table",
+                      "line",
+                      "bar"
+                    ],
+                    "description": "How the query page draws the result."
+                  },
+                  "savedQuery": {
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "examples": [
+                  {
+                    "name": "Visitors",
+                    "kind": "trend",
+                    "query": {
+                      "period": "30d",
+                      "metric": "visitors"
+                    },
+                    "chart": "line"
+                  }
+                ],
+                "type": "object",
+                "required": [
+                  "name",
+                  "kind",
+                  "query"
+                ],
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "trend",
+                      "breakdown",
+                      "paths",
+                      "retention",
+                      "stickiness",
+                      "lifecycle",
+                      "sql"
+                    ],
+                    "description": "The read the insight runs: `trend` is `timeseries`, `breakdown`, `paths`, `retention`, `stickiness` and `lifecycle` their routes, `sql` a saved query."
+                  },
+                  "query": {
+                    "maxProperties": 30,
+                    "description": "The query parameters of the route the kind names, such as `period`, `metric`, `dimension`, `filter[country]` and `segment`.",
+                    "type": "object",
+                    "patternProperties": {
+                      "^(.*)$": {
+                        "maxLength": 512,
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "chart": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "table",
+                      "line",
+                      "bar"
+                    ],
+                    "description": "How the query page draws the result."
+                  },
+                  "savedQuery": {
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "examples": [
+                  {
+                    "name": "Visitors",
+                    "kind": "trend",
+                    "query": {
+                      "period": "30d",
+                      "metric": "visitors"
+                    },
+                    "chart": "line"
+                  }
+                ],
+                "type": "object",
+                "required": [
+                  "name",
+                  "kind",
+                  "query"
+                ],
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "trend",
+                      "breakdown",
+                      "paths",
+                      "retention",
+                      "stickiness",
+                      "lifecycle",
+                      "sql"
+                    ],
+                    "description": "The read the insight runs: `trend` is `timeseries`, `breakdown`, `paths`, `retention`, `stickiness` and `lifecycle` their routes, `sql` a saved query."
+                  },
+                  "query": {
+                    "maxProperties": 30,
+                    "description": "The query parameters of the route the kind names, such as `period`, `metric`, `dimension`, `filter[country]` and `segment`.",
+                    "type": "object",
+                    "patternProperties": {
+                      "^(.*)$": {
+                        "maxLength": 512,
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "chart": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "table",
+                      "line",
+                      "bar"
+                    ],
+                    "description": "How the query page draws the result."
+                  },
+                  "savedQuery": {
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Response for status 201",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "kind",
+                        "query",
+                        "chart",
+                        "savedQuery",
+                        "problem",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "type": "string"
+                        },
+                        "name": {
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "trend",
+                            "breakdown",
+                            "paths",
+                            "retention",
+                            "stickiness",
+                            "lifecycle",
+                            "sql"
+                          ],
+                          "description": "The read the insight runs: `trend` is `timeseries`, `breakdown`, `paths`, `retention`, `stickiness` and `lifecycle` their routes, `sql` a saved query."
+                        },
+                        "query": {
+                          "maxProperties": 30,
+                          "description": "The query parameters of the route the kind names, such as `period`, `metric`, `dimension`, `filter[country]` and `segment`.",
+                          "type": "object",
+                          "patternProperties": {
+                            "^(.*)$": {
+                              "maxLength": 512,
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "chart": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "table",
+                            "line",
+                            "bar"
+                          ],
+                          "description": "How the query page draws the result."
+                        },
+                        "savedQuery": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "problem": {
+                          "description": "Why the stored query no longer validates against its route; such an insight is not run.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postV2ProjectsByProjectInsights"
+      }
+    },
+    "/v2/projects/{project}/insights/{insight}": {
+      "patch": {
+        "summary": "Change an insight",
+        "description": "Changes the fields sent.",
+        "tags": [
+          "Insights"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "insight",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "description": "The insight id (`ins_...`).",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "examples": [
+                  {
+                    "name": "Visitors",
+                    "kind": "trend",
+                    "query": {
+                      "period": "30d",
+                      "metric": "visitors"
+                    },
+                    "chart": "line"
+                  }
+                ],
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "trend",
+                      "breakdown",
+                      "paths",
+                      "retention",
+                      "stickiness",
+                      "lifecycle",
+                      "sql"
+                    ],
+                    "description": "The read the insight runs: `trend` is `timeseries`, `breakdown`, `paths`, `retention`, `stickiness` and `lifecycle` their routes, `sql` a saved query."
+                  },
+                  "query": {
+                    "maxProperties": 30,
+                    "description": "The query parameters of the route the kind names, such as `period`, `metric`, `dimension`, `filter[country]` and `segment`.",
+                    "type": "object",
+                    "patternProperties": {
+                      "^(.*)$": {
+                        "maxLength": 512,
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "chart": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "table",
+                      "line",
+                      "bar"
+                    ],
+                    "description": "How the query page draws the result."
+                  },
+                  "savedQuery": {
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "minProperties": 1
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "examples": [
+                  {
+                    "name": "Visitors",
+                    "kind": "trend",
+                    "query": {
+                      "period": "30d",
+                      "metric": "visitors"
+                    },
+                    "chart": "line"
+                  }
+                ],
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "trend",
+                      "breakdown",
+                      "paths",
+                      "retention",
+                      "stickiness",
+                      "lifecycle",
+                      "sql"
+                    ],
+                    "description": "The read the insight runs: `trend` is `timeseries`, `breakdown`, `paths`, `retention`, `stickiness` and `lifecycle` their routes, `sql` a saved query."
+                  },
+                  "query": {
+                    "maxProperties": 30,
+                    "description": "The query parameters of the route the kind names, such as `period`, `metric`, `dimension`, `filter[country]` and `segment`.",
+                    "type": "object",
+                    "patternProperties": {
+                      "^(.*)$": {
+                        "maxLength": 512,
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "chart": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "table",
+                      "line",
+                      "bar"
+                    ],
+                    "description": "How the query page draws the result."
+                  },
+                  "savedQuery": {
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "minProperties": 1
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "examples": [
+                  {
+                    "name": "Visitors",
+                    "kind": "trend",
+                    "query": {
+                      "period": "30d",
+                      "metric": "visitors"
+                    },
+                    "chart": "line"
+                  }
+                ],
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "trend",
+                      "breakdown",
+                      "paths",
+                      "retention",
+                      "stickiness",
+                      "lifecycle",
+                      "sql"
+                    ],
+                    "description": "The read the insight runs: `trend` is `timeseries`, `breakdown`, `paths`, `retention`, `stickiness` and `lifecycle` their routes, `sql` a saved query."
+                  },
+                  "query": {
+                    "maxProperties": 30,
+                    "description": "The query parameters of the route the kind names, such as `period`, `metric`, `dimension`, `filter[country]` and `segment`.",
+                    "type": "object",
+                    "patternProperties": {
+                      "^(.*)$": {
+                        "maxLength": 512,
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "chart": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "table",
+                      "line",
+                      "bar"
+                    ],
+                    "description": "How the query page draws the result."
+                  },
+                  "savedQuery": {
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "minProperties": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "kind",
+                        "query",
+                        "chart",
+                        "savedQuery",
+                        "problem",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "type": "string"
+                        },
+                        "name": {
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "trend",
+                            "breakdown",
+                            "paths",
+                            "retention",
+                            "stickiness",
+                            "lifecycle",
+                            "sql"
+                          ],
+                          "description": "The read the insight runs: `trend` is `timeseries`, `breakdown`, `paths`, `retention`, `stickiness` and `lifecycle` their routes, `sql` a saved query."
+                        },
+                        "query": {
+                          "maxProperties": 30,
+                          "description": "The query parameters of the route the kind names, such as `period`, `metric`, `dimension`, `filter[country]` and `segment`.",
+                          "type": "object",
+                          "patternProperties": {
+                            "^(.*)$": {
+                              "maxLength": 512,
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "chart": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "table",
+                            "line",
+                            "bar"
+                          ],
+                          "description": "How the query page draws the result."
+                        },
+                        "savedQuery": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "problem": {
+                          "description": "Why the stored query no longer validates against its route; such an insight is not run.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "patchV2ProjectsByProjectInsightsByInsight"
+      },
+      "delete": {
+        "summary": "Delete an insight",
+        "description": "Also takes it off every board.",
+        "tags": [
+          "Insights"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "insight",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "description": "The insight id (`ins_...`).",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response for status 204"
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "deleteV2ProjectsByProjectInsightsByInsight"
+      }
+    },
+    "/v2/projects/{project}/boards": {
+      "get": {
+        "summary": "List boards",
+        "description": "For members and tokens of the project.",
+        "tags": [
+          "Insights"
+        ],
+        "security": [
+          {},
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": [
+                        {
+                          "id": "brd_6f1c2a9e4b7d8c31",
+                          "name": "Launch",
+                          "items": [
+                            {
+                              "insight": "ins_1",
+                              "width": "full"
+                            }
+                          ],
+                          "public": true,
+                          "createdAt": "2026-12-27T17:00:00.000Z",
+                          "updatedAt": "2026-12-27T17:00:00.000Z"
+                        }
+                      ],
+                      "nextCursor": null
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "items",
+                          "public",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "minLength": 1,
+                            "maxLength": 128,
+                            "type": "string"
+                          },
+                          "name": {
+                            "minLength": 1,
+                            "maxLength": 120,
+                            "type": "string"
+                          },
+                          "items": {
+                            "maxItems": 30,
+                            "description": "The insights on the board, in order.",
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "insight",
+                                "width"
+                              ],
+                              "properties": {
+                                "insight": {
+                                  "minLength": 1,
+                                  "maxLength": 128,
+                                  "type": "string"
+                                },
+                                "width": {
+                                  "type": "string",
+                                  "enum": [
+                                    "half",
+                                    "full"
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "public": {
+                            "description": "The project's public board, at most one: anyone who may read the project sees it.",
+                            "type": "boolean"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "description": "ISO 8601 timestamp in UTC.",
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "format": "date-time",
+                            "description": "ISO 8601 timestamp in UTC.",
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "nextCursor": {
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectBoards"
+      },
+      "post": {
+        "summary": "Create a board",
+        "description": "A `name`, `items` in order with a `width`, and `public`. A public board replaces the project's previous one and holds no SQL insight.",
+        "tags": [
+          "Insights"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "items": {
+                    "maxItems": 30,
+                    "description": "The insights on the board, in order.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "insight",
+                        "width"
+                      ],
+                      "properties": {
+                        "insight": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "type": "string"
+                        },
+                        "width": {
+                          "type": "string",
+                          "enum": [
+                            "half",
+                            "full"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "public": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "items": {
+                    "maxItems": 30,
+                    "description": "The insights on the board, in order.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "insight",
+                        "width"
+                      ],
+                      "properties": {
+                        "insight": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "type": "string"
+                        },
+                        "width": {
+                          "type": "string",
+                          "enum": [
+                            "half",
+                            "full"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "public": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "items": {
+                    "maxItems": 30,
+                    "description": "The insights on the board, in order.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "insight",
+                        "width"
+                      ],
+                      "properties": {
+                        "insight": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "type": "string"
+                        },
+                        "width": {
+                          "type": "string",
+                          "enum": [
+                            "half",
+                            "full"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "public": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Response for status 201",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "items",
+                        "public",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "type": "string"
+                        },
+                        "name": {
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "type": "string"
+                        },
+                        "items": {
+                          "maxItems": 30,
+                          "description": "The insights on the board, in order.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "insight",
+                              "width"
+                            ],
+                            "properties": {
+                              "insight": {
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "type": "string"
+                              },
+                              "width": {
+                                "type": "string",
+                                "enum": [
+                                  "half",
+                                  "full"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "public": {
+                          "description": "The project's public board, at most one: anyone who may read the project sees it.",
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postV2ProjectsByProjectBoards"
+      }
+    },
+    "/v2/projects/{project}/public-board": {
+      "get": {
+        "summary": "The public board",
+        "description": "The project's public board and its insights, for anyone who may read the project. `404` when none is public.",
+        "tags": [
+          "Insights"
+        ],
+        "security": [
+          {},
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "board",
+                        "insights"
+                      ],
+                      "properties": {
+                        "board": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name",
+                            "items",
+                            "public",
+                            "createdAt",
+                            "updatedAt"
+                          ],
+                          "properties": {
+                            "id": {
+                              "minLength": 1,
+                              "maxLength": 128,
+                              "type": "string"
+                            },
+                            "name": {
+                              "minLength": 1,
+                              "maxLength": 120,
+                              "type": "string"
+                            },
+                            "items": {
+                              "maxItems": 30,
+                              "description": "The insights on the board, in order.",
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "insight",
+                                  "width"
+                                ],
+                                "properties": {
+                                  "insight": {
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "type": "string"
+                                  },
+                                  "width": {
+                                    "type": "string",
+                                    "enum": [
+                                      "half",
+                                      "full"
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            "public": {
+                              "description": "The project's public board, at most one: anyone who may read the project sees it.",
+                              "type": "boolean"
+                            },
+                            "createdAt": {
+                              "format": "date-time",
+                              "description": "ISO 8601 timestamp in UTC.",
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "format": "date-time",
+                              "description": "ISO 8601 timestamp in UTC.",
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "insights": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "kind",
+                              "query",
+                              "chart",
+                              "savedQuery",
+                              "problem",
+                              "createdAt",
+                              "updatedAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "type": "string"
+                              },
+                              "name": {
+                                "minLength": 1,
+                                "maxLength": 120,
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "trend",
+                                  "breakdown",
+                                  "paths",
+                                  "retention",
+                                  "stickiness",
+                                  "lifecycle",
+                                  "sql"
+                                ],
+                                "description": "The read the insight runs: `trend` is `timeseries`, `breakdown`, `paths`, `retention`, `stickiness` and `lifecycle` their routes, `sql` a saved query."
+                              },
+                              "query": {
+                                "maxProperties": 30,
+                                "description": "The query parameters of the route the kind names, such as `period`, `metric`, `dimension`, `filter[country]` and `segment`.",
+                                "type": "object",
+                                "patternProperties": {
+                                  "^(.*)$": {
+                                    "maxLength": 512,
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "chart": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "table",
+                                  "line",
+                                  "bar"
+                                ],
+                                "description": "How the query page draws the result."
+                              },
+                              "savedQuery": {
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "problem": {
+                                "description": "Why the stored query no longer validates against its route; such an insight is not run.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "createdAt": {
+                                "format": "date-time",
+                                "description": "ISO 8601 timestamp in UTC.",
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "format": "date-time",
+                                "description": "ISO 8601 timestamp in UTC.",
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectPublic-board"
+      }
+    },
+    "/v2/projects/{project}/boards/{board}": {
+      "patch": {
+        "summary": "Change a board",
+        "description": "Rename, reorder, resize or publish it.",
+        "tags": [
+          "Insights"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "board",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "description": "The board id (`brd_...`).",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "items": {
+                    "maxItems": 30,
+                    "description": "The insights on the board, in order.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "insight",
+                        "width"
+                      ],
+                      "properties": {
+                        "insight": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "type": "string"
+                        },
+                        "width": {
+                          "type": "string",
+                          "enum": [
+                            "half",
+                            "full"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "public": {
+                    "type": "boolean"
+                  }
+                },
+                "minProperties": 1
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "items": {
+                    "maxItems": 30,
+                    "description": "The insights on the board, in order.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "insight",
+                        "width"
+                      ],
+                      "properties": {
+                        "insight": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "type": "string"
+                        },
+                        "width": {
+                          "type": "string",
+                          "enum": [
+                            "half",
+                            "full"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "public": {
+                    "type": "boolean"
+                  }
+                },
+                "minProperties": 1
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "items": {
+                    "maxItems": 30,
+                    "description": "The insights on the board, in order.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "insight",
+                        "width"
+                      ],
+                      "properties": {
+                        "insight": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "type": "string"
+                        },
+                        "width": {
+                          "type": "string",
+                          "enum": [
+                            "half",
+                            "full"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "public": {
+                    "type": "boolean"
+                  }
+                },
+                "minProperties": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "items",
+                        "public",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "type": "string"
+                        },
+                        "name": {
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "type": "string"
+                        },
+                        "items": {
+                          "maxItems": 30,
+                          "description": "The insights on the board, in order.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "insight",
+                              "width"
+                            ],
+                            "properties": {
+                              "insight": {
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "type": "string"
+                              },
+                              "width": {
+                                "type": "string",
+                                "enum": [
+                                  "half",
+                                  "full"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "public": {
+                          "description": "The project's public board, at most one: anyone who may read the project sees it.",
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "patchV2ProjectsByProjectBoardsByBoard"
+      },
+      "delete": {
+        "summary": "Delete a board",
+        "description": "Its insights stay.",
+        "tags": [
+          "Insights"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "board",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "description": "The board id (`brd_...`).",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response for status 204"
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "deleteV2ProjectsByProjectBoardsByBoard"
       }
     },
     "/v2/projects/{project}/releases": {

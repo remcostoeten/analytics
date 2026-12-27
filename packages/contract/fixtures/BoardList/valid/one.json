@@ -1,0 +1,13 @@
+{
+  "data": [
+    {
+      "id": "brd_6f1c2a9e4b7d8c31",
+      "name": "Launch",
+      "items": [{ "insight": "ins_1", "width": "full" }],
+      "public": true,
+      "createdAt": "2026-12-27T17:00:00.000Z",
+      "updatedAt": "2026-12-27T17:00:00.000Z"
+    }
+  ],
+  "nextCursor": null
+}

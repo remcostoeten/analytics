@@ -26,7 +26,11 @@ import type {
   ActionTrigger,
   AuditAction,
   AuditDetail,
+  BoardItem,
   BotReason,
+  ChartType,
+  InsightKind,
+  InsightQuery,
   SegmentFilters,
 } from "@spoar/contract";
 import {
@@ -688,4 +692,30 @@ export const segments = pgTable(
     filters: jsonb("filters").$type<SegmentFilters>().notNull(),
   },
   (table) => [uniqueIndex("segments_project_name_idx").on(table.projectId, table.name)],
+);
+
+export const insights = pgTable(
+  "insights",
+  {
+    ...baseEntity(),
+    projectId: text("project_id").notNull(),
+    name: text("name").notNull(),
+    kind: text("kind").$type<InsightKind>().notNull(),
+    query: jsonb("query").$type<InsightQuery>().notNull(),
+    chart: text("chart").$type<ChartType>(),
+    savedQueryId: text("saved_query_id"),
+  },
+  (table) => [index("insights_project_idx").on(table.projectId, table.name)],
+);
+
+export const boards = pgTable(
+  "boards",
+  {
+    ...baseEntity(),
+    projectId: text("project_id").notNull(),
+    name: text("name").notNull(),
+    items: jsonb("items").$type<BoardItem[]>().notNull(),
+    public: boolean("public").notNull().default(false),
+  },
+  (table) => [index("boards_project_idx").on(table.projectId, table.name)],
 );

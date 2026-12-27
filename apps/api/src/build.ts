@@ -215,6 +215,7 @@ export function buildApi(host: Host) {
     },
     annotations: stores.annotations,
     actions: stores.actions,
+    insights: stores.insights,
     anomalies: { store: stores.anomalies, source: stores.anomalySource },
     authHandler: auth.handler,
     alerts: alertsPlugin

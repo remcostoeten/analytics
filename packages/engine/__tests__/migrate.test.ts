@@ -11,10 +11,10 @@ const legacy = files.slice(0, names.indexOf(baseline) + 1);
 const apply = { dryRun: false, baseline: null };
 
 describe("readMigrations", () => {
-  test("reads 0000 to 0054 in order", () => {
+  test("reads 0000 to 0055 in order", () => {
     expect(names[0]).toBe("0000_create_events");
-    expect(names.at(-1)).toBe("0054_add_segments");
-    expect(names).toHaveLength(55);
+    expect(names.at(-1)).toBe("0055_add_insights_boards");
+    expect(names).toHaveLength(56);
     expect(names).toEqual([...names].sort());
   });
 });
