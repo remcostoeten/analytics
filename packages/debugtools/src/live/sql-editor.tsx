@@ -7,6 +7,7 @@ type Props = {
   value: string;
   keywords: ReadonlySet<string>;
   fill: boolean;
+  placeholder?: string | undefined;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   onChange: (value: string) => void;
   onRun: () => void;
@@ -21,7 +22,15 @@ function indent(target: HTMLTextAreaElement, onChange: (value: string) => void) 
   requestAnimationFrame(() => target.setSelectionRange(selectionStart + 2, selectionStart + 2));
 }
 
-export function SqlEditor({ value, keywords, fill, inputRef, onChange, onRun }: Props) {
+export function SqlEditor({
+  value,
+  keywords,
+  fill,
+  inputRef,
+  onChange,
+  onRun,
+  placeholder = "select count(*) from events where ts >= :from",
+}: Props) {
   const mirror = useRef<HTMLPreElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
   const lines = value.split("\n");
@@ -69,7 +78,7 @@ export function SqlEditor({ value, keywords, fill, inputRef, onChange, onRun }: 
           autoCapitalize="off"
           autoComplete="off"
           aria-label="SQL query"
-          placeholder="select count(*) from events where ts >= :from"
+          placeholder={placeholder}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={onKeyDown}
           onScroll={(event) => {

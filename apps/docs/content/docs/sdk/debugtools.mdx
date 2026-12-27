@@ -215,6 +215,29 @@ On the **SQL** tab, write SQL in the editor and press Run or Ctrl+Enter. `:from`
 
 The console renders in a Shadow DOM root on a `<spoar-debugtools>` element, so your site's CSS and the console's never meet.
 
+## Pipeline mode
+
+The SQL tab has a **SQL** and **Pipeline** toggle. A pipeline reads one source and passes it through stages, and compiles to SQL over the toolbar's time range:
+
+```
+events
+| where name == "signup" and props.seats > 2
+| summarize signups = count() by country, bin(ts, 1d)
+| order by signups desc
+| limit 20
+```
+
+| Stage | Takes |
+| --- | --- |
+| source | `events` or `pageviews` |
+| `where` | Conditions joined by `and`: `==`, `!=`, `>`, `>=`, `<`, `<=`, `contains` |
+| `summarize ... by` | `count()`, `count_distinct`, `sum`, `avg`, `min`, `max`, `p50`, `p75`, `p95`, grouped by fields or `bin(ts, 1h)`, `1d` or `1w` |
+| `project` | The fields to return |
+| `order by` | Fields, each `asc` or `desc` |
+| `limit` | Up to 10000; 1000 by default |
+
+`props.plan` reads one prop. Anything outside this list is an error.
+
 ## Embedding the console
 
 `<Console />` uses plain Tailwind utilities and injects no CSS. In an app on Tailwind v4, import the tokens into your stylesheet:
