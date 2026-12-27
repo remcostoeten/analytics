@@ -1,5 +1,19 @@
 # @spoar/client
 
+## 2.5.0
+
+### Minor Changes
+
+- b79bc80: `insights` and `boards` in the client and `createAdmin` store saved reads and boards per project, and `boards.published(project)` reads the public board.
+- 36919f1: Saved segments: `segments` in the client and `createAdmin` stores named filter sets per project, and `segment(name)` on a scope reads with one.
+- aff4259: `members.transferOwnership(login)` hands the organization to a signed-in member, and `audit.list()` reads who changed members, API tokens and project keys.
+- c28396a: `@spoar/client/react` adds `useClientRead`, which gives any client read, admin reads included, as React state with `refresh`.
+- 4f8ac83: `actions` in the client and `createAdmin` defines named actions over stored events, previews what their matchers hit, and reads filter and break down on them with the `action` dimension. Alert targets can subscribe to `action.triggered`.
+- 6daffc7: Alert targets can subscribe to `report.daily` and `report.weekly`, which carry the visitors, pageviews, visits, bounce rate, top pages and top referrers of yesterday or the last seven days.
+- 3af8a4e: `shares` creates and revokes share links, and a client with an `sl_` token reads that project's aggregate numbers; `shares.current()` names the project.
+- 1e12ed8: Alert targets can be on Slack (`slack({ url })`) and take `quiet` hours in UTC, `alerts.resend(project, delivery)` queues a failed delivery again, and an action trigger `{ mode: "each" }` alerts on every match.
+- 4421c4f: `replays()` filters by sessions, page, country, errors and minimum length.
+
 ## 2.4.3
 
 ### Patch Changes
