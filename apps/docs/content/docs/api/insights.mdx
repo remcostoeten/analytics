@@ -1,0 +1,55 @@
+---
+title: Insights and boards
+description: Saved reads of a project, arranged on boards, with one board anyone can see.
+icon: FileCode
+---
+
+An insight is a saved read: which route to run and with which query parameters. A board puts insights in order. Running an insight calls the normal route, so access rules and caching are the same as for any read.
+
+## Insights
+
+| Field | Notes |
+| --- | --- |
+| `kind` | `trend` (`timeseries`), `breakdown`, `paths`, `retention`, `stickiness`, `lifecycle` or `sql` |
+| `query` | The route's query parameters as strings, such as `metric`, `dimension`, `period`, `filter[country]` and `segment` |
+| `chart` | `table`, `line`, `bar` or `null` |
+| `savedQuery` | The id of a saved query, for a `sql` insight |
+| `problem` | Why the stored parameters no longer validate, or `null`. Do not run an insight with a problem |
+
+A `trend` needs `metric`, a `breakdown` needs `dimension` and `paths` needs `page`. Saving parameters the route would refuse is `400`.
+
+## Boards
+
+A board has up to 30 `items`, each `{ "insight": "ins_...", "width": "half" | "full" }`, shown in that order. A project holds up to 20 boards, of which at most one is `public`.
+
+Anyone who may read the project reads its public board, with its insights, at `GET /v2/projects/:project/public-board`. A public board holds no `sql` insight, since anonymous readers cannot run SQL. On a private project only its members see it.
+
+## Routes
+
+| Method | Path | Access |
+| --- | --- | --- |
+| `GET` | `/v2/projects/:project/insights`, `/boards` | Members and tokens of the project |
+| `POST` | `/v2/projects/:project/insights`, `/boards` | Project admin |
+| `PATCH`, `DELETE` | `/v2/projects/:project/insights/:insight`, `/boards/:board` | Project admin |
+| `GET` | `/v2/projects/:project/public-board` | Anyone who may read the project |
+
+From a script:
+
+```ts
+const visitors = await admin.insights.create("example.com", {
+  name: "Visitors",
+  kind: "trend",
+  query: { metric: "visitors", period: "30d" },
+});
+if (visitors.ok) {
+  await admin.boards.create("example.com", {
+    name: "Launch",
+    items: [{ insight: visitors.value.data.id, width: "full" }],
+    public: true,
+  });
+}
+```
+
+## In the dashboard
+
+**Insights** builds one without SQL, with a live preview, and reopens a saved one with its settings. **Boards** arranges them: add, move, widen, rename and publish. The board's date range, filters and segment apply to every insight on it. The public board is at `/dashboard/board/<project>`.

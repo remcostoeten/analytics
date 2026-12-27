@@ -65,6 +65,8 @@ const projectSections = [
   "speed",
   "releases",
   "actions",
+  "insights",
+  "boards",
   "llm",
   "seo",
   "issues",
@@ -263,6 +265,22 @@ export function Sidebar({ projects, projectsKnown, isAdmin, isOwner, signedIn }:
           href: `${projectPath}/visitors`,
           icon: UsersIcon,
           active: section === "visitors" || section === "sessions",
+        },
+      );
+    }
+    if (signedIn) {
+      workspace.push(
+        {
+          label: "Boards",
+          href: `${projectPath}/boards`,
+          icon: GridIcon,
+          active: section === "boards",
+        },
+        {
+          label: "Insights",
+          href: `${projectPath}/insights`,
+          icon: ListIcon,
+          active: section === "insights",
         },
       );
     }

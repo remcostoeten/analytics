@@ -113,6 +113,7 @@ export function localApp({
     },
     annotations: stores.annotations,
     actions: stores.actions,
+    insights: stores.insights,
     authHandler: null,
     ...(widgetReportsPerMinute === undefined
       ? {}

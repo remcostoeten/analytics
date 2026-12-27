@@ -52,6 +52,9 @@ A private project answers 404, not 403, to callers without access, so its name d
 | GET | `/v2/projects/:project/segments` | project | Saved filter sets; pass one to a read as `segment=<name>` |
 | POST | `/v2/projects/:project/segments` | admin | Save one |
 | PATCH, DELETE | `/v2/projects/:project/segments/:segment` | admin | Change or delete one |
+| GET | `/v2/projects/:project/insights`, `boards` | member | Saved reads and boards of the project |
+| POST, PATCH, DELETE | `/v2/projects/:project/insights`, `boards` | admin | Save, change and delete them |
+| GET | `/v2/projects/:project/public-board` | project | The public board with its insights |
 | GET | `/v2/projects/:project/annotations` | project | Annotations that overlap the range, by date, paged |
 | POST | `/v2/projects/:project/annotations` | admin | Add an annotation |
 | PATCH, DELETE | `/v2/projects/:project/annotations/:annotation` | admin | Change or delete one annotation |
