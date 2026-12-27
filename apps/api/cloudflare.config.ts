@@ -2,8 +2,8 @@ import { execFileSync } from "node:child_process";
 
 import { bindings, defineConfig, triggers } from "cf/config";
 
-import { rateLimits } from "./src/rate-limits";
-import { schedules } from "./src/schedules";
+import { rateLimits } from "./src/rate-limits.ts";
+import { schedules } from "./src/schedules.ts";
 
 const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 const hyperdrive = process.env.SPOAR_HYPERDRIVE_ID;
