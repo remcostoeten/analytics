@@ -14,6 +14,10 @@
 		".": {
 			"types": "./src/index.ts",
 			"default": "./src/index.ts"
+		},
+		"./react": {
+			"types": "./src/react/index.ts",
+			"default": "./src/react/index.ts"
 		}
 	},
 	"files": [
@@ -24,6 +28,10 @@
 			".": {
 				"types": "./dist/index.d.mts",
 				"default": "./dist/index.mjs"
+			},
+			"./react": {
+				"types": "./dist/react.d.mts",
+				"default": "./dist/react.mjs"
 			}
 		}
 	},
@@ -32,9 +40,22 @@
 		"typecheck": "tsgo --noEmit",
 		"test": "bun test"
 	},
+	"peerDependencies": {
+		"react": ">=19"
+	},
+	"peerDependenciesMeta": {
+		"react": {
+			"optional": true
+		}
+	},
 	"devDependencies": {
+		"@happy-dom/global-registrator": "20.14.5",
 		"@spoar/contract": "workspace:*",
 		"@spoar/shared": "workspace:*",
+		"@types/react": "19.2.14",
+		"@types/react-dom": "19.2.3",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
 		"tsdown": "catalog:tsdown"
 	}
 }
