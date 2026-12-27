@@ -1,5 +1,6 @@
 import type {
   AuditStore,
+  ShareLinkStore,
   Hasher,
   MemberStore,
   ProjectAdmin,
@@ -23,6 +24,7 @@ export type SessionReader = (headers: Headers) => Promise<Nullable<SignedIn>>;
 export type Caller =
   | { kind: "anonymous" }
   | { kind: "cron" }
+  | { kind: "share"; projectId: ProjectID }
   | { kind: "secret"; projectId: ProjectID }
   | { kind: "user"; signedIn: SignedIn; role: Role; projectIds: Nullable<ProjectID[]> }
   | {
@@ -51,6 +53,7 @@ export type AccessDeps = {
   tokens: TokenStore;
   members: MemberStore;
   audit: AuditStore;
+  shares: ShareLinkStore;
   sessions: SessionReader;
   hasher: Hasher;
   clock: () => Date;

@@ -16,6 +16,7 @@ import type { AccessDeps } from "./access/types";
 import { adminModule } from "./modules/admin/route";
 import { alertsModule } from "./modules/alerts/route";
 import { actionsModule } from "./modules/actions/route";
+import { shareModule } from "./modules/share/route";
 import { insightsModule } from "./modules/insights/route";
 import { segmentsModule } from "./modules/segments/route";
 import { annotationsModule } from "./modules/annotations/route";
@@ -188,6 +189,7 @@ export function createApp(options: AppOptions) {
     )
     .use(setupModule(options.dashboardOrigin, options.docsBase))
     .use(tokensModule(options.access, options.docsBase))
+    .use(shareModule(options.access, options.docsBase))
     .use(
       options.github
         ? membersModule(options.access, options.github, options.docsBase)

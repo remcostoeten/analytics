@@ -189,7 +189,9 @@ export function combinedModule(deps: AccessDeps, options: ReadsOptions, docsBase
   }
 
   function signedIn(caller: Caller): Result<null, EngineError> {
-    return caller.kind === "anonymous" ? err(signInRequired()) : ok(null);
+    return caller.kind === "anonymous" || caller.kind === "share"
+      ? err(signInRequired())
+      : ok(null);
   }
 
   return new Elysia({ name: "combined" })

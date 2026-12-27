@@ -15,6 +15,7 @@ import { readAccess } from "@/modules/session/session";
 import { ConnectionSkeleton } from "@/modules/shell/components/skeletons";
 import { serverClient } from "@/shared/api/server-client";
 import { Heading } from "@/shared/ui/heading";
+import { ShareLinks } from "@/modules/admin/components/share-links";
 import { Tip } from "@/shared/ui/tip";
 
 type Props = { params: Promise<{ project: ProjectID }> };
@@ -91,6 +92,14 @@ export default async function Page({ params }: Props) {
             <KeyCheckSection project={project.id} />
           </Suspense>
           <KeysPanel project={project.id} publicKey={project.publicKey} usage={project.keyUsage} />
+          <h2 className="caps text-muted flex items-center gap-1.5">
+            Share links
+            <Tip label="About share links">
+              Anyone with the link sees this project's totals and charts without signing in. No
+              visitor or event details.
+            </Tip>
+          </h2>
+          <ShareLinks project={project.id} />
           {access.session.role === "owner" ? (
             <DeleteProjectPanel project={project.id} name={project.name} />
           ) : null}

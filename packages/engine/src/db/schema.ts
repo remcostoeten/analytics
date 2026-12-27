@@ -719,3 +719,15 @@ export const boards = pgTable(
   },
   (table) => [index("boards_project_idx").on(table.projectId, table.name)],
 );
+
+export const shareLinks = pgTable(
+  "share_links",
+  {
+    ...baseEntity(),
+    projectId: text("project_id").notNull(),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (table) => [index("share_links_project_idx").on(table.projectId)],
+);

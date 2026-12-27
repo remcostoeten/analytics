@@ -37,6 +37,7 @@ const wholeTables = [
   "segments",
   "insights",
   "boards",
+  "share_links",
 ];
 
 async function purgeDeletedProjects(db: Database, batch: number) {

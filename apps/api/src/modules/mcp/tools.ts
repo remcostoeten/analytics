@@ -635,7 +635,7 @@ export const tools: Tool[] = [
  * mayUse({ kind: "token", scope: "read", ... }, rotateKey); // false
  */
 export function mayUse(caller: Caller, tool: Tool): boolean {
-  if (caller.kind === "anonymous" || caller.kind === "cron" || caller.kind === "secret") {
+  if (caller.kind !== "user" && caller.kind !== "token") {
     return false;
   }
   if (tool.level === "read") return true;

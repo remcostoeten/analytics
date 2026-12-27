@@ -30,6 +30,7 @@ export type { GoogleAdmin } from "./admin/google";
 export type { AuditAdmin } from "./admin/audit";
 export type { ActionsAdmin } from "./admin/actions";
 export type { SegmentsAdmin } from "./admin/segments";
+export type { SharesAdmin } from "./admin/shares";
 export type { BoardsAdmin, InsightsAdmin } from "./admin/insights";
 export type { MembersAdmin } from "./admin/members";
 export type { TokensAdmin } from "./admin/tokens";

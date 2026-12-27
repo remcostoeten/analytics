@@ -30,8 +30,8 @@ Still not planned: goals, funnels, experiment statistics, feature flags, click h
 ## Planned in the docs
 
 - [x] Saved segments: named filter sets per project, usable in reads, insights and the public board
-- [ ] Share links: a revocable read link to one project's aggregate dashboard
-- [ ] Embeds: a shared view that renders inside an iframe
+- [x] Share links: a revocable read link to one project's aggregate dashboard
+- [x] Embeds: a shared view that renders inside an iframe
 - [ ] Alerts: Slack channel, quiet hours per target, resend of a failed delivery
 - [ ] Event webhooks: deliver chosen events to a project's targets
 - [ ] Email reports and daily digests per target

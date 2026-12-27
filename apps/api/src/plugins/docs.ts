@@ -84,6 +84,7 @@ export const apiTags = [
   { name: "Actions", description: "Named definitions over stored events" },
   { name: "Segments", description: "Saved filter sets" },
   { name: "Insights", description: "Saved reads and boards" },
+  { name: "Sharing", description: "Read links without sign-in" },
   { name: "Anomalies", description: "Daily traffic jumps and drops with what explains them" },
   { name: "MCP", description: "The Model Context Protocol server for AI clients" },
   {

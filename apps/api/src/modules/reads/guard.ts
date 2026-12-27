@@ -90,7 +90,7 @@ function cacheControl(cache: Cache, shared: boolean) {
 function readerKey(caller: Caller) {
   if (caller.kind === "user") return `user:${caller.role}:${caller.projectIds?.join(",") ?? "*"}`;
   if (caller.kind === "token") return `token:${caller.projectIds?.join(",") ?? "*"}`;
-  return "anonymous";
+  return caller.kind === "share" ? `share:${caller.projectId}` : "anonymous";
 }
 
 function requestKey(request: Request) {
@@ -139,7 +139,7 @@ export function readGate(options: GateOptions, docsBase: string) {
   const reject = rejectWith(docsBase);
 
   async function limited(request: Request, caller: Caller): Promise<EngineError | null> {
-    if (caller.kind !== "anonymous") return null;
+    if (caller.kind !== "anonymous" && caller.kind !== "share") return null;
     const now = options.clock();
     const ipHash = await hashIp(
       options.hasher,

@@ -14,6 +14,7 @@ export * from "./live";
 export * from "./audit";
 export * from "./members";
 export * from "./segments";
+export * from "./share-links";
 export * from "./projects";
 export * from "./privacy";
 export * from "./query";

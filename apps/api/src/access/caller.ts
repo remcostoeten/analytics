@@ -67,6 +67,15 @@ async function tokenCaller(token: string, kind: TokenKind, deps: AccessDeps): En
   });
 }
 
+async function shareCaller(token: string, deps: AccessDeps): EngineReply<Caller> {
+  const found = await deps.shares.byHash(await deps.hasher.sha256(token));
+  if (!found.ok) return found;
+  if (!found.value) return unauthorized("The share link is not valid");
+  const touched = await deps.shares.touch(found.value.id, deps.clock());
+  if (!touched.ok) return touched;
+  return ok({ kind: "share", projectId: found.value.projectId });
+}
+
 /**
  * @name memberCaller
  * @description The caller for a signed-in user: their role and listed projects, or anonymous when
@@ -86,7 +95,8 @@ export async function memberCaller(signedIn: SignedIn, deps: AccessDeps): Engine
 /**
  * @name resolveCaller
  * @description Who is calling: an API token from `Authorization: Bearer at_...` or a widget token
- * from `Bearer wt_...`, else a signed-in member from the session cookie, else anonymous. An
+ * from `Bearer wt_...`, a share link from `Bearer sl_...`, else a signed-in member from the
+ * session cookie, else anonymous. An
  * unknown or expired token, or a token sent with the other kind's prefix, is `UNAUTHORIZED` rather
  * than anonymous, so a broken script fails loudly. A valid token's `lastUsedAt` is updated.
  *
@@ -95,6 +105,7 @@ export async function memberCaller(signedIn: SignedIn, deps: AccessDeps): Engine
  */
 export async function resolveCaller(headers: Headers, deps: AccessDeps): EngineReply<Caller> {
   const token = bearerToken(headers);
+  if (token?.startsWith("sl_")) return shareCaller(token, deps);
   const kind = tokenKind(token);
   if (token && kind) return tokenCaller(token, kind, deps);
   const signedIn = await deps.sessions(headers);
