@@ -5743,6 +5743,378 @@
         "operationId": "postV2Members"
       }
     },
+    "/v2/admin/audit": {
+      "get": {
+        "summary": "List the audit log",
+        "description": "Owner only. Changes to members, ownership, API tokens and project keys, newest first, with who made them and the fields before and after. Keys and token values are never stored.",
+        "tags": [
+          "Members"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000,
+              "description": "Rows per page, 1 to 100 (default 20), or up to 1000 with `format`.",
+              "anyOf": [
+                {
+                  "format": "integer",
+                  "default": 0,
+                  "type": "string"
+                },
+                {
+                  "minimum": 1,
+                  "maximum": 1000,
+                  "description": "Rows per page, 1 to 100 (default 20), or up to 1000 with `format`.",
+                  "type": "integer"
+                }
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "description": "The opaque `nextCursor` of the previous page.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": [
+                        {
+                          "id": "aud_6f1c2a9e4b7d8c31",
+                          "actor": {
+                            "kind": "user",
+                            "id": "remcostoeten"
+                          },
+                          "action": "member.transfer_ownership",
+                          "target": "octocat",
+                          "before": {
+                            "owner": "remcostoeten"
+                          },
+                          "after": {
+                            "owner": "octocat"
+                          },
+                          "createdAt": "2026-12-27T17:00:00.000Z"
+                        },
+                        {
+                          "id": "aud_0a9b8c7d6e5f4a3b",
+                          "actor": {
+                            "kind": "token",
+                            "id": "tok_01j8z7"
+                          },
+                          "action": "key.rotate",
+                          "target": "example.com",
+                          "before": null,
+                          "after": {
+                            "key": "secret"
+                          },
+                          "createdAt": "2026-12-27T16:00:00.000Z"
+                        }
+                      ],
+                      "nextCursor": null
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "actor",
+                          "action",
+                          "target",
+                          "before",
+                          "after",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "minLength": 1,
+                            "maxLength": 128,
+                            "type": "string"
+                          },
+                          "actor": {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "id"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "user",
+                                  "token"
+                                ]
+                              },
+                              "id": {
+                                "description": "A GitHub login, or the id of an API token.",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "member.add",
+                              "member.update",
+                              "member.remove",
+                              "member.transfer_ownership",
+                              "token.create",
+                              "token.revoke",
+                              "key.rotate"
+                            ]
+                          },
+                          "target": {
+                            "description": "A GitHub login, token id or project id.",
+                            "type": "string"
+                          },
+                          "before": {
+                            "description": "The fields an action changed. Keys and token values are never stored.",
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "owner",
+                                  "admin",
+                                  "analyst",
+                                  "viewer"
+                                ],
+                                "description": "Organization role. `viewer` reads aggregates, `analyst` adds visitor-level data and SQL, `admin` also changes the projects it lists, `owner` can do everything."
+                              },
+                              "projectIds": {
+                                "type": [
+                                  "array",
+                                  "null"
+                                ],
+                                "items": {
+                                  "minLength": 1,
+                                  "maxLength": 128,
+                                  "type": "string"
+                                }
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "read",
+                                  "write",
+                                  "sql",
+                                  "admin"
+                                ],
+                                "description": "Every token reads the projects it lists. `write` also marks releases and sends external alerts on them, for deploy tools; `sql` also runs SQL on them where the project allows it; `admin` also changes them and, with no project list, creates projects and tokens."
+                              },
+                              "expiresAt": {
+                                "format": "date-time",
+                                "description": "ISO 8601 timestamp in UTC.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "public",
+                                  "secret"
+                                ]
+                              },
+                              "owner": {
+                                "description": "The owner's GitHub login.",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "after": {
+                            "description": "The fields an action changed. Keys and token values are never stored.",
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "owner",
+                                  "admin",
+                                  "analyst",
+                                  "viewer"
+                                ],
+                                "description": "Organization role. `viewer` reads aggregates, `analyst` adds visitor-level data and SQL, `admin` also changes the projects it lists, `owner` can do everything."
+                              },
+                              "projectIds": {
+                                "type": [
+                                  "array",
+                                  "null"
+                                ],
+                                "items": {
+                                  "minLength": 1,
+                                  "maxLength": 128,
+                                  "type": "string"
+                                }
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "read",
+                                  "write",
+                                  "sql",
+                                  "admin"
+                                ],
+                                "description": "Every token reads the projects it lists. `write` also marks releases and sends external alerts on them, for deploy tools; `sql` also runs SQL on them where the project allows it; `admin` also changes them and, with no project list, creates projects and tokens."
+                              },
+                              "expiresAt": {
+                                "format": "date-time",
+                                "description": "ISO 8601 timestamp in UTC.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "public",
+                                  "secret"
+                                ]
+                              },
+                              "owner": {
+                                "description": "The owner's GitHub login.",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "description": "ISO 8601 timestamp in UTC.",
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "nextCursor": {
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2AdminAudit"
+      }
+    },
     "/v2/members/lookup/{login}": {
       "get": {
         "summary": "Look a GitHub login up",
@@ -6315,6 +6687,206 @@
           }
         },
         "operationId": "deleteV2MembersByLogin"
+      }
+    },
+    "/v2/members/{login}/transfer-ownership": {
+      "post": {
+        "summary": "Transfer the ownership",
+        "description": "Owner only. The member becomes the owner and you become an admin of every project, in one statement. `409` when the member has not signed in yet or already owns.",
+        "tags": [
+          "Members"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "login",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "description": "A GitHub login from `GET /v2/members`.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": {
+                        "login": "octocat",
+                        "githubId": "583231",
+                        "role": "analyst",
+                        "projectIds": [
+                          "docs"
+                        ],
+                        "joined": false,
+                        "addedAt": "2026-10-13T09:00:00.000Z",
+                        "lastSignInAt": null
+                      }
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "description": "A GitHub login that may sign in, with the role and projects it holds.",
+                      "type": "object",
+                      "required": [
+                        "login",
+                        "githubId",
+                        "role",
+                        "projectIds",
+                        "joined",
+                        "addedAt",
+                        "lastSignInAt"
+                      ],
+                      "properties": {
+                        "login": {
+                          "minLength": 1,
+                          "maxLength": 39,
+                          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$",
+                          "description": "A GitHub login, checked against GitHub before it is stored.",
+                          "type": "string"
+                        },
+                        "githubId": {
+                          "minLength": 1,
+                          "description": "GitHub's numeric account id as text. Sign-in only admits this id, so a renamed login cannot be claimed by someone else. Null on entries from before ids were stored, until the first sign-in.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "admin",
+                            "analyst",
+                            "viewer"
+                          ],
+                          "description": "Organization role. `viewer` reads aggregates, `analyst` adds visitor-level data and SQL, `admin` also changes the projects it lists, `owner` can do everything."
+                        },
+                        "projectIds": {
+                          "description": "The projects the member may use. Null means every project; empty means none.",
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "items": {
+                            "minLength": 1,
+                            "maxLength": 128,
+                            "type": "string"
+                          }
+                        },
+                        "joined": {
+                          "description": "Whether the person has signed in yet.",
+                          "type": "boolean"
+                        },
+                        "addedAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        },
+                        "lastSignInAt": {
+                          "format": "date-time",
+                          "description": "When the member last signed in. Null until the first sign-in.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postV2MembersByLoginTransfer-ownership"
       }
     },
     "/v2/projects/{project}/stats": {

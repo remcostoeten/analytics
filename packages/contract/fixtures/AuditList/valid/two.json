@@ -1,0 +1,23 @@
+{
+  "data": [
+    {
+      "id": "aud_6f1c2a9e4b7d8c31",
+      "actor": { "kind": "user", "id": "remcostoeten" },
+      "action": "member.transfer_ownership",
+      "target": "octocat",
+      "before": { "owner": "remcostoeten" },
+      "after": { "owner": "octocat" },
+      "createdAt": "2026-12-27T17:00:00.000Z"
+    },
+    {
+      "id": "aud_0a9b8c7d6e5f4a3b",
+      "actor": { "kind": "token", "id": "tok_01j8z7" },
+      "action": "key.rotate",
+      "target": "example.com",
+      "before": null,
+      "after": { "key": "secret" },
+      "createdAt": "2026-12-27T16:00:00.000Z"
+    }
+  ],
+  "nextCursor": null
+}

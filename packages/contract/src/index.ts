@@ -9,6 +9,7 @@ export * from "./events";
 export * from "./issues";
 export * from "./limits";
 export * from "./live";
+export * from "./audit";
 export * from "./members";
 export * from "./projects";
 export * from "./privacy";

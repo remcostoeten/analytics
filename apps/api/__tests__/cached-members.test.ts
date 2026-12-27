@@ -31,6 +31,7 @@ function counted(state: { allowed: boolean; fail: boolean }) {
     allow: async () => ok(true),
     change: async () => ok(null),
     remove: async () => ok(true),
+    transfer: async () => ok(null),
   };
   return { store, calls };
 }

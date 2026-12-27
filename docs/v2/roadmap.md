@@ -2,7 +2,7 @@
 
 On 27 December 2026 Remco asked for every promised or planned feature that had not shipped to be built in one run. This file is the checklist for that run. Tick a line in the pull request that finishes it.
 
-Rules for the run: one pull request per line or small group, squash-merged with green checks. Additive Neon migrations (dry run first) and Cloudflare changes are cleared. Nothing deletes existing data. An item without a decision row in [plan.md](plan.md) gets one in the pull request that builds it, starting at 55.
+Rules for the run: one pull request per line or small group, squash-merged with green checks. Additive Neon migrations (dry run first) and Cloudflare changes are cleared. Nothing deletes existing data. An item without a decision row in [plan.md](plan.md) gets one in the pull request that builds it, starting at 55. Migrations in this run start at 0052.
 
 Still not planned: goals, funnels, experiment statistics, feature flags, click heatmaps, surveys, data pipelines and capture of LLM prompts or responses.
 
@@ -18,7 +18,7 @@ Still not planned: goals, funnels, experiment statistics, feature flags, click h
 
 - [x] Autocapture: dead clicks (#218), autocapture in the dashboard (#219), close the epic (#215)
 - [x] Projects and API tokens in `@spoar/sdk/admin` (#88)
-- [ ] Owner transfer and audit log (#86)
+- [x] Owner transfer and audit log (#86)
 - [ ] Actions: table, routes and admin SDK (#221)
 - [ ] Actions: matchers compiled to SQL, `action` dimension and filter (#222)
 - [ ] Actions: dashboard (#223)

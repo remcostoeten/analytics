@@ -7,6 +7,7 @@ import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 
 import { isOwner } from "../../access/rules";
 import type { AccessDeps, Caller } from "../../access/types";
+import { recordAudit } from "../audit/record";
 import type { GithubDirectory } from "./github";
 
 function memberShape(member: MemberRecord): Member {
@@ -116,9 +117,13 @@ export async function addMember(
     return err(engineError("CONFLICT", `${profile.value.login} is already allowed`));
   const stored = await deps.members.find(profile.value.login);
   if (!stored.ok) return stored;
-  return stored.value
-    ? ok(memberShape(stored.value))
-    : err(engineError("INTERNAL", "The member was not stored"));
+  if (!stored.value) return err(engineError("INTERNAL", "The member was not stored"));
+  await recordAudit(deps, caller, {
+    action: "member.add",
+    target: stored.value.login,
+    after: { role: stored.value.role, projectIds: stored.value.projectIds },
+  });
+  return ok(memberShape(stored.value));
 }
 
 /**
@@ -148,9 +153,14 @@ export async function updateMember(
   if (!projects.ok) return projects;
   const changed = await deps.members.change(login, patch);
   if (!changed.ok) return changed;
-  return changed.value
-    ? ok(memberShape(changed.value))
-    : err(engineError("NOT_FOUND", "Member not found"));
+  if (!changed.value) return err(engineError("NOT_FOUND", "Member not found"));
+  await recordAudit(deps, caller, {
+    action: "member.update",
+    target: changed.value.login,
+    before: { role: current.value.role, projectIds: current.value.projectIds },
+    after: { role: changed.value.role, projectIds: changed.value.projectIds },
+  });
+  return ok(memberShape(changed.value));
 }
 
 /**
@@ -175,5 +185,50 @@ export async function removeMember(
     return err(engineError("FORBIDDEN", "The owner cannot be removed"));
   }
   const removed = await deps.members.remove(login);
-  return removed.ok ? ok(null) : removed;
+  if (!removed.ok) return removed;
+  await recordAudit(deps, caller, {
+    action: "member.remove",
+    target: current.value.login,
+    before: { role: current.value.role, projectIds: current.value.projectIds },
+  });
+  return ok(null);
+}
+
+/**
+ * @name transferOwnership
+ * @description Makes another member the owner and the current owner an admin of every project, in
+ * one statement, so there is always exactly one owner. The new owner must have signed in once:
+ * an unknown login is `NOT_FOUND`, one that never signed in or already owns is `CONFLICT`. Owner
+ * only.
+ *
+ * @example
+ * await transferOwnership(deps, caller, "octocat");
+ */
+export async function transferOwnership(
+  deps: AccessDeps,
+  caller: Caller,
+  login: string,
+): EngineReply<Member> {
+  if (caller.kind !== "user" || !isOwner(caller)) {
+    return err(engineError("FORBIDDEN", "Managing members needs the owner"));
+  }
+  const target = await deps.members.find(login);
+  if (!target.ok) return target;
+  if (!target.value) return err(engineError("NOT_FOUND", "Member not found"));
+  if (target.value.role === "owner") {
+    return err(engineError("CONFLICT", `${target.value.login} is already the owner`));
+  }
+  if (!target.value.joined) {
+    return err(engineError("CONFLICT", `${target.value.login} has not signed in yet`));
+  }
+  const moved = await deps.members.transfer(caller.signedIn.userId, login);
+  if (!moved.ok) return moved;
+  if (!moved.value) return err(engineError("CONFLICT", "The ownership changed meanwhile"));
+  await recordAudit(deps, caller, {
+    action: "member.transfer_ownership",
+    target: moved.value.login,
+    before: { owner: caller.signedIn.login ?? caller.signedIn.userId },
+    after: { owner: moved.value.login },
+  });
+  return ok(memberShape(moved.value));
 }

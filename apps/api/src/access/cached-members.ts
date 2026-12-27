@@ -49,5 +49,10 @@ export function cachedMembers(members: MemberStore, clock: () => Date, ttlMs: nu
       forget();
       return members.remove(login);
     },
+    transfer: async (from, to) => {
+      const moved = await members.transfer(from, to);
+      forget();
+      return moved;
+    },
   };
 }

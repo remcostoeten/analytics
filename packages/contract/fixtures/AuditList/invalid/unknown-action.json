@@ -1,0 +1,17 @@
+{
+  "expectedPath": "/data/0/action",
+  "value": {
+    "data": [
+      {
+        "id": "aud_1",
+        "actor": { "kind": "user", "id": "remcostoeten" },
+        "action": "project.paint",
+        "target": "example.com",
+        "before": null,
+        "after": null,
+        "createdAt": "2026-12-27T16:00:00.000Z"
+      }
+    ],
+    "nextCursor": null
+  }
+}

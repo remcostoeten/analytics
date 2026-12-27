@@ -75,6 +75,8 @@ Events sent with a signed-in owner's or admin's session cookie are stored as int
 
 ## API tokens
 
+The owner can hand the organization to a member who has signed in, with **Make owner** under **Members** or `POST /v2/members/:login/transfer-ownership`, and becomes an admin. `GET /v2/admin/audit` lists who added, changed or removed members, created or revoked tokens and rotated keys; only the owner can read it.
+
 Create a token in the dashboard under **API tokens**, or with `POST /v2/tokens` as an owner or admin. List them with `GET /v2/tokens` and revoke one with `DELETE /v2/tokens/:token`. The token is shown once, when it is created.
 
 Send it as a bearer token:

@@ -15,13 +15,15 @@ export type MembersAdmin = {
   add: (member: AddMember) => ClientResult<MemberResponse>;
   update: (login: string, changes: UpdateMember) => ClientResult<MemberResponse>;
   remove: (login: string) => ClientResult<null>;
+  transferOwnership: (login: string) => ClientResult<MemberResponse>;
 };
 
 /**
  * @name membersAdmin
  * @description The member routes, owner only: the GitHub logins that may sign in. `lookup` asks
  * GitHub whether a login exists, `add` stores it with GitHub's casing and id, `update` changes its
- * role or projects and `remove` signs it out and takes it off the list.
+ * role or projects, `remove` signs it out and takes it off the list, and `transferOwnership` makes a
+ * signed-in member the owner and you an admin.
  *
  * @example
  * await membersAdmin(send).add({ login: "octocat", role: "analyst", projectIds: ["skriuw"] });
@@ -43,5 +45,7 @@ export function membersAdmin(send: Send): MembersAdmin {
     update: (login, changes) =>
       send.json<MemberResponse>({ method: "PATCH", path: path(login), body: toBody(changes) }),
     remove: (login) => send.remove(path(login)),
+    transferOwnership: (login) =>
+      send.json<MemberResponse>({ method: "POST", path: `${path(login)}/transfer-ownership` }),
   };
 }

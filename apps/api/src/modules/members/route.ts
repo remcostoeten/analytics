@@ -1,12 +1,28 @@
-import { AddMember, GithubLookup, MemberList, MemberResponse, UpdateMember } from "@spoar/contract";
+import {
+  AddMember,
+  AuditList,
+  GithubLookup,
+  MemberList,
+  MemberResponse,
+  UpdateMember,
+} from "@spoar/contract";
 import { Elysia, t } from "elysia";
 
 import type { AccessDeps } from "../../access/types";
+import { listAudit } from "../audit/service";
+import { pagingQuery } from "../reads/query";
 import { access } from "../../plugins/access";
 import { rejectWith } from "../../plugins/error-handler";
 import { errorResponses } from "../../plugins/error-responses";
 import type { GithubDirectory } from "./github";
-import { addMember, listMembers, lookupLogin, removeMember, updateMember } from "./service";
+import {
+  addMember,
+  listMembers,
+  lookupLogin,
+  removeMember,
+  transferOwnership,
+  updateMember,
+} from "./service";
 
 const tags = ["Members"];
 const loginParams = t.Object({
@@ -17,7 +33,7 @@ const loginParams = t.Object({
  * @name membersModule
  * @description `/v2/members` for the organization owner: the GitHub logins that may sign in, adding
  * one after GitHub confirms it exists, changing its role and projects, removing it, and the
- * GitHub lookup the add form uses.
+ * GitHub lookup the add form uses, the ownership transfer, and the audit log at `/v2/admin/audit`.
  *
  * @example
  * app.use(membersModule(deps, github, docsBase));
@@ -40,6 +56,24 @@ export function membersModule(deps: AccessDeps, github: GithubDirectory, docsBas
           summary: "List members",
           description:
             "Owner only. Every GitHub login on the sign-in allowlist, with its role, projects and whether it has signed in.",
+          tags,
+        },
+      },
+    )
+    .get(
+      "/admin/audit",
+      async ({ caller, request, set }) => {
+        const listed = await listAudit(deps, caller, new URL(request.url).searchParams);
+        return listed.ok ? listed.value : reject(listed.error, set);
+      },
+      {
+        query: pagingQuery,
+        access: "admin",
+        response: { 200: AuditList, ...errorResponses },
+        detail: {
+          summary: "List the audit log",
+          description:
+            "Owner only. Changes to members, ownership, API tokens and project keys, newest first, with who made them and the fields before and after. Keys and token values are never stored.",
           tags,
         },
       },
@@ -95,6 +129,24 @@ export function membersModule(deps: AccessDeps, github: GithubDirectory, docsBas
           summary: "Change a member's role or projects",
           description:
             "Owner only. Applies to the allowlist entry and to the account once it has signed in. The owner's own entry cannot be changed.",
+          tags,
+        },
+      },
+    )
+    .post(
+      "/members/:login/transfer-ownership",
+      async ({ caller, params, set }) => {
+        const moved = await transferOwnership(deps, caller, params.login);
+        return moved.ok ? { data: moved.value } : reject(moved.error, set);
+      },
+      {
+        params: loginParams,
+        access: "admin",
+        response: { 200: MemberResponse, ...errorResponses },
+        detail: {
+          summary: "Transfer the ownership",
+          description:
+            "Owner only. The member becomes the owner and you become an admin of every project, in one statement. `409` when the member has not signed in yet or already owns.",
           tags,
         },
       },

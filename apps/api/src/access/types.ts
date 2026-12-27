@@ -1,4 +1,5 @@
 import type {
+  AuditStore,
   Hasher,
   MemberStore,
   ProjectAdmin,
@@ -49,6 +50,7 @@ export type AccessDeps = {
   projects: ProjectAdmin;
   tokens: TokenStore;
   members: MemberStore;
+  audit: AuditStore;
   sessions: SessionReader;
   hasher: Hasher;
   clock: () => Date;

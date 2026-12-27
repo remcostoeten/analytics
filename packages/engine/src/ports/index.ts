@@ -31,6 +31,7 @@ export type {
   TokenStore,
   Visibility,
 } from "./access";
+export type { AuditRecord, AuditStore, NewAuditRecord } from "./audit";
 export type {
   AlertStore,
   DeliveryBatch,

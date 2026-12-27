@@ -3,6 +3,8 @@ import type { ProjectID } from "@spoar/shared/semantic";
 import { annotationsAdmin } from "./admin/annotations";
 import type { AnnotationsAdmin } from "./admin/annotations";
 import { anomaliesAdmin } from "./admin/anomalies";
+import { auditAdmin } from "./admin/audit";
+import type { AuditAdmin } from "./admin/audit";
 import type { AnomaliesAdmin } from "./admin/anomalies";
 import { googleAdmin } from "./admin/google";
 import type { GoogleAdmin } from "./admin/google";
@@ -30,6 +32,7 @@ export type ClientBase<Projects extends ProjectID> = AllScope & {
   projects: ProjectsAdmin<Projects>;
   tokens: TokensAdmin;
   members: MembersAdmin;
+  audit: AuditAdmin;
   google: GoogleAdmin;
   alerts: AlertsAdmin<Projects>;
   annotations: AnnotationsAdmin<Projects>;
@@ -51,7 +54,7 @@ export type Client<Projects extends ProjectID> = ClientBase<Projects> & ProjectP
  * every project the caller may read, `project(id)` is the scope over one project, and each
  * project named in `projects` is also a property, so `client.skriuw.stats()` works. Scopes chain
  * (`period`, `between`, `traffic`, `human`, `environment`, `where`, `exclude`) and end in one
- * read route. `projects`, `tokens`, `members`, `google`, `alerts`, `annotations`, `releases`, `anomalies`, `sql` and `system` hold
+ * read route. `projects`, `tokens`, `members`, `audit`, `google`, `alerts`, `annotations`, `releases`, `anomalies`, `sql` and `system` hold
  * the admin routes. Every call resolves to `{ ok: true, value }` or `{ ok: false, error }` and never throws;
  * `error.code` is a code from the contract's error catalog or `NETWORK`, `TIMEOUT`, `ABORTED`,
  * `BAD_URL` or `BAD_RESPONSE`. Pass `token` for an `at_` API token, or `credentials: "include"`
@@ -77,6 +80,7 @@ export function createClient<const Projects extends ProjectID = ProjectID>(
     projects: projectsAdmin<Projects>(send),
     tokens: tokensAdmin(send),
     members: membersAdmin(send),
+    audit: auditAdmin(send),
     google: googleAdmin(send),
     alerts: alertsAdmin<Projects>(send),
     annotations: annotationsAdmin<Projects>(send),
