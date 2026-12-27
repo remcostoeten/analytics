@@ -21,10 +21,10 @@ export const analytics = createAnalytics({
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `kinds` | `("click" \| "submit" \| "change" \| "rage")[]` | `["click", "submit"]` | The kinds to record. The list replaces the default, so keep `click` and `submit` when adding another kind |
+| `kinds` | `("click" \| "submit" \| "change" \| "rage" \| "dead")[]` | `["click", "submit"]` | The kinds to record. The list replaces the default, so keep `click` and `submit` when adding another kind |
 
 ```ts
-autocapture({ kinds: ["click", "submit", "rage"] });
+autocapture({ kinds: ["click", "submit", "rage", "dead"] });
 ```
 
 ## Sends
@@ -33,10 +33,10 @@ One event name, `autocapture`, with these props:
 
 | Prop | Value |
 | --- | --- |
-| `kind` | `click`, `submit`, `change` or `rage` |
+| `kind` | `click`, `submit`, `change`, `rage` or `dead` |
 | `selector` | A short CSS path that prefers `id`, `data-testid` and `name` over position |
 | `tag` | The lowercase tag name |
-| `text` | Trimmed text content, at most 64 characters. Only on `click` and `rage` |
+| `text` | Trimmed text content, at most 64 characters. Only on `click`, `rage` and `dead` |
 | `href` | The path of a link or form action, without host, query or hash. Token-like segments become `:redacted` |
 | `route` | The route template when an adapter set one, otherwise the redacted page path |
 
@@ -46,6 +46,7 @@ One event name, `autocapture`, with these props:
 - `submit`: form submits.
 - `change`: changes to `input`, `select` and `textarea`. Opt-in.
 - `rage`: three or more clicks on an interactive element within one second inside a 30 px radius. Sends one event per burst. Opt-in.
+- `dead`: a click on one of the `click` elements that is followed by no DOM change, loaded resource, navigation, scroll or focus move within one second. Opt-in. Its code loads only when you list it, so clicks before it has loaded are not checked. Labels, links that open elsewhere, downloads and clicks with a modifier key are skipped. A request that answers after more than a second with nothing shown in the meantime counts as dead.
 
 ## What is never recorded
 

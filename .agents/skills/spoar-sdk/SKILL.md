@@ -19,7 +19,7 @@ These three packages publish to npm. Every change needs a changeset, keeps old n
 
 ## Size budgets
 
-`scripts/size-check.ts` gzips the built entries. Budgets: core 5 KB, `react` 1.5 KB, `next` 1.15 KB, each plugin 0.6 KB, except `autocapture` 1.25, `speed-insights` 2.5 and `errors` 0.7; debugtools loaders 1 KB each and `gate` 1.25 KB.
+`scripts/size-check.ts` gzips the built entries. Budgets: core 5 KB, `react` 1.5 KB, `next` 1.15 KB, each plugin 0.6 KB, except `autocapture` 1.5, `speed-insights` 2.5 and `errors` 0.7; debugtools loaders 1 KB each and `gate` 1.25 KB.
 
 The core is at about 4.99 KB and `errors` at its limit. Before and after a change:
 

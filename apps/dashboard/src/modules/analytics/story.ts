@@ -37,6 +37,8 @@ function autocaptured(props: SessionEvent["props"]): Line {
       return { title: "Changed a field", detail: selector };
     case "rage":
       return { title: `Clicked ${target} repeatedly`, detail };
+    case "dead":
+      return { title: `Clicked ${target} and nothing happened`, detail };
     default:
       return { title: `Clicked ${target}`, detail };
   }

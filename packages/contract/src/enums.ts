@@ -145,7 +145,7 @@ export type BuiltInEvent = Static<typeof BuiltInEvent>;
 export const ExportFormat = oneOf(["csv", "json", "sql"]);
 export type ExportFormat = Static<typeof ExportFormat>;
 
-export const AutocaptureKind = oneOf(["click", "submit", "change", "rage"]);
+export const AutocaptureKind = oneOf(["click", "submit", "change", "rage", "dead"]);
 export type AutocaptureKind = Static<typeof AutocaptureKind>;
 
 export const AutocaptureProps = Type.Object({

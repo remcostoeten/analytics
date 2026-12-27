@@ -13,6 +13,7 @@ import { useReadOf } from "@/shared/query/read";
 import { formatDevice, formatDimensionValue } from "../format";
 import { eventOutcome } from "../logs";
 import { eventsQuery } from "../queries";
+import { describeEvent } from "../story";
 import { clearFiltersHref, hasFilters, viewQuery } from "../view-state";
 import type { ViewProps, ViewState } from "../view-state";
 import { ActivityIllustration, EmptyState, SearchIllustration } from "@/shared/ui/empty-state";
@@ -33,6 +34,10 @@ function referrerHost(referrer: Nullable<string>) {
   } catch {
     return referrer;
   }
+}
+
+function rowLabel(row: EventRow) {
+  return row.name === "autocapture" ? describeEvent(row.name, row.props).title : row.name;
 }
 
 function Field({ label, value }: FieldProps) {
@@ -143,7 +148,9 @@ export function EventLog({ scope, state, path, base, cursor }: Props) {
                       <span className="log-chevron" aria-hidden="true" />
                       <span className="font-mono">{stamp(row.ts)}</span>
                       <span>
-                        <span className="log-badge">{row.name}</span>
+                        <span className="log-badge" title={rowLabel(row)}>
+                          {rowLabel(row)}
+                        </span>
                       </span>
                       <span className="truncate font-mono" title={row.page.path}>
                         {row.page.path}

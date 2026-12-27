@@ -459,3 +459,44 @@ describe("clicks() overlap", () => {
     ]);
   });
 });
+
+describe("dead clicks", () => {
+  async function kindsAfter(html: string, effect: (button: HTMLElement) => void) {
+    const { analytics, transport } = client({
+      plugins: [autocapture({ kinds: ["click", "dead"] })],
+    });
+    document.body.innerHTML = html;
+    await Bun.sleep(0);
+    await import("../src/plugins/dead-click");
+    const target = element("#t");
+    target.addEventListener("click", () => effect(target));
+    target.click();
+    await Bun.sleep(1100);
+    await analytics.flush();
+    await analytics.shutdown();
+    return sent(transport)
+      .filter((event) => event.name === "autocapture")
+      .map((event) => event.props.kind);
+  }
+
+  const button = "<button id='t'>Go</button>";
+
+  test("records a click that changes nothing", async () => {
+    expect(await kindsAfter(button, () => {})).toEqual(["click", "dead"]);
+  });
+
+  test("skips a click that changes the page", async () => {
+    const kinds = await kindsAfter(button, (target) => target.setAttribute("aria-busy", "true"));
+    expect(kinds).toEqual(["click"]);
+  });
+
+  test("skips a click that navigates", async () => {
+    const kinds = await kindsAfter(button, () => history.pushState(null, "", "/signup"));
+    expect(kinds).toEqual(["click"]);
+  });
+
+  test("skips a link that opens another tab", async () => {
+    const link = "<a id='t' href='/docs' target='_blank'>Docs</a>";
+    expect(await kindsAfter(link, () => {})).toEqual(["click"]);
+  });
+});

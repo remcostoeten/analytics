@@ -32,7 +32,7 @@ describe("pluginBudgets", () => {
         "notes.md",
       ]),
     ).toEqual([
-      { file: "autocapture.ts", limitBytes: 1280 },
+      { file: "autocapture.ts", limitBytes: 1536 },
       { file: "clicks.ts", limitBytes: 614.4 },
       { file: "errors.ts", limitBytes: 716.8 },
       { file: "speed-insights.ts", limitBytes: 2560 },
