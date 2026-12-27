@@ -37,6 +37,22 @@ const { text } = await generateText({ model, prompt: "Summarize this article." }
 
 `streamText` and tool calls work the same way. The middleware passes results, streams and errors on unchanged.
 
+## Without the AI SDK
+
+`observeOpenAI` and `observeAnthropic` wrap the official clients. Each records `chat.completions.create` and `responses.create`, or `messages.create`, and returns the same client.
+
+```ts
+import Anthropic from "@anthropic-ai/sdk";
+import { observeAnthropic } from "@spoar/sdk/llm/anthropic";
+import { observeOpenAI } from "@spoar/sdk/llm/openai";
+import OpenAI from "openai";
+
+const openai = observeOpenAI(new OpenAI(), analytics, { feature: "summarize" });
+const anthropic = observeAnthropic(new Anthropic(), analytics, { feature: "chat" });
+```
+
+A streamed call is recorded once you have read the stream. OpenAI chat completions only report tokens for a stream with `stream_options: { include_usage: true }`. The `messages.stream` helper of the Anthropic client is not recorded; use `messages.create` with `stream: true`.
+
 ## Options
 
 | Option | Type | What it does |

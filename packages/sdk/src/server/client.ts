@@ -1,6 +1,7 @@
 import type { IngestResult, IssueLevel, WireContext, WireEvent } from "@spoar/contract";
 import { maxEventsPerBatch, maxTextLength } from "@spoar/contract/limits";
 import { hasKeys } from "@spoar/shared/records";
+import type { Nullable } from "@spoar/shared/semantic";
 
 import { buildEvent, describe, limitProps } from "../core/build-event";
 import { mergeConfig, parseConfig, readEnv } from "../core/config";
@@ -89,6 +90,7 @@ export function createServerAnalytics<
   const warned = new Set<ServerErrorCode>();
   let pending: Outgoing[] = [];
   let scheduled: Promise<ServerResult> | null = null;
+  let inFlight: Nullable<Promise<ServerResult>> = null;
 
   function warn(error: ServerError) {
     if (warned.has(error.code)) return;
@@ -157,13 +159,23 @@ export function createServerAnalytics<
     return total;
   }
 
-  async function drain(): Promise<ServerResult> {
-    const batches = pending;
-    pending = [];
-    if (batches.length === 0) return nothing;
+  async function deliver(batches: Outgoing[], before: Nullable<Promise<ServerResult>>) {
     const result = await send(batches);
     if (result.error) warn(result.error);
+    await before;
     return result;
+  }
+
+  function drain(): Promise<ServerResult> {
+    const batches = pending;
+    pending = [];
+    if (batches.length === 0) return inFlight ?? Promise.resolve(nothing);
+    const run = deliver(batches, inFlight);
+    inFlight = run;
+    void run.finally(() => {
+      if (inFlight === run) inFlight = null;
+    });
+    return run;
   }
 
   function flush() {
