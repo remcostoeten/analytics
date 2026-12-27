@@ -13,6 +13,7 @@ import {
 import type {
   AlertStore,
   AnnotationStore,
+  AuditStore,
   AnomalySource,
   AnomalyStore,
   GoogleConnectionStore,
@@ -48,6 +49,7 @@ export type { Database } from "./drizzle";
 import { attempt } from "./drizzle-rows";
 import { drizzleAlerts } from "./drizzle-alerts";
 import { drizzleAnnotations } from "./drizzle-annotations";
+import { drizzleAudit } from "./drizzle-audit";
 import { drizzleAnomalies } from "./drizzle-anomalies";
 import { drizzleAnomalyStore } from "./drizzle-anomaly-store";
 import { drizzleDetails } from "./drizzle-details";
@@ -464,6 +466,31 @@ export function drizzleMembers(db: Database): MemberStore {
           .where(sql`lower(${authUser.githubLogin}) = ${login.toLowerCase()}`);
         return removed.length > 0;
       }),
+    transfer: (from, to) =>
+      attempt("Could not transfer the ownership", async () => {
+        const target = await entryOf(to);
+        if (!target?.joined) return null;
+        const login = target.login.toLowerCase();
+        const targetUser = sql`(SELECT ${authUser.id} FROM ${authUser} WHERE lower(${authUser.githubLogin}) = ${login} LIMIT 1)`;
+        const moved = await db
+          .update(authMember)
+          .set({
+            role: sql`CASE WHEN ${authMember.userId} = ${from} THEN 'admin' ELSE 'owner' END`,
+            projectIds: null,
+          })
+          .where(
+            sql`${authMember.userId} IN (${from}, ${targetUser}) AND EXISTS (SELECT 1 FROM auth_member AS holder WHERE holder.user_id = ${from} AND holder.role = 'owner')`,
+          )
+          .returning({ userId: authMember.userId });
+        if (moved.length !== 2) return null;
+        await db
+          .update(dashboardUsers)
+          .set({ role: "admin", projectIds: null })
+          .where(
+            sql`lower(${dashboardUsers.githubLogin}) IN (${login}, (SELECT lower(${authUser.githubLogin}) FROM ${authUser} WHERE ${authUser.id} = ${from}))`,
+          );
+        return entryOf(login);
+      }),
   };
 }
 
@@ -472,6 +499,7 @@ export type Access = {
   projects: ProjectAdmin;
   tokens: TokenStore;
   members: MemberStore;
+  audit: AuditStore;
   reads: ReadStore;
   details: DetailStore;
   feed: RealtimeFeed;
@@ -509,6 +537,7 @@ export function accessOn(db: Database, transact: Transact, now?: () => Date): Ac
     projects: drizzleProjectAdmin(db),
     tokens: drizzleTokens(db),
     members: drizzleMembers(db),
+    audit: drizzleAudit(db),
     reads: drizzleReads(db),
     details: drizzleDetails(db),
     feed: drizzleFeed(db, { pollMs: 5000, now }),

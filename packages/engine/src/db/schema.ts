@@ -21,7 +21,7 @@ import {
   vitalMetrics,
   vitalRatings,
 } from "@spoar/contract";
-import type { BotReason } from "@spoar/contract";
+import type { AuditAction, AuditDetail, BotReason } from "@spoar/contract";
 import {
   bigint,
   bigserial,
@@ -644,3 +644,18 @@ export const googleConnections = pgTable("google_connections", {
   ...baseEntity(),
   sealedToken: text("sealed_token").notNull(),
 });
+
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: text("id").primaryKey(),
+    actorKind: text("actor_kind", { enum: ["user", "token"] }).notNull(),
+    actorId: text("actor_id").notNull(),
+    action: text("action").$type<AuditAction>().notNull(),
+    target: text("target").notNull(),
+    before: jsonb("before").$type<AuditDetail>(),
+    after: jsonb("after").$type<AuditDetail>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("audit_log_newest_idx").on(table.createdAt, table.id)],
+);

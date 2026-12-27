@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Select } from "@/shared/ui/select";
 import { formatDay } from "../token-form";
-import { removeMember, updateMember } from "../actions";
+import { removeMember, transferOwnership, updateMember } from "../actions";
 import { avatarOf, formatSignIn, inviteMessage, projectsOf } from "../member-form";
 import { ProjectsField, projectsText } from "./projects-field";
 import { failureMessage } from "@/shared/api/failure";
@@ -62,6 +62,22 @@ function MemberRow({ member }: { member: Member }) {
     notify.success(`Removed ${member.login}`);
   }
 
+  async function handOver() {
+    const confirmed = await notify.confirm(
+      `Make ${member.login} the owner? You become an admin and cannot take it back yourself.`,
+      { confirmLabel: "Make owner", cancelLabel: "Keep" },
+    );
+    if (!confirmed) return;
+    setBusy(true);
+    const result = await transferOwnership(member.login);
+    setBusy(false);
+    if (!result.ok) {
+      notify.error(failureMessage(result.error, `make ${member.login} the owner`));
+      return;
+    }
+    notify.success(`${member.login} is the owner`);
+  }
+
   return (
     <li className="grid gap-3 px-4 py-3">
       <div className="flex items-center justify-between gap-4">
@@ -103,7 +119,13 @@ function MemberRow({ member }: { member: Member }) {
               options={roles}
               onChange={(role) => change({ role }, `Updated ${member.login}`)}
             />
-            {member.joined ? null : <InviteButton login={member.login} />}
+            {member.joined ? (
+              <Button variant="ghost" disabled={busy} onClick={handOver}>
+                Make owner
+              </Button>
+            ) : (
+              <InviteButton login={member.login} />
+            )}
             <Button variant="ghost" disabled={busy} onClick={() => setEditing(!editing)}>
               {editing ? "Close" : "Projects"}
             </Button>

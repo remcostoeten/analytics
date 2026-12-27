@@ -183,6 +183,7 @@ export function buildApi(host: Host) {
       projects,
       tokens: throttledTokens(stores.tokens, accessCacheSeconds * 1000),
       members,
+      audit: stores.audit,
       sessions: betterAuthSessions(auth, members),
       hasher,
       clock: () => clock.now(),

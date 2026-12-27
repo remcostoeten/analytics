@@ -74,6 +74,8 @@ A private project answers 404, not 403, to callers without access, so its name d
 | GET, POST | `/v2/members` | owner | List the GitHub logins that may sign in; allow one after GitHub confirms it exists |
 | GET | `/v2/members/lookup/:login` | owner | Look a login up on GitHub: canonical casing, numeric id, name and avatar |
 | PATCH, DELETE | `/v2/members/:login` | owner | Change a member's role or projects; remove it and sign it out |
+| POST | `/v2/members/:login/transfer-ownership` | owner | Make a signed-in member the owner; the caller becomes an admin of every project |
+| GET | `/v2/admin/audit` | owner | Who changed members, ownership, API tokens and project keys, newest first |
 | GET | `/v2/admin/metrics` | admin | Ingest counters and job history |
 | POST | `/v2/admin/jobs/:job` | cron | Run `rollup`, `cleanup`, `alerts` or `crux`, or `anomalies?day=YYYY-MM-DD` to check one past UTC day for traffic anomalies; each run is recorded in the job history |
 | GET, PUT | `/v2/projects/:project/alerts/targets` | admin | The project's alert targets; `PUT` replaces them all (`sync`). Only with `alerts()` in the config |
@@ -1145,6 +1147,10 @@ request
 ```
 
 `400` when GitHub has no such user or a project does not exist, `409` when the login is already allowed, `503` when GitHub cannot be reached or its rate limit is reached. Each member also carries `lastSignInAt`, the newest session or null. `GET /v2/members/lookup/octocat` answers `{ "data": { "login", "id", "name", "avatarUrl" } }` or `404`. `PATCH /v2/members/octocat` takes `role` and `projectIds`, both optional, and changes the entry and the account once it has signed in. `DELETE /v2/members/octocat` returns `204` and deletes the account and its sessions. The owner's entry answers 403 to both.
+
+`POST /v2/members/octocat/transfer-ownership` makes `octocat` the owner and the caller an admin of every project, and answers the new owner's entry. It is `409` until `octocat` has signed in once.
+
+`GET /v2/admin/audit` answers `{ data, nextCursor }`, newest first, each entry `{ id, actor: { kind, id }, action, target, before, after, createdAt }`. Actions are `member.add`, `member.update`, `member.remove`, `member.transfer_ownership`, `token.create`, `token.revoke` and `key.rotate`. Keys and token values are never stored, and entries are never deleted by a job.
 
 ### Operations
 

@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 
 import { PGlite } from "@electric-sql/pglite";
+import { AuditList } from "@spoar/contract";
+import { Value } from "@sinclair/typebox/value";
 import { fixedClock, memoryLogger } from "@spoar/engine/adapters/memory";
 import { pgliteAccess } from "@spoar/engine/adapters/pglite";
 import { webCryptoHasher } from "@spoar/engine/adapters/system";
@@ -261,5 +263,46 @@ describe("githubDirectory", () => {
       expect(found.ok).toBe(false);
       expect(!found.ok && found.error.code).toBe("UNAVAILABLE");
     }
+  });
+});
+
+describe("ownership and the audit log", () => {
+  test("hands the organization to a signed-in member, keeps one owner and records it", async () => {
+    await database.query("INSERT INTO dashboard_users (github_login) VALUES ('heir')");
+    await addUser("heir", "viewer");
+    await database.query("INSERT INTO dashboard_users (github_login) VALUES ('newcomer')");
+
+    expect((await call("POST", "/members/heir/transfer-ownership", "deputy")).status).toBe(403);
+    expect((await call("POST", "/members/ghost/transfer-ownership", "boss")).status).toBe(404);
+    expect((await call("POST", "/members/newcomer/transfer-ownership", "boss")).status).toBe(409);
+    expect((await call("POST", "/members/boss/transfer-ownership", "boss")).status).toBe(409);
+
+    const moved = await call("POST", "/members/heir/transfer-ownership", "boss");
+    expect(moved.status).toBe(200);
+    const roles = await database.query(
+      "SELECT user_id, role FROM auth_member WHERE role IN ('owner', 'admin') ORDER BY user_id",
+    );
+    expect(roles.rows).toEqual([
+      { user_id: "boss", role: "admin" },
+      { user_id: "deputy", role: "admin" },
+      { user_id: "heir", role: "owner" },
+    ]);
+
+    expect((await call("GET", "/admin/audit", "boss")).status).toBe(403);
+    const log = await call("GET", "/admin/audit?limit=1", "heir");
+    expect(log.status).toBe(200);
+    const body = await log.json();
+    expect(Value.Check(AuditList, body)).toBe(true);
+    expect(body).toMatchObject({
+      data: [
+        {
+          actor: { kind: "user", id: "boss" },
+          action: "member.transfer_ownership",
+          target: "heir",
+          before: { owner: "boss" },
+          after: { owner: "heir" },
+        },
+      ],
+    });
   });
 });

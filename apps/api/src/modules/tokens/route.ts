@@ -4,6 +4,7 @@ import { Elysia, t } from "elysia";
 import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
 import { rejectWith } from "../../plugins/error-handler";
+import { recordAudit } from "../audit/record";
 import { errorResponses } from "../../plugins/error-responses";
 import { createToken, listTokens, revokeToken } from "./service";
 
@@ -43,9 +44,16 @@ export function tokensModule(deps: AccessDeps, docsBase: string) {
     )
     .post(
       "/tokens",
-      async ({ body, set, status }) => {
+      async ({ body, caller, set, status }) => {
         const created = await createToken(deps, body);
-        return created.ok ? status(201, { data: created.value }) : reject(created.error, set);
+        if (!created.ok) return reject(created.error, set);
+        const { id, name, scope, projectIds, expiresAt } = created.value;
+        await recordAudit(deps, caller, {
+          action: "token.create",
+          target: id,
+          after: { name, scope, projectIds, expiresAt },
+        });
+        return status(201, { data: created.value });
       },
       {
         access: "admin",
@@ -61,9 +69,11 @@ export function tokensModule(deps: AccessDeps, docsBase: string) {
     )
     .delete(
       "/tokens/:token",
-      async ({ params, set, status }) => {
+      async ({ caller, params, set, status }) => {
         const revoked = await revokeToken(deps, params.token);
-        return revoked.ok ? status(204, undefined) : reject(revoked.error, set);
+        if (!revoked.ok) return reject(revoked.error, set);
+        await recordAudit(deps, caller, { action: "token.revoke", target: params.token });
+        return status(204, undefined);
       },
       {
         params: tokenParams,

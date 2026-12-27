@@ -155,4 +155,5 @@ export type MemberStore = {
   allow: (member: NewMember) => EngineReply<boolean>;
   change: (login: string, patch: MemberPatch) => EngineReply<Nullable<MemberRecord>>;
   remove: (login: string) => EngineReply<boolean>;
+  transfer: (from: UserID, to: string) => EngineReply<Nullable<MemberRecord>>;
 };

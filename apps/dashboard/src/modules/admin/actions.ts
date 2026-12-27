@@ -202,3 +202,19 @@ export async function removeMember(login: string): Promise<Result<null, ClientEr
   if (result.ok) revalidatePath("/admin/members");
   return result;
 }
+
+/**
+ * @name transferOwnership
+ * @description Makes a signed-in member the owner and the current owner an admin, owner only.
+ *
+ * @example
+ * await transferOwnership("octocat");
+ */
+export async function transferOwnership(
+  login: string,
+): Promise<Result<MemberResponse, ClientError>> {
+  const api = await serverClient();
+  const result = await api.members.transferOwnership(login);
+  if (result.ok) revalidatePath("/admin/members");
+  return result;
+}

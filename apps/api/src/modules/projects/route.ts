@@ -20,6 +20,7 @@ import { Elysia, t } from "elysia";
 import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
 import { rejectWith } from "../../plugins/error-handler";
+import { recordAudit } from "../audit/record";
 import { errorResponses } from "../../plugins/error-responses";
 import {
   checkKeys,
@@ -130,10 +131,15 @@ export function projectsModule(deps: AccessDeps, docsBase: string, logs: Nullabl
     )
     .post(
       "/projects/:project/keys",
-      async ({ body, params, set }) => {
+      async ({ body, caller, params, set }) => {
         const rotated = await rotateKey(deps, params.project, body.kind);
-        if (rotated.ok) return { data: rotated.value };
-        return reject(rotated.error, set);
+        if (!rotated.ok) return reject(rotated.error, set);
+        await recordAudit(deps, caller, {
+          action: "key.rotate",
+          target: params.project,
+          after: { key: body.kind },
+        });
+        return { data: rotated.value };
       },
       {
         params: ProjectParams,
