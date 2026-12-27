@@ -34,6 +34,7 @@ import { privacyDeployment } from "./modules/privacy/service";
 import type { ElysiaAdapter } from "elysia";
 
 import type { GeoSource } from "./geo";
+import type { LiveBackend } from "./modules/live/route";
 import { rateLimits } from "./rate-limits";
 import type { LimitName } from "./rate-limits";
 
@@ -41,6 +42,7 @@ export type Host = {
   geo: GeoSource;
   adapter?: ElysiaAdapter;
   liveSocket: boolean;
+  onLive?: (backend: LiveBackend) => void;
   commit: string | null;
   replayBucket?: ReplayBucket | null;
   connect?: (url: string) => Connection;
@@ -296,5 +298,6 @@ export function buildApi(host: Host) {
     commit: host.commit,
     adapter: host.adapter,
     liveSocket: host.liveSocket,
+    onLive: host.onLive,
   });
 }

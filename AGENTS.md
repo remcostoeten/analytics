@@ -100,7 +100,7 @@ The SDK may only use contract types plus the `@spoar/contract/limits` and `@spoa
 - Sign-in is GitHub OAuth through Better Auth (`src/auth/better-auth.ts`) with the `dashboard_users` allowlist, one organization, roles owner, admin, analyst, viewer, and the cookie `__Secure-ra.session_token`. Members are managed by the owner only (decision 36).
 - Ingest (`POST /v2/events`) is authorized by the engine: `pk_live_` public key from an allowed origin, or `Bearer sk_live_` from a server or the proxy. Body up to 60 KB and 50 events.
 - Jobs: `POST /v2/admin/jobs/{rollup,cleanup,alerts,crux,anomalies}` behind `CRON_SECRET`. On the Worker, the hourly alarm of the `JobScheduler` Durable Object in `src/worker.ts` calls them on the times in `src/schedules.ts`; `.github/workflows/jobs.yml` only runs one by hand. Deletion happens only for projects with `retention_enabled` (decision 46).
-- The `live` WebSocket is off on the Worker; long-poll and SSE routes cover realtime. Geo comes from `request.cf` on the Worker and from MaxMind files elsewhere.
+- On the Worker the `live` WebSocket runs in the `LiveHub` Durable Object, one per project, on a 5 second alarm (`modules/live/relay.ts`, decision 66); other runtimes use Elysia's `ws` with the in-memory hub. Geo comes from `request.cf` on the Worker and from MaxMind files elsewhere.
 
 ### Engine
 

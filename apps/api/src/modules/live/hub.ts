@@ -50,6 +50,45 @@ function topicKey(subscription: Pick<Subscription, "project" | "channel" | "deta
   return `${subscription.channel}\u0000${subscription.project}\u0000${subscription.detailed}`;
 }
 
+function failed(error: EngineError, channel: LiveChannel): LiveServerMessage {
+  return { type: "error", code: error.code, message: error.message, channel };
+}
+
+/**
+ * @name catchUp
+ * @description The first message of a subscription: the batch after its `after` cursor or the
+ * latest window for `events` and `logs`, the current snapshot for `visitors` and `sessions`, or an
+ * `error` message when the read failed.
+ *
+ * @example
+ * send(await catchUp(sources, { id: "ws-1", project: "docs", channel: "events", detailed: false, after: null, send }));
+ */
+export async function catchUp(
+  sources: HubSources,
+  subscription: Subscription,
+): Promise<LiveServerMessage> {
+  const { project, detailed, after, channel } = subscription;
+  const now = { ms: 0, signal: null };
+  if (channel === "events") {
+    const page = await sources.events(project, detailed, after, now);
+    return page.ok
+      ? { type: "events", data: page.value.data, cursor: page.value.cursor }
+      : failed(page.error, channel);
+  }
+  if (channel === "logs") {
+    const page = await sources.logs(project, after, now);
+    return page.ok
+      ? { type: "logs", data: page.value.data, cursor: page.value.cursor }
+      : failed(page.error, channel);
+  }
+  if (channel === "visitors") {
+    const found = await sources.visitors(project);
+    return found.ok ? { type: "visitors", data: found.value } : failed(found.error, channel);
+  }
+  const found = await sources.sessions(project);
+  return found.ok ? { type: "sessions", data: found.value } : failed(found.error, channel);
+}
+
 /**
  * @name createHub
  * @description Fans live data out to the WebSocket connections of one instance. Each project,
@@ -71,10 +110,6 @@ export function createHub(sources: HubSources, options: HubOptions) {
 
   function publish(topic: Topic, message: LiveServerMessage) {
     for (const send of topic.subscribers.values()) send(message);
-  }
-
-  function failed(error: EngineError, channel: LiveChannel): LiveServerMessage {
-    return { type: "error", code: error.code, message: error.message, channel };
   }
 
   async function stream<Item>(
@@ -155,31 +190,8 @@ export function createHub(sources: HubSources, options: HubOptions) {
     );
   }
 
-  async function catchUp(subscription: Subscription): Promise<LiveServerMessage> {
-    const { project, detailed, after, channel } = subscription;
-    const now = { ms: 0, signal: null };
-    if (channel === "events") {
-      const page = await sources.events(project, detailed, after, now);
-      return page.ok
-        ? { type: "events", data: page.value.data, cursor: page.value.cursor }
-        : failed(page.error, channel);
-    }
-    if (channel === "logs") {
-      const page = await sources.logs(project, after, now);
-      return page.ok
-        ? { type: "logs", data: page.value.data, cursor: page.value.cursor }
-        : failed(page.error, channel);
-    }
-    if (channel === "visitors") {
-      const found = await sources.visitors(project);
-      return found.ok ? { type: "visitors", data: found.value } : failed(found.error, channel);
-    }
-    const found = await sources.sessions(project);
-    return found.ok ? { type: "sessions", data: found.value } : failed(found.error, channel);
-  }
-
   async function join(subscription: Subscription) {
-    subscription.send(await catchUp(subscription));
+    subscription.send(await catchUp(sources, subscription));
     const key = topicKey(subscription);
     const existing = topics.get(key);
     if (existing) {

@@ -134,6 +134,6 @@ When you subscribe again, pass the last `cursor` you received for `events` and `
 
 ### Reconnects
 
-`visitors` and `sessions` are sent only when they change. A reconnect resumes `events` and `logs` from its cursor, so nothing is missed.
+On the hosted API, which runs on Cloudflare Workers, new rows arrive within about 5 seconds. `visitors` and `sessions` are sent only when they change. A reconnect resumes `events` and `logs` from its cursor, so nothing is missed.
 
 The HTTP routes and server-sent events (`Accept: text/event-stream` on `realtime/events` and `logs`) stay available for clients that cannot open a WebSocket.
