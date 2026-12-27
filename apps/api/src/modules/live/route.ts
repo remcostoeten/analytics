@@ -56,6 +56,29 @@ function text(message: unknown) {
   return typeof message === "string" ? message : JSON.stringify(message);
 }
 
+export type LiveBackend = {
+  access: AccessDeps;
+  sources: HubSources;
+  authMs: number;
+};
+
+/**
+ * @name liveBackend
+ * @description What a host needs to serve the live protocol outside Elysia's `ws`, such as the
+ * Worker's `LiveHub` Durable Object: the access deps, the channel sources and the auth deadline.
+ *
+ * @example
+ * options.onLive?.(liveBackend(options.access, reads, widget, options.live ?? defaultLive));
+ */
+export function liveBackend(
+  access: AccessDeps,
+  reads: ReadsOptions,
+  widget: WidgetDeps,
+  options: LiveOptions,
+): LiveBackend {
+  return { access, sources: hubSources(reads, widget), authMs: options.authMs };
+}
+
 /**
  * @name liveModule
  * @description `GET /v2/projects/:project/live`, the dev widget's WebSocket. After an `auth`

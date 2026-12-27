@@ -2,6 +2,7 @@ import { LiveClientMessage } from "@spoar/contract";
 import type { LiveChannel, LiveServerMessage } from "@spoar/contract";
 import { engineError } from "@spoar/engine";
 import type { EngineError } from "@spoar/engine";
+import { noop } from "@spoar/shared/noop";
 import type { Nullable } from "@spoar/shared/semantic";
 import { Value } from "@sinclair/typebox/value";
 
@@ -10,7 +11,7 @@ import { canReadDetail, canReadLogs } from "../../access/rules";
 import type { AccessDeps } from "../../access/types";
 import type { createHub } from "./hub";
 
-type Hub = ReturnType<typeof createHub>;
+type Hub = Pick<ReturnType<typeof createHub>, "join" | "leave">;
 
 export type Connection = {
   id: string;
@@ -23,14 +24,17 @@ export type LiveDeps = {
   access: AccessDeps;
   hub: Hub;
   authMs: number;
+  session?: Nullable<LiveGrant>;
+  later?: (work: () => void, ms: number) => () => void;
 };
 
-type Granted = {
-  channels: Set<LiveChannel>;
+export type LiveGrant = {
+  channels: LiveChannel[];
   detailed: boolean;
+  expiresAt: Nullable<string>;
 };
 
-const closeCodes = { unauthorized: 4401, expired: 4001 } as const;
+export const closeCodes = { unauthorized: 4401, expired: 4001 } as const;
 
 // setTimeout keeps delays in a signed 32-bit integer of milliseconds.
 const maxDelayMs = 2_147_483_647;
@@ -50,6 +54,11 @@ function parse(text: string): Nullable<LiveClientMessage> {
   }
 }
 
+function timer(work: () => void, ms: number) {
+  const handle = setTimeout(work, ms);
+  return () => clearTimeout(handle);
+}
+
 async function tokenExpiry(token: string, deps: AccessDeps): Promise<Nullable<Date>> {
   const found = await deps.tokens.byHash(await deps.hasher.sha256(token));
   return found.ok ? (found.value?.expiresAt ?? null) : null;
@@ -64,18 +73,22 @@ async function tokenExpiry(token: string, deps: AccessDeps): Promise<Nullable<Da
  * After `ready`, `subscribe` joins a channel on the hub, optionally from an `after` cursor, and
  * `unsubscribe` leaves it; `ping` answers `pong`. A malformed message answers an `error` and
  * keeps the socket open. The socket closes with 4001 when its token expires, so the widget
- * fetches a new token and reconnects.
+ * fetches a new token and reconnects. A host that cannot keep timers or memory passes `later`
+ * and restores an earlier grant with `session`, read back with `grant()`.
  *
  * @example
  * const live = openLive({ id: ws.id, project: "docs", send, close }, deps);
  * await live.receive('{"type":"auth","token":"wt_..."}');
  */
 export function openLive(connection: Connection, deps: LiveDeps) {
-  let granted: Nullable<Granted> = null;
-  let expiry: Nullable<ReturnType<typeof setTimeout>> = null;
-  const deadline = setTimeout(() => {
-    if (!granted) connection.close(closeCodes.unauthorized, "Send auth first");
-  }, deps.authMs);
+  let granted: Nullable<LiveGrant> = deps.session ?? null;
+  const later = deps.later ?? timer;
+  let stopExpiry = noop;
+  const stopDeadline = granted
+    ? noop
+    : later(() => {
+        if (!granted) connection.close(closeCodes.unauthorized, "Send auth first");
+      }, deps.authMs);
 
   async function authenticate(token: string) {
     const headers = new Headers({ authorization: `Bearer ${token}` });
@@ -93,21 +106,23 @@ export function openLive(connection: Connection, deps: LiveDeps) {
       channels.add("sessions");
     }
     if (canReadLogs(caller, project.id)) channels.add("logs");
-    granted = { channels, detailed };
-    clearTimeout(deadline);
+    const grant: LiveGrant = { channels: [...channels], detailed, expiresAt: null };
+    granted = grant;
+    stopDeadline();
     const expiresAt = caller.kind === "token" ? await tokenExpiry(token, deps.access) : null;
+    grant.expiresAt = expiresAt?.toISOString() ?? null;
     if (expiresAt) {
       const left = Math.min(
         maxDelayMs,
         Math.max(0, expiresAt.getTime() - deps.access.clock().getTime()),
       );
-      expiry = setTimeout(() => connection.close(closeCodes.expired, "The token expired"), left);
+      stopExpiry = later(() => connection.close(closeCodes.expired, "The token expired"), left);
     }
     connection.send({
       type: "ready",
       project: project.id,
-      channels: [...channels],
-      expiresAt: expiresAt ? expiresAt.toISOString() : null,
+      channels: grant.channels,
+      expiresAt: grant.expiresAt,
     });
   }
 
@@ -116,7 +131,7 @@ export function openLive(connection: Connection, deps: LiveDeps) {
       connection.send(problem(engineError("UNAUTHORIZED", "Send auth first"), channel));
       return;
     }
-    if (!granted.channels.has(channel)) {
+    if (!granted.channels.includes(channel)) {
       const level = channel === "logs" ? "admin" : "detail";
       connection.send(
         problem(engineError("FORBIDDEN", `The ${channel} channel needs ${level} access`), channel),
@@ -158,10 +173,14 @@ export function openLive(connection: Connection, deps: LiveDeps) {
   }
 
   function end() {
-    clearTimeout(deadline);
-    if (expiry) clearTimeout(expiry);
+    stopDeadline();
+    stopExpiry();
     deps.hub.leave(connection.id, null);
   }
 
-  return { receive, end };
+  function grant() {
+    return granted;
+  }
+
+  return { receive, end, grant };
 }

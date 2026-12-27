@@ -15,9 +15,13 @@ export default defineConfig({
     entrypoint: "src/worker.ts",
     observability: { enabled: true },
     domains: ["api.analytics.remcostoeten.nl"],
-    exports: { JobScheduler: exports.durableObject({ storage: "sqlite" }) },
+    exports: {
+      JobScheduler: exports.durableObject({ storage: "sqlite" }),
+      LiveHub: exports.durableObject({ storage: "sqlite" }),
+    },
     env: {
       SCHEDULER: bindings.durableObject({ worker: "spoar-api", exportName: "JobScheduler" }),
+      LIVE: bindings.durableObject({ worker: "spoar-api", exportName: "LiveHub" }),
       NODE_ENV: bindings.text("production"),
       COMMIT_SHA: bindings.text(commit),
       API_URL: bindings.secret(),

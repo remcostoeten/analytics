@@ -50,8 +50,8 @@ import { speedModule } from "./modules/speed/route";
 import type { ReadsOptions } from "./modules/reads/guard";
 import type { HistorySource } from "./modules/landing/service";
 import { tokensModule } from "./modules/tokens/route";
-import { liveModule } from "./modules/live/route";
-import type { LiveOptions } from "./modules/live/route";
+import { liveBackend, liveModule } from "./modules/live/route";
+import type { LiveBackend, LiveOptions } from "./modules/live/route";
 import { llmModule } from "./modules/llm/route";
 import { logsModule } from "./modules/logs/route";
 import { mcpModule } from "./modules/mcp/route";
@@ -101,6 +101,7 @@ export type AppOptions = {
   live?: LiveOptions;
   adapter?: ElysiaAdapter;
   liveSocket?: boolean;
+  onLive?: (backend: LiveBackend) => void;
 };
 
 const defaultLive: LiveOptions = { snapshotMs: 5_000, retryMs: 2_000, authMs: 10_000 };
@@ -130,6 +131,9 @@ export function createApp(options: AppOptions) {
   const anomalies = options.anomalies ?? null;
   const widget = options.widget ?? null;
   const reads = widget ? { ...options.reads, widget: widget.store } : options.reads;
+  if (widget) {
+    options.onLive?.(liveBackend(options.access, reads, widget, options.live ?? defaultLive));
+  }
   async function widgetOrigin(origin: string, headers: Headers) {
     if (!hasSessionCookie(headers)) return false;
     const found = await projectForOrigin(options.access, origin);

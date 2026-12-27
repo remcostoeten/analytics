@@ -9,10 +9,10 @@ Still not planned: goals, funnels, experiment statistics, feature flags, click h
 ## Claims and production
 
 - [x] Error tracking copy on the landing page, README status, framework table in the docs index, Preact guide
-- [ ] Session replay on the hosted API: private R2 bucket, `REPLAY_BUCKET` binding, migration 0049 applied
-- [ ] The hosted API records its own errors: `INTERNAL_PROJECT_SECRET`
-- [ ] Mail alerts on the hosted API: `MAIL_URL` and `MAIL_FROM` (needs a mail credential from Remco)
-- [ ] Alert job cadence (#78): confirm the Cron Triggers run, then close
+- [x] Session replay on the hosted API: private R2 bucket, `REPLAY_BUCKET` binding, migration 0049 applied
+- [x] The hosted API records its own errors: `INTERNAL_PROJECT_SECRET`
+- [x] Mail alerts on the hosted API: Resend with `RESEND_API_KEY` and `MAIL_FROM`
+- [x] Alert job: runs every hour from a Durable Object alarm (decision 56). #78 stays open for the 10 minute interval, which the free Neon compute hours do not cover
 
 ## Issues
 
@@ -41,4 +41,4 @@ Still not planned: goals, funnels, experiment statistics, feature flags, click h
 - [x] Replay storage on S3-compatible services for hosts other than Cloudflare
 - [x] LLM wrappers for the OpenAI and Anthropic clients
 - [x] Debug console: a pipeline query language compiled to SQL behind a toggle
-- [ ] Realtime hub on a Durable Object
+- [x] Realtime hub on a Durable Object
