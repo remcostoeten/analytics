@@ -1,5 +1,11 @@
 # @spoar/debugtools
 
+## 0.4.0
+
+### Minor Changes
+
+- deef371: The SQL console has a Pipeline mode: `events | where name == "signup" | summarize count() by path` compiles to SQL.
+
 ## 0.3.1
 
 ### Patch Changes

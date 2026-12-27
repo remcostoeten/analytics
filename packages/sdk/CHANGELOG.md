@@ -1,5 +1,26 @@
 # @spoar/sdk
 
+## 2.8.0
+
+### Minor Changes
+
+- b79bc80: `insights` and `boards` in the client and `createAdmin` store saved reads and boards per project, and `boards.published(project)` reads the public board.
+- 36919f1: Saved segments: `segments` in the client and `createAdmin` stores named filter sets per project, and `segment(name)` on a scope reads with one.
+- 4f8ac83: `actions` in the client and `createAdmin` defines named actions over stored events, previews what their matchers hit, and reads filter and break down on them with the `action` dimension. Alert targets can subscribe to `action.triggered`.
+- 6daffc7: Alert targets can subscribe to `report.daily` and `report.weekly`, which carry the visitors, pageviews, visits, bounce rate, top pages and top referrers of yesterday or the last seven days.
+- 046fff1: `autocapture({ kinds: ["click", "submit", "dead"] })` records clicks that change nothing: no DOM change, resource load, navigation, scroll or focus move within a second.
+- 1e12ed8: Alert targets can be on Slack (`slack({ url })`) and take `quiet` hours in UTC, `alerts.resend(project, delivery)` queues a failed delivery again, and an action trigger `{ mode: "each" }` alerts on every match.
+- c5850f9: `npx @spoar/sdk sourcemaps upload --dir <build>` uploads a release's source maps, so error stacks in the dashboard show the original file, line and function.
+- c71d9e6: `createAdmin` from `@spoar/sdk/admin` has `projects` (list, get, create, update, rotate and check keys) and `tokens` (list, create, revoke), so scripts no longer call those routes by hand.
+- f172496: `observeOpenAI` from `@spoar/sdk/llm/openai` and `observeAnthropic` from `@spoar/sdk/llm/anthropic` record the calls of the official clients, without the AI SDK.
+
+### Patch Changes
+
+- f172496: `flush()` on the server client now waits for events that are already being sent, instead of returning while they are still on the way.
+- deef371: The SQL console has a Pipeline mode: `events | where name == "signup" | summarize count() by path` compiles to SQL.
+- Updated dependencies [deef371]
+  - @spoar/debugtools@0.4.0
+
 ## 2.7.0
 
 ### Minor Changes
