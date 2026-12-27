@@ -16,6 +16,7 @@ export {
   runAlerts,
   runAnomalyAlerts,
   runReleaseAlerts,
+  runReportAlerts,
   runSpeedAlerts,
 } from "./plugin";
 export type { AlertsJob, AlertsOptions, AlertsPlugin, AlertsRun } from "./plugin";
@@ -52,3 +53,4 @@ export { slack } from "./channels/slack";
 export type { SlackOptions } from "./channels/slack";
 export { renderSlack } from "./render-slack";
 export type { SlackMessage } from "./render-slack";
+export { queueReports } from "./queue-reports";

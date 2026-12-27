@@ -46285,7 +46285,7 @@
     "/v2/admin/jobs/rollup": {
       "post": {
         "summary": "Roll up speed",
-        "description": "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) and release regressions (a release first seen in the last 7 days, live for 24 hours or past 500 pageviews, against the release before it) for the next alerts run to send. Last it checks the previous UTC day's human, production visitors and pageviews of every project with events in the 28 days before for traffic anomalies and saves them; `anomalies` is how many were saved, and a project whose check fails gets a `warn` line in its log while the others still run. With `alerts()` in the config each newly found anomaly that is open queues a `traffic.anomaly` for the next alerts run to send; a rerun that only updates a row queues nothing. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
+        "description": "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues the daily report over yesterday, and on Mondays the weekly one, for targets that subscribe to them, then speed drops (yesterday's Real Experience Score against the 7 days before it) and release regressions (a release first seen in the last 7 days, live for 24 hours or past 500 pageviews, against the release before it) for the next alerts run to send. Last it checks the previous UTC day's human, production visitors and pageviews of every project with events in the 28 days before for traffic anomalies and saves them; `anomalies` is how many were saved, and a project whose check fails gets a `warn` line in its log while the others still run. With `alerts()` in the config each newly found anomaly that is open queues a `traffic.anomaly` for the next alerts run to send; a rerun that only updates a row queues nothing. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
         "tags": [
           "Jobs"
         ],
@@ -47694,9 +47694,11 @@
                                     "release.regression",
                                     "traffic.anomaly",
                                     "external",
-                                    "action.triggered"
+                                    "action.triggered",
+                                    "report.daily",
+                                    "report.weekly"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                                 }
                               },
                               "enabled": {
@@ -47816,9 +47818,11 @@
                                     "release.regression",
                                     "traffic.anomaly",
                                     "external",
-                                    "action.triggered"
+                                    "action.triggered",
+                                    "report.daily",
+                                    "report.weekly"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                                 }
                               },
                               "enabled": {
@@ -47933,9 +47937,11 @@
                                     "release.regression",
                                     "traffic.anomaly",
                                     "external",
-                                    "action.triggered"
+                                    "action.triggered",
+                                    "report.daily",
+                                    "report.weekly"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                                 }
                               },
                               "enabled": {
@@ -48050,9 +48056,11 @@
                                     "release.regression",
                                     "traffic.anomaly",
                                     "external",
-                                    "action.triggered"
+                                    "action.triggered",
+                                    "report.daily",
+                                    "report.weekly"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                                 }
                               },
                               "enabled": {
@@ -48301,9 +48309,11 @@
                                   "release.regression",
                                   "traffic.anomaly",
                                   "external",
-                                  "action.triggered"
+                                  "action.triggered",
+                                  "report.daily",
+                                  "report.weekly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                               }
                             },
                             "enabled": {
@@ -48379,9 +48389,11 @@
                                   "release.regression",
                                   "traffic.anomaly",
                                   "external",
-                                  "action.triggered"
+                                  "action.triggered",
+                                  "report.daily",
+                                  "report.weekly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                               }
                             },
                             "enabled": {
@@ -48452,9 +48464,11 @@
                                   "release.regression",
                                   "traffic.anomaly",
                                   "external",
-                                  "action.triggered"
+                                  "action.triggered",
+                                  "report.daily",
+                                  "report.weekly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                               }
                             },
                             "enabled": {
@@ -48525,9 +48539,11 @@
                                   "release.regression",
                                   "traffic.anomaly",
                                   "external",
-                                  "action.triggered"
+                                  "action.triggered",
+                                  "report.daily",
+                                  "report.weekly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                               }
                             },
                             "enabled": {
@@ -48617,9 +48633,11 @@
                                   "release.regression",
                                   "traffic.anomaly",
                                   "external",
-                                  "action.triggered"
+                                  "action.triggered",
+                                  "report.daily",
+                                  "report.weekly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                               }
                             },
                             "enabled": {
@@ -48695,9 +48713,11 @@
                                   "release.regression",
                                   "traffic.anomaly",
                                   "external",
-                                  "action.triggered"
+                                  "action.triggered",
+                                  "report.daily",
+                                  "report.weekly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                               }
                             },
                             "enabled": {
@@ -48768,9 +48788,11 @@
                                   "release.regression",
                                   "traffic.anomaly",
                                   "external",
-                                  "action.triggered"
+                                  "action.triggered",
+                                  "report.daily",
+                                  "report.weekly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                               }
                             },
                             "enabled": {
@@ -48841,9 +48863,11 @@
                                   "release.regression",
                                   "traffic.anomaly",
                                   "external",
-                                  "action.triggered"
+                                  "action.triggered",
+                                  "report.daily",
+                                  "report.weekly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                               }
                             },
                             "enabled": {
@@ -48933,9 +48957,11 @@
                                   "release.regression",
                                   "traffic.anomaly",
                                   "external",
-                                  "action.triggered"
+                                  "action.triggered",
+                                  "report.daily",
+                                  "report.weekly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                               }
                             },
                             "enabled": {
@@ -49011,9 +49037,11 @@
                                   "release.regression",
                                   "traffic.anomaly",
                                   "external",
-                                  "action.triggered"
+                                  "action.triggered",
+                                  "report.daily",
+                                  "report.weekly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                               }
                             },
                             "enabled": {
@@ -49084,9 +49112,11 @@
                                   "release.regression",
                                   "traffic.anomaly",
                                   "external",
-                                  "action.triggered"
+                                  "action.triggered",
+                                  "report.daily",
+                                  "report.weekly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                               }
                             },
                             "enabled": {
@@ -49157,9 +49187,11 @@
                                   "release.regression",
                                   "traffic.anomaly",
                                   "external",
-                                  "action.triggered"
+                                  "action.triggered",
+                                  "report.daily",
+                                  "report.weekly"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                               }
                             },
                             "enabled": {
@@ -49424,9 +49456,11 @@
                             "release.regression",
                             "traffic.anomaly",
                             "external",
-                            "action.triggered"
+                            "action.triggered",
+                            "report.daily",
+                            "report.weekly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                         }
                       },
                       "enabled": {
@@ -49502,9 +49536,11 @@
                             "release.regression",
                             "traffic.anomaly",
                             "external",
-                            "action.triggered"
+                            "action.triggered",
+                            "report.daily",
+                            "report.weekly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                         }
                       },
                       "enabled": {
@@ -49575,9 +49611,11 @@
                             "release.regression",
                             "traffic.anomaly",
                             "external",
-                            "action.triggered"
+                            "action.triggered",
+                            "report.daily",
+                            "report.weekly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                         }
                       },
                       "enabled": {
@@ -49648,9 +49686,11 @@
                             "release.regression",
                             "traffic.anomaly",
                             "external",
-                            "action.triggered"
+                            "action.triggered",
+                            "report.daily",
+                            "report.weekly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                         }
                       },
                       "enabled": {
@@ -49727,9 +49767,11 @@
                             "release.regression",
                             "traffic.anomaly",
                             "external",
-                            "action.triggered"
+                            "action.triggered",
+                            "report.daily",
+                            "report.weekly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                         }
                       },
                       "enabled": {
@@ -49805,9 +49847,11 @@
                             "release.regression",
                             "traffic.anomaly",
                             "external",
-                            "action.triggered"
+                            "action.triggered",
+                            "report.daily",
+                            "report.weekly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                         }
                       },
                       "enabled": {
@@ -49878,9 +49922,11 @@
                             "release.regression",
                             "traffic.anomaly",
                             "external",
-                            "action.triggered"
+                            "action.triggered",
+                            "report.daily",
+                            "report.weekly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                         }
                       },
                       "enabled": {
@@ -49951,9 +49997,11 @@
                             "release.regression",
                             "traffic.anomaly",
                             "external",
-                            "action.triggered"
+                            "action.triggered",
+                            "report.daily",
+                            "report.weekly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                         }
                       },
                       "enabled": {
@@ -50030,9 +50078,11 @@
                             "release.regression",
                             "traffic.anomaly",
                             "external",
-                            "action.triggered"
+                            "action.triggered",
+                            "report.daily",
+                            "report.weekly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                         }
                       },
                       "enabled": {
@@ -50108,9 +50158,11 @@
                             "release.regression",
                             "traffic.anomaly",
                             "external",
-                            "action.triggered"
+                            "action.triggered",
+                            "report.daily",
+                            "report.weekly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                         }
                       },
                       "enabled": {
@@ -50181,9 +50233,11 @@
                             "release.regression",
                             "traffic.anomaly",
                             "external",
-                            "action.triggered"
+                            "action.triggered",
+                            "report.daily",
+                            "report.weekly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                         }
                       },
                       "enabled": {
@@ -50254,9 +50308,11 @@
                             "release.regression",
                             "traffic.anomaly",
                             "external",
-                            "action.triggered"
+                            "action.triggered",
+                            "report.daily",
+                            "report.weekly"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                         }
                       },
                       "enabled": {
@@ -51299,9 +51355,11 @@
                               "release.regression",
                               "traffic.anomaly",
                               "external",
-                              "action.triggered"
+                              "action.triggered",
+                              "report.daily",
+                              "report.weekly"
                             ],
-                            "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                            "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays."
                           },
                           "subject": {
                             "description": "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, `<project>@<day>` for a speed drop, or `<project>@<release>` for a release regression, the anomaly id for a traffic anomaly, or `<action>@<day or hour>` for an action.",
@@ -51919,6 +51977,124 @@
                                       "url": {
                                         "format": "uri",
                                         "description": "The matching events.",
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "project",
+                                  "report"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "enum": [
+                                      "report.daily",
+                                      "report.weekly"
+                                    ]
+                                  },
+                                  "project": {
+                                    "type": "string"
+                                  },
+                                  "report": {
+                                    "type": "object",
+                                    "required": [
+                                      "from",
+                                      "to",
+                                      "visitors",
+                                      "pageviews",
+                                      "sessions",
+                                      "bounceRate",
+                                      "previousVisitors",
+                                      "previousPageviews",
+                                      "pages",
+                                      "referrers",
+                                      "url"
+                                    ],
+                                    "properties": {
+                                      "from": {
+                                        "format": "date-time",
+                                        "description": "ISO 8601 timestamp in UTC.",
+                                        "type": "string"
+                                      },
+                                      "to": {
+                                        "format": "date-time",
+                                        "description": "ISO 8601 timestamp in UTC.",
+                                        "type": "string"
+                                      },
+                                      "visitors": {
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "pageviews": {
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "sessions": {
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "bounceRate": {
+                                        "minimum": 0,
+                                        "maximum": 1,
+                                        "type": "number"
+                                      },
+                                      "previousVisitors": {
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "previousPageviews": {
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "pages": {
+                                        "description": "The top pages by visitors, up to 5.",
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "required": [
+                                            "value",
+                                            "visitors"
+                                          ],
+                                          "properties": {
+                                            "value": {
+                                              "type": "string"
+                                            },
+                                            "visitors": {
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "referrers": {
+                                        "description": "The top referrers by visitors, up to 5.",
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "required": [
+                                            "value",
+                                            "visitors"
+                                          ],
+                                          "properties": {
+                                            "value": {
+                                              "type": "string"
+                                            },
+                                            "visitors": {
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "url": {
+                                        "format": "uri",
+                                        "description": "The period's stats.",
                                         "type": "string"
                                       }
                                     }

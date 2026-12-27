@@ -15,6 +15,7 @@ import type {
   JobName,
   LogStore,
   OpsStore,
+  ReadStore,
   ReleaseStore,
   ReplayStore,
   SavedAnomaly,
@@ -24,6 +25,7 @@ import { err, ok } from "@spoar/shared/result";
 import {
   runAlerts,
   runActionAlerts,
+  runReportAlerts,
   runAnomalyAlerts,
   runReleaseAlerts,
   runSpeedAlerts,
@@ -52,6 +54,7 @@ export type JobsOptions = {
   logs?: Nullable<LogStore>;
   annotations?: Nullable<AnnotationStore>;
   actions?: Nullable<ActionStore>;
+  reads?: Nullable<ReadStore>;
   releases?: Nullable<ReleaseStore>;
   anomalies?: Nullable<AnomaliesDeps>;
   replay?: Nullable<ReplayStore>;
@@ -207,6 +210,15 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
     );
   }
 
+  async function queueDailyReports(now: Date): EngineReply<{ queued: number }> {
+    if (!options.alerts || !options.reads) return ok({ queued: 0 });
+    return runReportAlerts(
+      options.alerts.plugin,
+      { reads: options.reads, alerts: options.alerts.store, links: options.alerts.links },
+      now,
+    );
+  }
+
   async function checkAnomalies(day: Day, checks: Checks): EngineReply<SavedAnomaly[]> {
     if (!options.anomalies) return ok([]);
     const checked = await runDailyAnomalies(options.anomalies, day);
@@ -263,6 +275,8 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
             if (!result.ok) return result;
             const marked = await markReleases(from, now);
             if (!marked.ok) return marked;
+            const reported = await queueDailyReports(now);
+            if (!reported.ok) return reported;
             const slower = await queueSpeedDrops(now);
             if (!slower.ok) return slower;
             const worse = await queueReleaseRegressions(now);
@@ -296,7 +310,7 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
         detail: {
           summary: "Roll up speed",
           description:
-            "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues speed drops (yesterday's Real Experience Score against the 7 days before it) and release regressions (a release first seen in the last 7 days, live for 24 hours or past 500 pageviews, against the release before it) for the next alerts run to send. Last it checks the previous UTC day's human, production visitors and pageviews of every project with events in the 28 days before for traffic anomalies and saves them; `anomalies` is how many were saved, and a project whose check fails gets a `warn` line in its log while the others still run. With `alerts()` in the config each newly found anomaly that is open queues a `traffic.anomaly` for the next alerts run to send; a rerun that only updates a row queues nothing. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
+            "Runs the session bot signals (`session_velocity`, `ip_fanout`) over the previous UTC day first, which adds each reason once, so a rerun changes nothing, and copies session bot scores onto their speed rows. Then writes daily p50 to p99 and rating counts per project, route, device and metric and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on. Then adds a `release` annotation (`source: auto`, title `Release <name>`, dated at its first sighting) for every release seen on production human events in those days that has none yet; a manual release annotation with the same title keeps it from being added, and `releasesMarked` counts the new ones. With `alerts()` in the config it then queues the daily report over yesterday, and on Mondays the weekly one, for targets that subscribe to them, then speed drops (yesterday's Real Experience Score against the 7 days before it) and release regressions (a release first seen in the last 7 days, live for 24 hours or past 500 pageviews, against the release before it) for the next alerts run to send. Last it checks the previous UTC day's human, production visitors and pageviews of every project with events in the 28 days before for traffic anomalies and saves them; `anomalies` is how many were saved, and a project whose check fails gets a `warn` line in its log while the others still run. With `alerts()` in the config each newly found anomaly that is open queues a `traffic.anomaly` for the next alerts run to send; a rerun that only updates a row queues nothing. `rowsWritten` counts rollup rows plus events the session signals raised. Needs the cron secret.",
           tags,
         },
       },

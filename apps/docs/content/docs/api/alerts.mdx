@@ -81,6 +81,16 @@ The other settings are `errorFactor`, `minErrors`, `liveHours` and `pageviews`.
 
 `traffic.anomaly` is opt-in per target. Once a day, in the rollup job, the API checks the previous UTC day's human, production visitors and pageviews against a baseline that respects weekdays and saves each day that falls far outside it as a traffic anomaly. Each new anomaly that is still open alerts once; a rerun that updates the numbers does not alert again. The alert shows the count against the expected one, the values that explain most of the change with their counts before and after, the bot share when it moved more than 10 points, and links to `GET /v2/projects/:project/anomalies` with that day selected.
 
+## Daily and weekly reports
+
+A target that lists `report.daily` in `on` gets yesterday's numbers each morning: visitors and pageviews with the change against the day before, visits, bounce rate and the top five pages and referrers. `report.weekly` does the same for the last seven days, on Mondays. Days are UTC, production, human traffic. The nightly rollup queues them and the next hourly run sends them, around 03:07 UTC. Reports are opt-in: a target without them in `on` gets none.
+
+```ts
+await admin.alerts.sync("example.com", [
+  mail({ to: ["you@example.com"], on: ["report.daily", "report.weekly"] }),
+]);
+```
+
 ## Quiet hours
 
 A target may take `quiet: { from: "22:00", to: "07:00" }`, times in UTC. Nothing is sent to it in that window; what is due waits and goes out on the first run after it. A window whose `to` is earlier than its `from` runs past midnight. `alerts.test` ignores quiet hours.
