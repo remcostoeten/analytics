@@ -21,7 +21,10 @@ export const dimensions = [
   { value: "utm_campaign", label: "UTM campaign" },
   { value: "entry_page", label: "Entry page" },
   { value: "exit_page", label: "Exit page" },
-] as const satisfies readonly { value: BuiltInDimension; label: string }[];
+  { value: "prop:kind", label: "Interaction kind" },
+  { value: "prop:selector", label: "Element selector" },
+  { value: "prop:text", label: "Element text" },
+] as const satisfies readonly { value: BuiltInDimension | `prop:${string}`; label: string }[];
 
 export type FilterDimension = (typeof dimensions)[number]["value"];
 

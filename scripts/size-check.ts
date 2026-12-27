@@ -40,7 +40,7 @@ export const debugtoolsBudgets: Budget[] = [
 ];
 
 export const pluginExceptions: { [file: string]: number } = {
-  "autocapture.ts": 1.25 * 1024,
+  "autocapture.ts": 1.5 * 1024,
   "speed-insights.ts": 2.5 * 1024,
   "errors.ts": 0.7 * 1024,
 };
@@ -74,21 +74,8 @@ export function pluginBudgets(files: string[]): Budget[] {
     .map((file) => ({ file, limitBytes: pluginExceptions[file] ?? pluginBudget }));
 }
 
-async function bundlePlugin(file: string) {
-  const result = await Bun.build({
-    entrypoints: [join(pluginDirectory, file)],
-    minify: true,
-    target: "browser",
-    format: "esm",
-    external: ["web-vitals"],
-  });
-  const [output] = result.outputs;
-  if (!result.success || !output) throw new Error(`could not bundle ${file}`);
-  return new Uint8Array(await output.arrayBuffer());
-}
-
-// Local chunk imports in minified output, such as from"./pageviews-GZg8eq_4.mjs".
-const chunkImport = /from\s*"\.\/([^"]+\.mjs)"/g;
+// Static local chunk imports in minified output, such as from"./pageviews-GZg8eq_4.mjs".
+const chunkImport = /from\s*"\.\/([^"]+\.m?js)"/g;
 
 /**
  * @name withChunks
@@ -111,6 +98,25 @@ export function withChunks(entry: string, read: (file: string) => string): strin
     for (const match of text.matchAll(chunkImport)) if (match[1]) pending.push(match[1]);
   }
   return code;
+}
+
+// A chunk the plugin imports lazily is left out: it is a plugin file with its own budget.
+async function bundlePlugin(file: string) {
+  const result = await Bun.build({
+    entrypoints: [join(pluginDirectory, file)],
+    minify: true,
+    splitting: true,
+    target: "browser",
+    format: "esm",
+    external: ["web-vitals"],
+  });
+  const outputs = new Map<string, string>();
+  for (const output of result.outputs)
+    outputs.set(output.path.replace("./", ""), await output.text());
+  const entry = result.outputs.find((output) => output.kind === "entry-point");
+  if (!result.success || !entry) throw new Error(`could not bundle ${file}`);
+  const code = withChunks(entry.path.replace("./", ""), (chunk) => outputs.get(chunk) ?? "");
+  return new TextEncoder().encode(code);
 }
 
 function kilobytes(bytes: number) {

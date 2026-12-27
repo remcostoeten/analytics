@@ -4,6 +4,7 @@ import type { Nullable } from "@spoar/shared/semantic";
 
 import { definePlugin } from "../core/plugin-host";
 import { redact, tokenLike } from "../core/redact";
+import type { watchDead as WatchDead } from "./dead-click";
 
 export type AutocaptureOptions = {
   kinds?: AutocaptureKind[];
@@ -41,7 +42,8 @@ function selectorOf(node: Element, depth = 2): string {
  * @name autocapture
  * @description Sends one `autocapture` event per interaction, with `kind`, `selector`, `tag`,
  * `route` and, where they apply, `text` and a redacted `href`. Records `click` and `submit` unless
- * `kinds` lists others. Input values are never read.
+ * `kinds` lists others. `dead` is a click that changes, loads and navigates nothing within a second.
+ * Input values are never read.
  *
  * @example
  * createAnalytics({ ...config, plugins: [autocapture({ kinds: ["click", "submit", "rage"] })] });
@@ -55,6 +57,9 @@ export function autocapture({ kinds = ["click", "submit"] }: AutocaptureOptions 
       const listeners = new AbortController();
       let recent: [number, number, number][] = [];
       let fired = false;
+      let watchDead: Nullable<typeof WatchDead> = null;
+      if (enabled.has("dead"))
+        import("./dead-click").then((loaded) => (watchDead = loaded.watchDead), noop);
 
       function isRage({ clientX, clientY, timeStamp }: MouseEvent) {
         recent = recent.filter(
@@ -95,6 +100,10 @@ export function autocapture({ kinds = ["click", "submit"] }: AutocaptureOptions 
         if (enabled.has(type)) client.track("autocapture", { ...props, kind: type });
         if (enabled.has("rage") && event instanceof MouseEvent && event.detail > 0 && isRage(event))
           client.track("autocapture", { ...props, kind: "rage" });
+        if (event instanceof MouseEvent && type === "click")
+          watchDead?.(event, element, listeners.signal, () =>
+            client.track("autocapture", { ...props, kind: "dead" }),
+          );
       }
 
       for (const type of Object.keys(targets))
