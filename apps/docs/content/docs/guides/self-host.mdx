@@ -53,6 +53,7 @@ Generate the three secrets once with `openssl rand -hex 32`, then set the variab
 | `DASHBOARD_ORIGIN` | No | The one origin that may call the API with credentials, such as a dashboard |
 | `AUTH_COOKIE_DOMAIN` | No | A parent domain such as `.example.com`, so sites on its subdomains send the admin cookie and your own visits count as internal |
 | `MAIL_URL`, `MAIL_FROM` | For mail alerts | An SMTP URL such as `smtps://user:password@host:465`, and the sender |
+| `RESEND_API_KEY` | No | A Resend API key; mail alerts then go through Resend instead of `MAIL_URL` |
 | `CRUX_API_KEY` | No | A Google API key with the Chrome UX Report API, for the weekly speed cross-check |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | A Google OAuth client, to connect an account on the [Search Console tab](/docs/guides/seo) |
 | `GOOGLE_SEARCH_CREDENTIALS` | No | The JSON key of a Google service account, instead of a connected account |

@@ -64,6 +64,7 @@ Every response carries `x-request-id`, and every error uses the envelope `{ erro
 | `INGEST_RATE_LIMIT` | No | Browser requests per minute per project and IP hash; defaults to 100 |
 | `GEOIP_CITY_PATH`, `GEOIP_ASN_PATH` | No | Explicit MaxMind paths; otherwise `data/` from the build |
 | `MAXMIND_LICENSE_KEY` | For production builds | A free GeoLite2 license key; the build downloads from MaxMind and checks the SHA-256. Without it the build uses a community mirror, which is fine for local work |
+| `RESEND_API_KEY` | No | A Resend API key; mail alerts then go through Resend instead of `MAIL_URL` |
 | `MAIL_URL` | For mail alerts | The SMTP server, `smtps://user:password@host:465` or `smtp://...:587` (`STARTTLS`); read by `analytics.config.ts` |
 | `MAIL_FROM` | No | The sender of alert mail; defaults to `Analytics <remco@gmail.com>` |
 | `REPLAY_DAILY_MB` | No | Megabytes of recordings per project per UTC day; defaults to 200 |
