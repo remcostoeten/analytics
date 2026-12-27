@@ -7,10 +7,12 @@ import type {
   IssuesOptions,
   LifecycleOptions,
   Metric,
+  ProjectsAdmin,
   ReadOptions,
   ReleasesAdmin,
   StickinessOptions,
   TimeseriesOptions,
+  TokensAdmin,
 } from "@spoar/client";
 import type {
   BreakdownResponse,
@@ -56,13 +58,15 @@ export type Admin<Projects extends string> = ReadsAdmin<Projects> & {
   alerts: AlertsAdmin<Projects>;
   annotations: AnnotationsAdmin<Projects>;
   releases: ReleasesAdmin<Projects>;
+  projects: Omit<ProjectsAdmin<Projects>, "remove">;
+  tokens: TokensAdmin;
 };
 
 /**
  * @name createAdmin
  * @description The token client for server code and scripts, kept for 2.0 callers: the same
- * `alerts`, `annotations` and read methods as before, plus `releases.mark` for the deploy hook,
- * now over `@spoar/client`, which has every
+ * `alerts`, `annotations` and read methods as before, plus `releases.mark` for the deploy hook
+ * and the `projects` and `tokens` routes, now over `@spoar/client`, which has every
  * read route as a chainable scope. Every method resolves to `{ ok: true, value }` or
  * `{ ok: false, error }` and never throws; a missing token answers `NO_TOKEN` without a request.
  *
@@ -95,5 +99,7 @@ export function createAdmin<Projects extends string = string>(
     alerts: client.alerts,
     annotations: client.annotations,
     releases: client.releases,
+    projects: client.projects,
+    tokens: client.tokens,
   };
 }

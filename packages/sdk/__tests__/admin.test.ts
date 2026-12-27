@@ -349,3 +349,22 @@ describe("admin errors", () => {
     expect(api.calls).toHaveLength(0);
   });
 });
+
+describe("admin.projects and admin.tokens", () => {
+  test("call their routes with the token", async () => {
+    const api = fakeApi((call) => ({ status: call.method === "DELETE" ? 204 : 200, body: {} }));
+    const client = admin(api.fetcher);
+    await client.projects.list();
+    await client.projects.create({ id: "skriuw", name: "Skriuw", domain: "skriuw.com" });
+    await client.projects.rotateKey("skriuw", "secret");
+    await client.tokens.create({ name: "CI", scope: "read", projectIds: ["skriuw"] });
+    await admin(fakeApi(() => ({ status: 204 })).fetcher).tokens.revoke("tok_1");
+    expect(api.calls.map((call) => `${call.method} ${call.url.pathname}`)).toEqual([
+      "GET /v2/projects",
+      "POST /v2/projects",
+      "POST /v2/projects/skriuw/keys",
+      "POST /v2/tokens",
+    ]);
+    expect(api.calls.every((call) => call.authorization === "Bearer rat_admin")).toBe(true);
+  });
+});
