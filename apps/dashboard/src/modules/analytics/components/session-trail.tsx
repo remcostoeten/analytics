@@ -7,6 +7,8 @@ import { formatDuration, formatTime } from "../format";
 import { describeEvent, visitStory } from "../story";
 import { countSteps, trailSteps } from "../trail";
 import type { TrailStep } from "../trail";
+import { useProjectView } from "../use-view";
+import { CreateActionLink } from "./create-action-link";
 
 type Seek = (ts: string) => void;
 
@@ -14,6 +16,7 @@ type Props = { events: SessionEvents; domain: Nullable<string> };
 
 function EventStep({ step }: { step: TrailStep }) {
   const { title, detail } = describeEvent(step.name, step.props);
+  const { base } = useProjectView();
   return (
     <>
       <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
@@ -23,6 +26,11 @@ function EventStep({ step }: { step: TrailStep }) {
         <span className="font-mono text-xs text-muted">{step.path}</span>
       </span>
       {detail ? <span className="break-words font-mono text-xs text-muted">{detail}</span> : null}
+      <CreateActionLink
+        base={base}
+        source={{ name: step.name, path: step.path, props: step.props }}
+        className="justify-self-start text-xs"
+      />
     </>
   );
 }

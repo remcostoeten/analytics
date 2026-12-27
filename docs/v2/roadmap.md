@@ -21,7 +21,7 @@ Still not planned: goals, funnels, experiment statistics, feature flags, click h
 - [x] Owner transfer and audit log (#86)
 - [x] Actions: table, routes and admin SDK (#221)
 - [x] Actions: matchers compiled to SQL, `action` dimension and filter (#222)
-- [ ] Actions: dashboard (#223)
+- [x] Actions: dashboard (#223)
 - [x] Actions: alert trigger (#224)
 - [ ] Insights and boards: tables and routes (#229)
 - [ ] Insight builder (#230)

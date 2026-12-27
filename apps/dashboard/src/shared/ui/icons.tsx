@@ -237,6 +237,14 @@ export function TagIcon(props: Props) {
   );
 }
 
+export function ZapIcon(props: Props) {
+  return (
+    <Icon {...props}>
+      <path d="M9 1.5 3.5 9.2h4L7 14.5l5.5-7.7h-4Z" />
+    </Icon>
+  );
+}
+
 export function PulseIcon(props: Props) {
   return (
     <Icon {...props} motion="pulse">
