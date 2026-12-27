@@ -34,6 +34,7 @@ export default defineConfig({
       SPOAR_PRIVACY_HOSTING: bindings.text("Cloudflare Workers"),
       SPOAR_PRIVACY_DATABASE: bindings.text("Neon Postgres"),
       HYPERDRIVE: hyperdrive ? bindings.hyperdrive({ id: hyperdrive }) : null,
+      REPLAY_BUCKET: bindings.r2({ name: "spoar-replays" }),
       INGEST_LIMIT: bindings.rateLimit({ namespace: "7301", simple: rateLimits.ingest }),
       READ_LIMIT: bindings.rateLimit({ namespace: "7302", simple: rateLimits.reads }),
       REPLAY_LIMIT: bindings.rateLimit({ namespace: "7303", simple: rateLimits.replay }),
