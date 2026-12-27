@@ -1,4 +1,4 @@
-import type { AlertEventName } from "@spoar/contract";
+import type { AlertEventName, QuietHours } from "@spoar/contract";
 
 export type Email = `${string}@${string}.${string}`;
 
@@ -12,6 +12,7 @@ type TargetOptions<Name extends string> = {
   name?: Name;
   on?: Subscription;
   enabled?: boolean;
+  quiet?: QuietHours | null;
 };
 
 export type MailTarget<Name extends string = string> = TargetOptions<Name> & {
@@ -29,14 +30,22 @@ export type DiscordTarget<Name extends string = string> = TargetOptions<Name> & 
   url: HttpsUrl;
 };
 
+export type SlackTarget<Name extends string = string> = TargetOptions<Name> & {
+  channel: "slack";
+  url: `https://hooks.slack.com/${string}`;
+};
+
 export type Target<Name extends string = string> =
   | MailTarget<Name>
   | WebhookTarget<Name>
-  | DiscordTarget<Name>;
+  | DiscordTarget<Name>
+  | SlackTarget<Name>;
 
 export type MailOptions = Omit<MailTarget, "channel" | "name">;
 
 export type UrlOptions = Omit<WebhookTarget, "channel" | "name">;
+
+export type SlackOptions = Omit<SlackTarget, "channel" | "name">;
 
 type TargetKey<Item> = Item extends { name?: infer Name extends string } ? Name : never;
 

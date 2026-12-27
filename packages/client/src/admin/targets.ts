@@ -7,6 +7,7 @@ import type {
   ExternalAlertSent,
   RotatedSecret,
   SendExternalAlert,
+  ResentDelivery,
   TargetChanges,
   TargetChangesResponse,
   TargetTest,
@@ -27,6 +28,8 @@ import type {
   DiscordTarget,
   MailOptions,
   MailTarget,
+  SlackOptions,
+  SlackTarget,
   Target,
   UniqueNames,
   UrlOptions,
@@ -44,6 +47,7 @@ export type AlertsAdmin<Projects extends ProjectID> = {
   test: (project: Projects, name: string) => ClientResult<TargetTest["data"]>;
   rotate: (project: Projects, name: string) => ClientResult<RotatedSecret["data"]>;
   deliveries: (project: Projects, query?: DeliveriesQuery) => ClientResult<AlertDeliveryList>;
+  resend: (project: Projects, delivery: string) => ClientResult<ResentDelivery["data"]>;
   status: () => ClientResult<AlertsStatus["data"]>;
   send: (project: Projects, alert: ExternalAlertInput) => ClientResult<ExternalAlertSent["data"]>;
 };
@@ -95,6 +99,22 @@ export function discord<const Name extends string>(
 export function discord(options: UrlOptions & { name?: undefined }): DiscordTarget<"discord">;
 export function discord(options: UrlOptions & { name?: string }): DiscordTarget {
   return { ...options, channel: "discord" };
+}
+
+/**
+ * @name slack
+ * @description A Slack target: a Slack incoming webhook URL that gets each batch of alerts as one
+ * message. `name` defaults to `slack`.
+ *
+ * @example
+ * slack({ url: "https://hooks.slack.com/services/T0/B0/abc" });
+ */
+export function slack<const Name extends string>(
+  options: SlackOptions & { name: Name },
+): SlackTarget<Name>;
+export function slack(options: SlackOptions & { name?: undefined }): SlackTarget<"slack">;
+export function slack(options: SlackOptions & { name?: string }): SlackTarget {
+  return { ...options, channel: "slack" };
 }
 
 function targetBody(target: Target) {
@@ -161,6 +181,11 @@ export function alertsAdmin<Projects extends ProjectID>(send: Send): AlertsAdmin
       send.data<RotatedSecret["data"]>({
         method: "POST",
         path: `${targetPath(project, name)}/rotate`,
+      }),
+    resend: (project, delivery) =>
+      send.data<ResentDelivery["data"]>({
+        method: "POST",
+        path: `/v2/projects/${encodeURIComponent(project)}/alerts/deliveries/${encodeURIComponent(delivery)}/resend`,
       }),
     deliveries: (project, query = {}) =>
       send.json<AlertDeliveryList>({

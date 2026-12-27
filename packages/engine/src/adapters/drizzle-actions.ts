@@ -5,7 +5,7 @@ import { actions } from "../db/schema";
 import type { ActionStore } from "../ports";
 import { environmentCondition, trafficCondition } from "../reads/scope";
 import type { Database } from "./drizzle";
-import { attempt, numeric, selectRows } from "./drizzle-rows";
+import { attempt, dated, numeric, selectRows, textual } from "./drizzle-rows";
 
 const human = sql`${trafficCondition("human")} AND ${environmentCondition("production")}`;
 
@@ -28,6 +28,18 @@ function namesOf(matchers: ActionMatcher[]) {
  * await drizzleActions(db).countMatches("skriuw", [{ event: "signup" }], from, to);
  */
 export function drizzleActions(db: Database): ActionStore {
+  function matching(project: string, matchers: ActionMatcher[], from: Date, to: Date) {
+    const names = sql.join(
+      namesOf(matchers).map((name) => sql`${name}`),
+      sql`, `,
+    );
+    return sql`FROM events e
+      WHERE e.project_id = ${project} AND e.name IN (${names})
+        AND e.ts >= ${from.toISOString()}::timestamptz AND e.ts < ${to.toISOString()}::timestamptz
+        AND ${human}
+        AND action_matches(${JSON.stringify(matchers)}::jsonb, e.name, e.meta, e.path)`;
+  }
+
   function scoped(project: string, id: string) {
     return and(eq(actions.projectId, project), eq(actions.id, id));
   }
@@ -84,19 +96,25 @@ export function drizzleActions(db: Database): ActionStore {
           .from(actions)
           .where(and(inArray(actions.projectId, projects), isNotNull(actions.trigger)));
       }),
+    matches: (project, matchers, from, to, limit) =>
+      attempt("Could not read the matches", async () => {
+        const rows = await selectRows(
+          db,
+          sql`SELECT e.id, e.name, e.path, e.ts ${matching(project, matchers, from, to)}
+            ORDER BY e.ts, e.id LIMIT ${limit}`,
+        );
+        return rows.map((row) => ({
+          id: textual(String(row.id)),
+          name: textual(row.name),
+          path: textual(row.path ?? ""),
+          at: dated(row.ts),
+        }));
+      }),
     countMatches: (project, matchers, from, to) =>
       attempt("Could not count the matches", async () => {
-        const names = sql.join(
-          namesOf(matchers).map((name) => sql`${name}`),
-          sql`, `,
-        );
         const [row] = await selectRows(
           db,
-          sql`SELECT count(*) AS matches FROM events e
-            WHERE e.project_id = ${project} AND e.name IN (${names})
-              AND e.ts >= ${from.toISOString()}::timestamptz AND e.ts < ${to.toISOString()}::timestamptz
-              AND ${human}
-              AND action_matches(${JSON.stringify(matchers)}::jsonb, e.name, e.meta, e.path)`,
+          sql`SELECT count(*) AS matches ${matching(project, matchers, from, to)}`,
         );
         return numeric(row?.matches ?? 0);
       }),

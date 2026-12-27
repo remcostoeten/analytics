@@ -71,11 +71,12 @@ export const ActionName = Type.String({
 export const ActionTrigger = Type.Union(
   [
     Type.Object({ mode: Type.Literal("daily") }, closed),
+    Type.Object({ mode: Type.Literal("each") }, closed),
     Type.Object({ mode: Type.Literal("hourly"), threshold: Type.Integer({ minimum: 0 }) }, closed),
   ],
   {
     description:
-      "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+      "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches, `each` once for every match, sent by the hourly alerts job, at most 100 per run.",
   },
 );
 export type ActionTrigger = Static<typeof ActionTrigger>;

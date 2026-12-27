@@ -13,6 +13,7 @@ export type { SqlAdmin } from "./admin/sql";
 export type { JobOptions, SystemAdmin } from "./admin/system";
 export type {
   DiscordTarget,
+  SlackTarget,
   Email,
   HttpsUrl,
   MailOptions,
@@ -24,7 +25,7 @@ export type {
   UrlOptions,
   WebhookTarget,
 } from "./admin/target-types";
-export { discord, mail, webhook } from "./admin/targets";
+export { discord, mail, slack, webhook } from "./admin/targets";
 export type { AlertsAdmin, ExternalAlertInput } from "./admin/targets";
 export type { GoogleAdmin } from "./admin/google";
 export type { AuditAdmin } from "./admin/audit";

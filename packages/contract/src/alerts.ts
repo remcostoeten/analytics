@@ -28,7 +28,7 @@ export type AlertEventName = Static<typeof AlertEventName>;
 export const MailTransportName = oneOf(["smtp", "resend"]);
 export type MailTransportName = Static<typeof MailTransportName>;
 
-export const ChannelName = oneOf(["mail", "webhook", "discord"], {
+export const ChannelName = oneOf(["mail", "webhook", "discord", "slack"], {
   description: "How alerts are sent. Only the channels enabled in the deployment config work.",
 });
 export type ChannelName = Static<typeof ChannelName>;
@@ -86,7 +86,29 @@ const DiscordUrl = Type.String({
   description: "The Discord channel's webhook URL.",
 });
 
+const SlackUrl = Type.String({
+  format: "uri",
+  pattern: "^https://hooks\\.slack\\.com/",
+  maxLength: 2048,
+  description: "The Slack channel's incoming webhook URL.",
+});
+
+const Time = Type.String({
+  pattern: "^([01]\\d|2[0-3]):[0-5]\\d$",
+  description: "A UTC time of day as `HH:MM`.",
+});
+
+export const QuietHours = Type.Object(
+  { from: Time, to: Time },
+  {
+    description:
+      "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+  },
+);
+export type QuietHours = Static<typeof QuietHours>;
+
 const TargetOptions = {
+  quiet: Type.Optional(nullable(QuietHours)),
   name: Type.Optional(TargetName),
   on: Type.Optional(Subscription),
   enabled: Type.Optional(
@@ -115,7 +137,19 @@ export const DiscordTargetInput = Type.Object({
 });
 export type DiscordTargetInput = Static<typeof DiscordTargetInput>;
 
-export const TargetInput = Type.Union([MailTargetInput, WebhookTargetInput, DiscordTargetInput]);
+export const SlackTargetInput = Type.Object({
+  channel: Type.Literal("slack"),
+  ...TargetOptions,
+  url: SlackUrl,
+});
+export type SlackTargetInput = Static<typeof SlackTargetInput>;
+
+export const TargetInput = Type.Union([
+  MailTargetInput,
+  WebhookTargetInput,
+  DiscordTargetInput,
+  SlackTargetInput,
+]);
 export type TargetInput = Static<typeof TargetInput>;
 
 export const SyncTargets = Type.Object({
@@ -133,6 +167,7 @@ const TargetFields = {
   name: TargetName,
   on: Subscription,
   enabled: Type.Boolean(),
+  quiet: nullable(QuietHours),
   state: TargetState,
   stateReason: nullable(Type.String({ description: "Why the target is paused or failing." })),
   createdAt: Timestamp,
@@ -143,6 +178,7 @@ export const AlertTarget = Type.Union([
   Type.Object({ channel: Type.Literal("mail"), ...TargetFields, to: Recipients }),
   Type.Object({ channel: Type.Literal("webhook"), ...TargetFields, url: WebhookUrl }),
   Type.Object({ channel: Type.Literal("discord"), ...TargetFields, url: DiscordUrl }),
+  Type.Object({ channel: Type.Literal("slack"), ...TargetFields, url: SlackUrl }),
 ]);
 export type AlertTarget = Static<typeof AlertTarget>;
 
@@ -298,7 +334,13 @@ export const ActionAlert = Type.Object({
   action: Type.Object({
     id: Type.String({ minLength: 1, description: "The action id (`act_...`)." }),
     name: Type.String(),
-    mode: oneOf(["daily", "hourly"]),
+    mode: oneOf(["daily", "hourly", "each"]),
+    event: Type.Optional(
+      Type.Object(
+        { name: Type.String(), path: Type.String(), at: Timestamp },
+        { description: "The matching event, for `each`." },
+      ),
+    ),
     matches: Count,
     from: Timestamp,
     to: Timestamp,
@@ -430,6 +472,11 @@ export const DeliveriesQuery = Type.Object({
   cursor: Type.Optional(Type.String({ minLength: 1 })),
 });
 export type DeliveriesQuery = Static<typeof DeliveriesQuery>;
+
+export const ResentDelivery = dataOf(
+  Type.Object({ id: Type.String({ minLength: 1 }), status: DeliveryStatus }),
+);
+export type ResentDelivery = Static<typeof ResentDelivery>;
 
 export const AlertDeliveryList = listOf(AlertDelivery);
 export type AlertDeliveryList = Static<typeof AlertDeliveryList>;

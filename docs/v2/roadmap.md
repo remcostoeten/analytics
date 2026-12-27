@@ -32,8 +32,8 @@ Still not planned: goals, funnels, experiment statistics, feature flags, click h
 - [x] Saved segments: named filter sets per project, usable in reads, insights and the public board
 - [x] Share links: a revocable read link to one project's aggregate dashboard
 - [x] Embeds: a shared view that renders inside an iframe
-- [ ] Alerts: Slack channel, quiet hours per target, resend of a failed delivery
-- [ ] Event webhooks: deliver chosen events to a project's targets
+- [x] Alerts: Slack channel, quiet hours per target, resend of a failed delivery
+- [x] Event webhooks: deliver chosen events to a project's targets
 - [ ] Email reports and daily digests per target
 - [ ] React hooks over the admin client's reads
 - [ ] Source maps: upload route, upload CLI in `@spoar/sdk`, original file and line in issues

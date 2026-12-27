@@ -4,6 +4,7 @@ import {
   AlertTargetList,
   ExternalAlertSent,
   ProjectParams,
+  ResentDelivery,
   RotatedSecret,
   SendExternalAlert,
   SyncTargets,
@@ -27,6 +28,7 @@ import {
   listTargets,
   removeTarget,
   rotateTarget,
+  resendDelivery,
   sendExternal,
   setTarget,
   syncTargets,
@@ -204,6 +206,25 @@ export function alertsModule(
             { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100 } },
             { name: "cursor", in: "query", schema: { type: "string" } },
           ],
+        },
+      },
+    )
+    .post(
+      "/projects/:project/alerts/deliveries/:delivery/resend",
+      async ({ project, params, set }) =>
+        data(await resendDelivery(alerts, project.id, params.delivery, clock()), set),
+      {
+        projectAccess: "admin",
+        params: t.Composite([
+          ProjectParams,
+          t.Object({ delivery: t.String({ description: "The delivery id from the history." }) }),
+        ]),
+        response: { 200: ResentDelivery, ...errorResponses },
+        detail: {
+          summary: "Resend a failed alert",
+          description:
+            "Puts a `failed` delivery back in the queue with its attempts reset; the next alerts run sends it, for example after a webhook was down.",
+          tags,
         },
       },
     )

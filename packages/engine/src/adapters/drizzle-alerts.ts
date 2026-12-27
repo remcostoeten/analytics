@@ -1,4 +1,11 @@
-import { AlertEvent, AlertEventName, ChannelName, DeliveryStatus, isOneOf } from "@spoar/contract";
+import {
+  AlertEvent,
+  AlertEventName,
+  ChannelName,
+  DeliveryStatus,
+  isOneOf,
+  QuietHours,
+} from "@spoar/contract";
 import type { Nullable, ProjectID } from "@spoar/shared/semantic";
 import { Value } from "@sinclair/typebox/value";
 import { sql } from "drizzle-orm";
@@ -50,6 +57,10 @@ function field(value: unknown, key: string): unknown {
     : undefined;
 }
 
+function quietOf(value: unknown): Nullable<QuietHours> {
+  return Value.Check(QuietHours, value) ? value : null;
+}
+
 function toSpec(row: Row): Nullable<TargetSpec> {
   const channel = textual(row.channel);
   if (!isChannel(channel)) return null;
@@ -57,6 +68,7 @@ function toSpec(row: Row): Nullable<TargetSpec> {
     name: textual(row.name),
     on: texts(row.events).filter(isEvent),
     enabled: row.enabled === true,
+    quiet: quietOf(settingsOf(row.quiet)),
   };
   const settings = settingsOf(row.settings);
   if (channel === "mail")
@@ -107,13 +119,18 @@ function targetId() {
   return `alt_${crypto.randomUUID().replaceAll("-", "")}`;
 }
 
+function quietJson(spec: TargetSpec) {
+  return spec.quiet ? JSON.stringify(spec.quiet) : null;
+}
+
 function eventArray(events: AlertEventName[]) {
   return sql`ARRAY[${sqlList(events)}]::text[]`;
 }
 
 const deliveryColumns = sql`d.id AS delivery_id, d.event_name, d.subject_id, d.payload, d.status,
   d.attempts, d.next_attempt_at, d.last_error, d.sent_at, d.created_at AS delivery_created_at,
-  t.id, t.id AS target_id, t.project_id, t.name, t.channel, t.events, t.settings, t.webhook_secret,
+  t.id, t.id AS target_id, t.project_id, t.name, t.channel, t.events, t.settings, t.quiet,
+  t.webhook_secret,
   t.enabled, t.created_at, t.updated_at`;
 
 /**
@@ -160,15 +177,16 @@ export function drizzleAlerts(db: Database, newSecret: () => string = webhookSec
         await db.execute(
           sql`UPDATE alert_targets SET channel = ${spec.channel}, events = ${eventArray(spec.on)},
               settings = ${JSON.stringify(spec.settings)}::jsonb, webhook_secret = ${kept},
-              enabled = ${spec.enabled}, updated_at = now()
+              enabled = ${spec.enabled}, quiet = ${quietJson(spec)}::jsonb, updated_at = now()
             WHERE id = ${current.id}`,
         );
         changes.updated.push(spec.name);
       } else {
         await db.execute(
-          sql`INSERT INTO alert_targets (id, project_id, name, channel, events, settings, webhook_secret, enabled)
+          sql`INSERT INTO alert_targets (id, project_id, name, channel, events, settings, webhook_secret, enabled, quiet)
             VALUES (${targetId()}, ${project}, ${spec.name}, ${spec.channel}, ${eventArray(spec.on)},
-              ${JSON.stringify(spec.settings)}::jsonb, ${kept}, ${spec.enabled})`,
+              ${JSON.stringify(spec.settings)}::jsonb, ${kept}, ${spec.enabled},
+              ${quietJson(spec)}::jsonb)`,
         );
         changes.created.push(spec.name);
       }
@@ -251,10 +269,16 @@ export function drizzleAlerts(db: Database, newSecret: () => string = webhookSec
       }),
     due: (now, limit) =>
       attempt("Could not read the due alerts", async () => {
+        const clock = sql`${now.toISOString().slice(11, 16)}::text`;
         const found = await selectRows(
           db,
           sql`SELECT ${deliveryColumns} FROM alert_deliveries d JOIN alert_targets t ON t.id = d.target_id
             WHERE d.status = 'pending' AND t.enabled AND d.next_attempt_at <= ${now.toISOString()}::timestamptz
+              AND (t.quiet IS NULL OR NOT CASE
+                WHEN t.quiet->>'from' <= t.quiet->>'to'
+                  THEN ${clock} >= t.quiet->>'from' AND ${clock} < t.quiet->>'to'
+                ELSE ${clock} >= t.quiet->>'from' OR ${clock} < t.quiet->>'to'
+              END)
             ORDER BY d.id LIMIT ${limit}`,
         );
         const batches = new Map<string, DeliveryBatch>();
@@ -288,6 +312,19 @@ export function drizzleAlerts(db: Database, newSecret: () => string = webhookSec
             WHERE d.id = v.id`,
         );
         return null;
+      }),
+    resend: (project, delivery, now) =>
+      attempt("Could not resend the alert", async () => {
+        const rows = await selectRows(
+          db,
+          sql`UPDATE alert_deliveries d SET status = 'pending', attempts = 0, last_error = NULL,
+              next_attempt_at = ${now.toISOString()}::timestamptz
+            FROM alert_targets t
+            WHERE d.target_id = t.id AND t.project_id = ${project} AND d.status = 'failed'
+              AND d.id::text = ${delivery}
+            RETURNING d.id`,
+        );
+        return rows.length > 0;
       }),
     deliveries: (project, status, page) =>
       attempt("Could not read the alert deliveries", async () => {

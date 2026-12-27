@@ -12,7 +12,7 @@ There are two parts. Whoever runs the API turns alerts on in `apps/api/analytics
 | --- | --- |
 | plugin | An opt-in part of the API, listed in the config: `alerts()` |
 | alert event | Something worth telling: `issue.new`, `issue.regression`, `speed.drop`, `release.regression`, `traffic.anomaly`, `external`, [`action.triggered`](/docs/api/actions#alerts) |
-| channel | A way to send alerts, enabled in the config: `mail()`, `webhook()`, `discord()` |
+| channel | A way to send alerts, enabled in the config: `mail()`, `webhook()`, `discord()`, `slack()` |
 | target | Where one project's alerts go on one channel: recipients or a URL, and the events it wants |
 | transport | How mail leaves the deployment: `smtp(url)` or `resend(key)` |
 | delivery | One alert event queued for one target, with its attempts and outcome |
@@ -23,7 +23,7 @@ There are two parts. Whoever runs the API turns alerts on in `apps/api/analytics
 `apps/api/analytics.config.ts` lists the plugins and is read at startup. Secrets stay in the environment; the config only reads them.
 
 ```ts
-import { alerts, discord, mail, smtp, webhook } from "@spoar/engine/alerts";
+import { alerts, discord, mail, slack, smtp, webhook } from "@spoar/engine/alerts";
 import { defineConfig } from "@spoar/engine/config";
 
 export default defineConfig({
@@ -33,6 +33,7 @@ export default defineConfig({
         mail({ transport: smtp(process.env.MAIL_URL), from: "Analytics <alerts@example.com>" }),
         webhook(),
         discord(),
+        slack(),
       ],
     }),
   ],
@@ -56,7 +57,7 @@ export default defineConfig({
 
 ## How alerts are sent
 
-`POST /v2/admin/jobs/alerts` runs every hour from the scheduler. Each run queues new issues and regressions, up to 100, and sends each target its due alerts together: one mail, one Discord message or one signed webhook request. A failed send is retried by the [retry policy](/docs/api/alert-retries), and one failing target never holds back another. [Alert webhooks](/docs/sdk/server#alert-webhooks) shows how to check a webhook's signature.
+`POST /v2/admin/jobs/alerts` runs every hour from the scheduler. Each run queues new issues and regressions, up to 100, and sends each target its due alerts together: one mail, one Discord or Slack message or one signed webhook request. A failed send is retried by the [retry policy](/docs/api/alert-retries), and one failing target never holds back another. [Alert webhooks](/docs/sdk/server#alert-webhooks) shows how to check a webhook's signature.
 
 ## Speed drops
 
@@ -79,6 +80,18 @@ The other settings are `errorFactor`, `minErrors`, `liveHours` and `pageviews`.
 ## Traffic anomalies
 
 `traffic.anomaly` is opt-in per target. Once a day, in the rollup job, the API checks the previous UTC day's human, production visitors and pageviews against a baseline that respects weekdays and saves each day that falls far outside it as a traffic anomaly. Each new anomaly that is still open alerts once; a rerun that updates the numbers does not alert again. The alert shows the count against the expected one, the values that explain most of the change with their counts before and after, the bot share when it moved more than 10 points, and links to `GET /v2/projects/:project/anomalies` with that day selected.
+
+## Quiet hours
+
+A target may take `quiet: { from: "22:00", to: "07:00" }`, times in UTC. Nothing is sent to it in that window; what is due waits and goes out on the first run after it. A window whose `to` is earlier than its `from` runs past midnight. `alerts.test` ignores quiet hours.
+
+## Resend a failed delivery
+
+A delivery that ran out of retries reads `failed` in the history. `POST /v2/projects/:project/alerts/deliveries/:id/resend`, or `admin.alerts.resend(project, id)`, queues it again with its attempts reset.
+
+## Events to a webhook
+
+To get each occurrence of an event, define an [action](/docs/api/actions) with the trigger `{ "mode": "each" }` and subscribe a webhook target to `action.triggered`.
 
 ## A project's targets
 

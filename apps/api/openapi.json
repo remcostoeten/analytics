@@ -31371,7 +31371,7 @@
                           "trigger": {
                             "anyOf": [
                               {
-                                "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                                "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches, `each` once for every match, sent by the hourly alerts job, at most 100 per run.",
                                 "anyOf": [
                                   {
                                     "additionalProperties": false,
@@ -31382,6 +31382,19 @@
                                     "properties": {
                                       "mode": {
                                         "const": "daily",
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "type": "object",
+                                    "required": [
+                                      "mode"
+                                    ],
+                                    "properties": {
+                                      "mode": {
+                                        "const": "each",
                                         "type": "string"
                                       }
                                     }
@@ -31673,7 +31686,7 @@
                   "trigger": {
                     "anyOf": [
                       {
-                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches, `each` once for every match, sent by the hourly alerts job, at most 100 per run.",
                         "anyOf": [
                           {
                             "additionalProperties": false,
@@ -31684,6 +31697,19 @@
                             "properties": {
                               "mode": {
                                 "const": "daily",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "each",
                                 "type": "string"
                               }
                             }
@@ -31851,7 +31877,7 @@
                   "trigger": {
                     "anyOf": [
                       {
-                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches, `each` once for every match, sent by the hourly alerts job, at most 100 per run.",
                         "anyOf": [
                           {
                             "additionalProperties": false,
@@ -31862,6 +31888,19 @@
                             "properties": {
                               "mode": {
                                 "const": "daily",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "each",
                                 "type": "string"
                               }
                             }
@@ -32029,7 +32068,7 @@
                   "trigger": {
                     "anyOf": [
                       {
-                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches, `each` once for every match, sent by the hourly alerts job, at most 100 per run.",
                         "anyOf": [
                           {
                             "additionalProperties": false,
@@ -32040,6 +32079,19 @@
                             "properties": {
                               "mode": {
                                 "const": "daily",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "each",
                                 "type": "string"
                               }
                             }
@@ -32216,7 +32268,7 @@
                         "trigger": {
                           "anyOf": [
                             {
-                              "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                              "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches, `each` once for every match, sent by the hourly alerts job, at most 100 per run.",
                               "anyOf": [
                                 {
                                   "additionalProperties": false,
@@ -32227,6 +32279,19 @@
                                   "properties": {
                                     "mode": {
                                       "const": "daily",
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "type": "object",
+                                  "required": [
+                                    "mode"
+                                  ],
+                                  "properties": {
+                                    "mode": {
+                                      "const": "each",
                                       "type": "string"
                                     }
                                   }
@@ -33008,7 +33073,7 @@
                   "trigger": {
                     "anyOf": [
                       {
-                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches, `each` once for every match, sent by the hourly alerts job, at most 100 per run.",
                         "anyOf": [
                           {
                             "additionalProperties": false,
@@ -33019,6 +33084,19 @@
                             "properties": {
                               "mode": {
                                 "const": "daily",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "each",
                                 "type": "string"
                               }
                             }
@@ -33183,7 +33261,7 @@
                   "trigger": {
                     "anyOf": [
                       {
-                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches, `each` once for every match, sent by the hourly alerts job, at most 100 per run.",
                         "anyOf": [
                           {
                             "additionalProperties": false,
@@ -33194,6 +33272,19 @@
                             "properties": {
                               "mode": {
                                 "const": "daily",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "each",
                                 "type": "string"
                               }
                             }
@@ -33358,7 +33449,7 @@
                   "trigger": {
                     "anyOf": [
                       {
-                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches, `each` once for every match, sent by the hourly alerts job, at most 100 per run.",
                         "anyOf": [
                           {
                             "additionalProperties": false,
@@ -33369,6 +33460,19 @@
                             "properties": {
                               "mode": {
                                 "const": "daily",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "each",
                                 "type": "string"
                               }
                             }
@@ -33546,7 +33650,7 @@
                         "trigger": {
                           "anyOf": [
                             {
-                              "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                              "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches, `each` once for every match, sent by the hourly alerts job, at most 100 per run.",
                               "anyOf": [
                                 {
                                   "additionalProperties": false,
@@ -33557,6 +33661,19 @@
                                   "properties": {
                                     "mode": {
                                       "const": "daily",
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "type": "object",
+                                  "required": [
+                                    "mode"
+                                  ],
+                                  "properties": {
+                                    "mode": {
+                                      "const": "each",
                                       "type": "string"
                                     }
                                   }
@@ -47535,6 +47652,7 @@
                               "name",
                               "on",
                               "enabled",
+                              "quiet",
                               "state",
                               "stateReason",
                               "createdAt",
@@ -47583,6 +47701,29 @@
                               },
                               "enabled": {
                                 "type": "boolean"
+                              },
+                              "quiet": {
+                                "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "required": [
+                                  "from",
+                                  "to"
+                                ],
+                                "properties": {
+                                  "from": {
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "description": "A UTC time of day as `HH:MM`.",
+                                    "type": "string"
+                                  },
+                                  "to": {
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "description": "A UTC time of day as `HH:MM`.",
+                                    "type": "string"
+                                  }
+                                }
                               },
                               "state": {
                                 "type": "string",
@@ -47633,6 +47774,7 @@
                               "name",
                               "on",
                               "enabled",
+                              "quiet",
                               "state",
                               "stateReason",
                               "createdAt",
@@ -47682,6 +47824,29 @@
                               "enabled": {
                                 "type": "boolean"
                               },
+                              "quiet": {
+                                "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "required": [
+                                  "from",
+                                  "to"
+                                ],
+                                "properties": {
+                                  "from": {
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "description": "A UTC time of day as `HH:MM`.",
+                                    "type": "string"
+                                  },
+                                  "to": {
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "description": "A UTC time of day as `HH:MM`.",
+                                    "type": "string"
+                                  }
+                                }
+                              },
                               "state": {
                                 "type": "string",
                                 "enum": [
@@ -47726,6 +47891,7 @@
                               "name",
                               "on",
                               "enabled",
+                              "quiet",
                               "state",
                               "stateReason",
                               "createdAt",
@@ -47775,6 +47941,29 @@
                               "enabled": {
                                 "type": "boolean"
                               },
+                              "quiet": {
+                                "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "required": [
+                                  "from",
+                                  "to"
+                                ],
+                                "properties": {
+                                  "from": {
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "description": "A UTC time of day as `HH:MM`.",
+                                    "type": "string"
+                                  },
+                                  "to": {
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "description": "A UTC time of day as `HH:MM`.",
+                                    "type": "string"
+                                  }
+                                }
+                              },
                               "state": {
                                 "type": "string",
                                 "enum": [
@@ -47806,6 +47995,123 @@
                                 "pattern": "^https://",
                                 "maxLength": 2048,
                                 "description": "The Discord channel's webhook URL.",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "channel",
+                              "id",
+                              "project",
+                              "name",
+                              "on",
+                              "enabled",
+                              "quiet",
+                              "state",
+                              "stateReason",
+                              "createdAt",
+                              "updatedAt",
+                              "url"
+                            ],
+                            "properties": {
+                              "channel": {
+                                "const": "slack",
+                                "type": "string"
+                              },
+                              "id": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "project": {
+                                "minLength": 1,
+                                "description": "The project id.",
+                                "type": "string"
+                              },
+                              "name": {
+                                "minLength": 1,
+                                "maxLength": 40,
+                                "pattern": "^[a-z0-9][a-z0-9-]*$",
+                                "description": "The target's name within the project, used in its paths; defaults to the channel name.",
+                                "type": "string"
+                              },
+                              "on": {
+                                "minItems": 1,
+                                "uniqueItems": true,
+                                "description": "The alert events the target receives; both issue events by default.",
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "issue.new",
+                                    "issue.regression",
+                                    "speed.drop",
+                                    "release.regression",
+                                    "traffic.anomaly",
+                                    "external",
+                                    "action.triggered"
+                                  ],
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                                }
+                              },
+                              "enabled": {
+                                "type": "boolean"
+                              },
+                              "quiet": {
+                                "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "required": [
+                                  "from",
+                                  "to"
+                                ],
+                                "properties": {
+                                  "from": {
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "description": "A UTC time of day as `HH:MM`.",
+                                    "type": "string"
+                                  },
+                                  "to": {
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "description": "A UTC time of day as `HH:MM`.",
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "active",
+                                  "paused",
+                                  "failing"
+                                ],
+                                "description": "`paused` when the target is disabled or its channel is off or not ready, `failing` when its last delivery failed, otherwise `active`."
+                              },
+                              "stateReason": {
+                                "description": "Why the target is paused or failing.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "createdAt": {
+                                "format": "date-time",
+                                "description": "ISO 8601 timestamp in UTC.",
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "format": "date-time",
+                                "description": "ISO 8601 timestamp in UTC.",
+                                "type": "string"
+                              },
+                              "url": {
+                                "format": "uri",
+                                "pattern": "^https://hooks\\.slack\\.com/",
+                                "maxLength": 2048,
+                                "description": "The Slack channel's incoming webhook URL.",
                                 "type": "string"
                               }
                             }
@@ -47951,6 +48257,29 @@
                               "const": "mail",
                               "type": "string"
                             },
+                            "quiet": {
+                              "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "properties": {
+                                "from": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                }
+                              }
+                            },
                             "name": {
                               "minLength": 1,
                               "maxLength": 40,
@@ -48006,6 +48335,29 @@
                               "const": "webhook",
                               "type": "string"
                             },
+                            "quiet": {
+                              "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "properties": {
+                                "from": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                }
+                              }
+                            },
                             "name": {
                               "minLength": 1,
                               "maxLength": 40,
@@ -48056,6 +48408,29 @@
                               "const": "discord",
                               "type": "string"
                             },
+                            "quiet": {
+                              "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "properties": {
+                                "from": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                }
+                              }
+                            },
                             "name": {
                               "minLength": 1,
                               "maxLength": 40,
@@ -48091,6 +48466,79 @@
                               "pattern": "^https://",
                               "maxLength": 2048,
                               "description": "The Discord channel's webhook URL.",
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "channel",
+                            "url"
+                          ],
+                          "properties": {
+                            "channel": {
+                              "const": "slack",
+                              "type": "string"
+                            },
+                            "quiet": {
+                              "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "properties": {
+                                "from": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "name": {
+                              "minLength": 1,
+                              "maxLength": 40,
+                              "pattern": "^[a-z0-9][a-z0-9-]*$",
+                              "description": "The target's name within the project, used in its paths; defaults to the channel name.",
+                              "type": "string"
+                            },
+                            "on": {
+                              "minItems": 1,
+                              "uniqueItems": true,
+                              "description": "The alert events the target receives; both issue events by default.",
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "issue.new",
+                                  "issue.regression",
+                                  "speed.drop",
+                                  "release.regression",
+                                  "traffic.anomaly",
+                                  "external",
+                                  "action.triggered"
+                                ],
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                              }
+                            },
+                            "enabled": {
+                              "description": "Set to false to pause it; true by default.",
+                              "type": "boolean"
+                            },
+                            "url": {
+                              "format": "uri",
+                              "pattern": "^https://hooks\\.slack\\.com/",
+                              "maxLength": 2048,
+                              "description": "The Slack channel's incoming webhook URL.",
                               "type": "string"
                             }
                           }
@@ -48125,6 +48573,29 @@
                               "const": "mail",
                               "type": "string"
                             },
+                            "quiet": {
+                              "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "properties": {
+                                "from": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                }
+                              }
+                            },
                             "name": {
                               "minLength": 1,
                               "maxLength": 40,
@@ -48180,6 +48651,29 @@
                               "const": "webhook",
                               "type": "string"
                             },
+                            "quiet": {
+                              "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "properties": {
+                                "from": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                }
+                              }
+                            },
                             "name": {
                               "minLength": 1,
                               "maxLength": 40,
@@ -48230,6 +48724,29 @@
                               "const": "discord",
                               "type": "string"
                             },
+                            "quiet": {
+                              "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "properties": {
+                                "from": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                }
+                              }
+                            },
                             "name": {
                               "minLength": 1,
                               "maxLength": 40,
@@ -48265,6 +48782,79 @@
                               "pattern": "^https://",
                               "maxLength": 2048,
                               "description": "The Discord channel's webhook URL.",
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "channel",
+                            "url"
+                          ],
+                          "properties": {
+                            "channel": {
+                              "const": "slack",
+                              "type": "string"
+                            },
+                            "quiet": {
+                              "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "properties": {
+                                "from": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "name": {
+                              "minLength": 1,
+                              "maxLength": 40,
+                              "pattern": "^[a-z0-9][a-z0-9-]*$",
+                              "description": "The target's name within the project, used in its paths; defaults to the channel name.",
+                              "type": "string"
+                            },
+                            "on": {
+                              "minItems": 1,
+                              "uniqueItems": true,
+                              "description": "The alert events the target receives; both issue events by default.",
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "issue.new",
+                                  "issue.regression",
+                                  "speed.drop",
+                                  "release.regression",
+                                  "traffic.anomaly",
+                                  "external",
+                                  "action.triggered"
+                                ],
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                              }
+                            },
+                            "enabled": {
+                              "description": "Set to false to pause it; true by default.",
+                              "type": "boolean"
+                            },
+                            "url": {
+                              "format": "uri",
+                              "pattern": "^https://hooks\\.slack\\.com/",
+                              "maxLength": 2048,
+                              "description": "The Slack channel's incoming webhook URL.",
                               "type": "string"
                             }
                           }
@@ -48299,6 +48889,29 @@
                               "const": "mail",
                               "type": "string"
                             },
+                            "quiet": {
+                              "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "properties": {
+                                "from": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                }
+                              }
+                            },
                             "name": {
                               "minLength": 1,
                               "maxLength": 40,
@@ -48354,6 +48967,29 @@
                               "const": "webhook",
                               "type": "string"
                             },
+                            "quiet": {
+                              "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "properties": {
+                                "from": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                }
+                              }
+                            },
                             "name": {
                               "minLength": 1,
                               "maxLength": 40,
@@ -48404,6 +49040,29 @@
                               "const": "discord",
                               "type": "string"
                             },
+                            "quiet": {
+                              "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "properties": {
+                                "from": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                }
+                              }
+                            },
                             "name": {
                               "minLength": 1,
                               "maxLength": 40,
@@ -48439,6 +49098,79 @@
                               "pattern": "^https://",
                               "maxLength": 2048,
                               "description": "The Discord channel's webhook URL.",
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "channel",
+                            "url"
+                          ],
+                          "properties": {
+                            "channel": {
+                              "const": "slack",
+                              "type": "string"
+                            },
+                            "quiet": {
+                              "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "properties": {
+                                "from": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                  "description": "A UTC time of day as `HH:MM`.",
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "name": {
+                              "minLength": 1,
+                              "maxLength": 40,
+                              "pattern": "^[a-z0-9][a-z0-9-]*$",
+                              "description": "The target's name within the project, used in its paths; defaults to the channel name.",
+                              "type": "string"
+                            },
+                            "on": {
+                              "minItems": 1,
+                              "uniqueItems": true,
+                              "description": "The alert events the target receives; both issue events by default.",
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "issue.new",
+                                  "issue.regression",
+                                  "speed.drop",
+                                  "release.regression",
+                                  "traffic.anomaly",
+                                  "external",
+                                  "action.triggered"
+                                ],
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                              }
+                            },
+                            "enabled": {
+                              "description": "Set to false to pause it; true by default.",
+                              "type": "boolean"
+                            },
+                            "url": {
+                              "format": "uri",
+                              "pattern": "^https://hooks\\.slack\\.com/",
+                              "maxLength": 2048,
+                              "description": "The Slack channel's incoming webhook URL.",
                               "type": "string"
                             }
                           }
@@ -48648,6 +49380,29 @@
                         "const": "mail",
                         "type": "string"
                       },
+                      "quiet": {
+                        "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "required": [
+                          "from",
+                          "to"
+                        ],
+                        "properties": {
+                          "from": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          },
+                          "to": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          }
+                        }
+                      },
                       "name": {
                         "minLength": 1,
                         "maxLength": 40,
@@ -48703,6 +49458,29 @@
                         "const": "webhook",
                         "type": "string"
                       },
+                      "quiet": {
+                        "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "required": [
+                          "from",
+                          "to"
+                        ],
+                        "properties": {
+                          "from": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          },
+                          "to": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          }
+                        }
+                      },
                       "name": {
                         "minLength": 1,
                         "maxLength": 40,
@@ -48753,6 +49531,29 @@
                         "const": "discord",
                         "type": "string"
                       },
+                      "quiet": {
+                        "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "required": [
+                          "from",
+                          "to"
+                        ],
+                        "properties": {
+                          "from": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          },
+                          "to": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          }
+                        }
+                      },
                       "name": {
                         "minLength": 1,
                         "maxLength": 40,
@@ -48788,6 +49589,79 @@
                         "pattern": "^https://",
                         "maxLength": 2048,
                         "description": "The Discord channel's webhook URL.",
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "channel",
+                      "url"
+                    ],
+                    "properties": {
+                      "channel": {
+                        "const": "slack",
+                        "type": "string"
+                      },
+                      "quiet": {
+                        "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "required": [
+                          "from",
+                          "to"
+                        ],
+                        "properties": {
+                          "from": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          },
+                          "to": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "name": {
+                        "minLength": 1,
+                        "maxLength": 40,
+                        "pattern": "^[a-z0-9][a-z0-9-]*$",
+                        "description": "The target's name within the project, used in its paths; defaults to the channel name.",
+                        "type": "string"
+                      },
+                      "on": {
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "description": "The alert events the target receives; both issue events by default.",
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "issue.new",
+                            "issue.regression",
+                            "speed.drop",
+                            "release.regression",
+                            "traffic.anomaly",
+                            "external",
+                            "action.triggered"
+                          ],
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                        }
+                      },
+                      "enabled": {
+                        "description": "Set to false to pause it; true by default.",
+                        "type": "boolean"
+                      },
+                      "url": {
+                        "format": "uri",
+                        "pattern": "^https://hooks\\.slack\\.com/",
+                        "maxLength": 2048,
+                        "description": "The Slack channel's incoming webhook URL.",
                         "type": "string"
                       }
                     }
@@ -48809,6 +49683,29 @@
                         "const": "mail",
                         "type": "string"
                       },
+                      "quiet": {
+                        "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "required": [
+                          "from",
+                          "to"
+                        ],
+                        "properties": {
+                          "from": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          },
+                          "to": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          }
+                        }
+                      },
                       "name": {
                         "minLength": 1,
                         "maxLength": 40,
@@ -48864,6 +49761,29 @@
                         "const": "webhook",
                         "type": "string"
                       },
+                      "quiet": {
+                        "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "required": [
+                          "from",
+                          "to"
+                        ],
+                        "properties": {
+                          "from": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          },
+                          "to": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          }
+                        }
+                      },
                       "name": {
                         "minLength": 1,
                         "maxLength": 40,
@@ -48914,6 +49834,29 @@
                         "const": "discord",
                         "type": "string"
                       },
+                      "quiet": {
+                        "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "required": [
+                          "from",
+                          "to"
+                        ],
+                        "properties": {
+                          "from": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          },
+                          "to": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          }
+                        }
+                      },
                       "name": {
                         "minLength": 1,
                         "maxLength": 40,
@@ -48949,6 +49892,79 @@
                         "pattern": "^https://",
                         "maxLength": 2048,
                         "description": "The Discord channel's webhook URL.",
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "channel",
+                      "url"
+                    ],
+                    "properties": {
+                      "channel": {
+                        "const": "slack",
+                        "type": "string"
+                      },
+                      "quiet": {
+                        "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "required": [
+                          "from",
+                          "to"
+                        ],
+                        "properties": {
+                          "from": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          },
+                          "to": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "name": {
+                        "minLength": 1,
+                        "maxLength": 40,
+                        "pattern": "^[a-z0-9][a-z0-9-]*$",
+                        "description": "The target's name within the project, used in its paths; defaults to the channel name.",
+                        "type": "string"
+                      },
+                      "on": {
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "description": "The alert events the target receives; both issue events by default.",
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "issue.new",
+                            "issue.regression",
+                            "speed.drop",
+                            "release.regression",
+                            "traffic.anomaly",
+                            "external",
+                            "action.triggered"
+                          ],
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                        }
+                      },
+                      "enabled": {
+                        "description": "Set to false to pause it; true by default.",
+                        "type": "boolean"
+                      },
+                      "url": {
+                        "format": "uri",
+                        "pattern": "^https://hooks\\.slack\\.com/",
+                        "maxLength": 2048,
+                        "description": "The Slack channel's incoming webhook URL.",
                         "type": "string"
                       }
                     }
@@ -48970,6 +49986,29 @@
                         "const": "mail",
                         "type": "string"
                       },
+                      "quiet": {
+                        "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "required": [
+                          "from",
+                          "to"
+                        ],
+                        "properties": {
+                          "from": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          },
+                          "to": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          }
+                        }
+                      },
                       "name": {
                         "minLength": 1,
                         "maxLength": 40,
@@ -49025,6 +50064,29 @@
                         "const": "webhook",
                         "type": "string"
                       },
+                      "quiet": {
+                        "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "required": [
+                          "from",
+                          "to"
+                        ],
+                        "properties": {
+                          "from": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          },
+                          "to": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          }
+                        }
+                      },
                       "name": {
                         "minLength": 1,
                         "maxLength": 40,
@@ -49075,6 +50137,29 @@
                         "const": "discord",
                         "type": "string"
                       },
+                      "quiet": {
+                        "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "required": [
+                          "from",
+                          "to"
+                        ],
+                        "properties": {
+                          "from": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          },
+                          "to": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          }
+                        }
+                      },
                       "name": {
                         "minLength": 1,
                         "maxLength": 40,
@@ -49110,6 +50195,79 @@
                         "pattern": "^https://",
                         "maxLength": 2048,
                         "description": "The Discord channel's webhook URL.",
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "channel",
+                      "url"
+                    ],
+                    "properties": {
+                      "channel": {
+                        "const": "slack",
+                        "type": "string"
+                      },
+                      "quiet": {
+                        "description": "No alerts are sent from `from` until `to`, in UTC; a window may run past midnight. What is due then waits and is sent after it.",
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "required": [
+                          "from",
+                          "to"
+                        ],
+                        "properties": {
+                          "from": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          },
+                          "to": {
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "A UTC time of day as `HH:MM`.",
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "name": {
+                        "minLength": 1,
+                        "maxLength": 40,
+                        "pattern": "^[a-z0-9][a-z0-9-]*$",
+                        "description": "The target's name within the project, used in its paths; defaults to the channel name.",
+                        "type": "string"
+                      },
+                      "on": {
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "description": "The alert events the target receives; both issue events by default.",
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "issue.new",
+                            "issue.regression",
+                            "speed.drop",
+                            "release.regression",
+                            "traffic.anomaly",
+                            "external",
+                            "action.triggered"
+                          ],
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
+                        }
+                      },
+                      "enabled": {
+                        "description": "Set to false to pause it; true by default.",
+                        "type": "boolean"
+                      },
+                      "url": {
+                        "format": "uri",
+                        "pattern": "^https://hooks\\.slack\\.com/",
+                        "maxLength": 2048,
+                        "description": "The Slack channel's incoming webhook URL.",
                         "type": "string"
                       }
                     }
@@ -49446,7 +50604,8 @@
                           "enum": [
                             "mail",
                             "webhook",
-                            "discord"
+                            "discord",
+                            "slack"
                           ],
                           "description": "How alerts are sent. Only the channels enabled in the deployment config work."
                         },
@@ -50126,7 +51285,8 @@
                             "enum": [
                               "mail",
                               "webhook",
-                              "discord"
+                              "discord",
+                              "slack"
                             ],
                             "description": "How alerts are sent. Only the channels enabled in the deployment config work."
                           },
@@ -50716,8 +51876,31 @@
                                         "type": "string",
                                         "enum": [
                                           "daily",
-                                          "hourly"
+                                          "hourly",
+                                          "each"
                                         ]
+                                      },
+                                      "event": {
+                                        "description": "The matching event, for `each`.",
+                                        "type": "object",
+                                        "required": [
+                                          "name",
+                                          "path",
+                                          "at"
+                                        ],
+                                        "properties": {
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "path": {
+                                            "type": "string"
+                                          },
+                                          "at": {
+                                            "format": "date-time",
+                                            "description": "ISO 8601 timestamp in UTC.",
+                                            "type": "string"
+                                          }
+                                        }
                                       },
                                       "matches": {
                                         "minimum": 0,
@@ -50833,6 +52016,154 @@
         "operationId": "getV2ProjectsByProjectAlertsDeliveries"
       }
     },
+    "/v2/projects/{project}/alerts/deliveries/{delivery}/resend": {
+      "post": {
+        "summary": "Resend a failed alert",
+        "description": "Puts a `failed` delivery back in the queue with its attempts reset; the next alerts run sends it, for example after a webhook was down.",
+        "tags": [
+          "Alerts"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "delivery",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "description": "The delivery id from the history.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "status"
+                      ],
+                      "properties": {
+                        "id": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "sent",
+                            "failed"
+                          ],
+                          "description": "`pending` until sent, including between retries; `failed` once the retry policy runs out."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postV2ProjectsByProjectAlertsDeliveriesByDeliveryResend"
+      }
+    },
     "/v2/admin/alerts/status": {
       "get": {
         "summary": "Alerts status",
@@ -50884,7 +52215,8 @@
                                 "enum": [
                                   "mail",
                                   "webhook",
-                                  "discord"
+                                  "discord",
+                                  "slack"
                                 ],
                                 "description": "How alerts are sent. Only the channels enabled in the deployment config work."
                               },
@@ -50963,7 +52295,8 @@
                                 "enum": [
                                   "mail",
                                   "webhook",
-                                  "discord"
+                                  "discord",
+                                  "slack"
                                 ],
                                 "description": "How alerts are sent. Only the channels enabled in the deployment config work."
                               },

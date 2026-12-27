@@ -3,6 +3,7 @@ import type {
   AlertEventName,
   ChannelName,
   DeliveryStatus,
+  QuietHours,
   TargetChanges,
 } from "@spoar/contract";
 import type { ID, Nullable, ProjectID } from "@spoar/shared/semantic";
@@ -14,6 +15,7 @@ export type TargetSettings = {
   mail: { to: string[] };
   webhook: { url: string };
   discord: { url: string };
+  slack: { url: string };
 };
 
 export type TargetSpec<Name extends ChannelName = ChannelName> = {
@@ -22,6 +24,7 @@ export type TargetSpec<Name extends ChannelName = ChannelName> = {
     channel: Channel;
     on: AlertEventName[];
     enabled: boolean;
+    quiet?: Nullable<QuietHours>;
     settings: TargetSettings[Channel];
   };
 }[Name];
@@ -92,6 +95,7 @@ export type AlertStore = {
   ) => EngineReply<{ queued: number }>;
   due: (now: Date, limit: number) => EngineReply<DeliveryBatch[]>;
   settle: (outcomes: DeliveryOutcome[]) => EngineReply<null>;
+  resend: (project: ProjectID, delivery: ID, now: Date) => EngineReply<boolean>;
   deliveries: (
     project: ProjectID,
     status: Nullable<DeliveryStatus>,

@@ -61,5 +61,6 @@ An action with a `trigger` sends `action.triggered` to the [alert targets](/docs
 | --- | --- |
 | `{ "mode": "daily" }` | On the first match of a UTC day |
 | `{ "mode": "hourly", "threshold": 20 }` | When one hour holds more than 20 matches |
+| `{ "mode": "each" }` | Once for every match, with the event's name, path and time; at most 100 per run |
 
 Triggers are checked by the hourly alerts job over human, production events, so an alert arrives up to an hour after the match.

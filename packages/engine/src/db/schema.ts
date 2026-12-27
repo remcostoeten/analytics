@@ -31,6 +31,7 @@ import type {
   ChartType,
   InsightKind,
   InsightQuery,
+  QuietHours,
   SegmentFilters,
 } from "@spoar/contract";
 import {
@@ -537,6 +538,7 @@ export const alertTargets = pgTable(
     settings: jsonb("settings").notNull(),
     webhookSecret: text("webhook_secret"),
     enabled: boolean("enabled").notNull().default(true),
+    quiet: jsonb("quiet").$type<QuietHours>(),
   },
   (table) => [unique().on(table.projectId, table.name)],
 );
