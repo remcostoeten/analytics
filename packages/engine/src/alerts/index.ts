@@ -10,8 +10,16 @@ export { alertEventNames, alertLabels, defaultAlertEvents } from "./events";
 export type { AlertEvents, AlertOf } from "./events";
 export { apiLinks } from "./links";
 export type { AlertLinks } from "./links";
-export { alerts, runAlerts, runAnomalyAlerts, runReleaseAlerts, runSpeedAlerts } from "./plugin";
+export {
+  alerts,
+  runActionAlerts,
+  runAlerts,
+  runAnomalyAlerts,
+  runReleaseAlerts,
+  runSpeedAlerts,
+} from "./plugin";
 export type { AlertsJob, AlertsOptions, AlertsPlugin, AlertsRun } from "./plugin";
+export { queueActionAlerts } from "./queue-actions";
 export { queueAnomalyAlerts } from "./queue-anomalies";
 export { externalAlert, sendExternalAlert } from "./queue-external";
 export type { ExternalAlertRun } from "./queue-external";

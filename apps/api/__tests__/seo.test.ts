@@ -105,7 +105,8 @@ const connected = app(
 async function read<Schema extends TSchema>(
   schema: Schema,
   path: string,
-  api = bare,
+  // Typed by what it uses: comparing two full Elysia app types exceeds the instantiation depth.
+  api: { handle: (request: Request) => Response | Promise<Response> } = bare,
 ): Promise<Static<Schema>> {
   const response = await api.handle(
     new Request(`http://localhost/v2/projects/${path}`, { headers: admin }),

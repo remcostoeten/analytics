@@ -21,7 +21,13 @@ import {
   vitalMetrics,
   vitalRatings,
 } from "@spoar/contract";
-import type { AuditAction, AuditDetail, BotReason } from "@spoar/contract";
+import type {
+  ActionMatcher,
+  ActionTrigger,
+  AuditAction,
+  AuditDetail,
+  BotReason,
+} from "@spoar/contract";
 import {
   bigint,
   bigserial,
@@ -658,4 +664,16 @@ export const auditLog = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("audit_log_newest_idx").on(table.createdAt, table.id)],
+);
+
+export const actions = pgTable(
+  "actions",
+  {
+    ...baseEntity(),
+    projectId: text("project_id").notNull(),
+    name: text("name").notNull(),
+    matchers: jsonb("matchers").$type<ActionMatcher[]>().notNull(),
+    trigger: jsonb("trigger").$type<ActionTrigger>(),
+  },
+  (table) => [uniqueIndex("actions_project_name_idx").on(table.projectId, table.name)],
 );

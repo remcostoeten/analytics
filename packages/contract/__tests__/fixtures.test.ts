@@ -7,6 +7,7 @@ import type { TSchema } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 
 import {
+  ActionList,
   ActiveVisitors,
   AddMember,
   AdminMetrics,
@@ -23,6 +24,7 @@ import {
   CheckKeys,
   CreatedProject,
   CreatedToken,
+  CreateAction,
   CreateAnnotation,
   CreateErrorRule,
   CreateProject,
@@ -111,6 +113,7 @@ import {
 } from "../src";
 
 const schemas: { [name: string]: TSchema } = {
+  ActionList,
   ActiveVisitors,
   AddMember,
   AdminMetrics,
@@ -127,6 +130,7 @@ const schemas: { [name: string]: TSchema } = {
   CheckKeys,
   CreatedProject,
   CreatedToken,
+  CreateAction,
   CreateAnnotation,
   CreateErrorRule,
   CreateProject,

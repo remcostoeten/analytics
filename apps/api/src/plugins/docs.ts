@@ -81,6 +81,7 @@ export const apiTags = [
   { name: "SEO", description: "The live site check and Google Search Console" },
   { name: "Issues", description: "Error tracking, issues and error rules" },
   { name: "Annotations", description: "Dated labels on a project's time series" },
+  { name: "Actions", description: "Named definitions over stored events" },
   { name: "Anomalies", description: "Daily traffic jumps and drops with what explains them" },
   { name: "MCP", description: "The Model Context Protocol server for AI clients" },
   {

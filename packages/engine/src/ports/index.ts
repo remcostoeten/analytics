@@ -32,6 +32,7 @@ export type {
   Visibility,
 } from "./access";
 export type { AuditRecord, AuditStore, NewAuditRecord } from "./audit";
+export type { ActionRecord, ActionStore, NewAction } from "./actions";
 export type {
   AlertStore,
   DeliveryBatch,

@@ -1,5 +1,6 @@
 import { AlertEventName, valuesOf } from "@spoar/contract";
 import type {
+  ActionAlert,
   AlertEvent,
   AnomalyAlert,
   ExternalAlert,
@@ -18,6 +19,7 @@ export type AlertEvents = {
   "release.regression": ReleaseAlert;
   "traffic.anomaly": AnomalyAlert;
   external: ExternalAlert;
+  "action.triggered": ActionAlert;
 };
 
 export type AlertOf<Name extends AlertEventName> = AlertEvents[Name] & { name: Name };
@@ -45,6 +47,7 @@ export const alertLabels: { [Name in AlertEventName]: { one: string; many: strin
     "release.regression": { one: "release regression", many: "release regressions", tag: "WORSE" },
     "traffic.anomaly": { one: "traffic change", many: "traffic changes", tag: "TRAFFIC" },
     external: { one: "external alert", many: "external alerts", tag: "EXTERNAL" },
+    "action.triggered": { one: "action", many: "actions", tag: "ACTION" },
   };
 
 const metricNames = { lcp: "LCP", inp: "INP", cls: "CLS", fcp: "FCP", ttfb: "TTFB" };
@@ -172,6 +175,7 @@ export function alertTag(event: AlertEvent): string {
 export function alertTime(event: AlertEvent): string {
   if (event.name === "traffic.anomaly") return nextDay(event.anomaly.day);
   if (event.name === "external") return event.alert.occurredAt;
+  if (event.name === "action.triggered") return event.action.to;
   if (event.name === "release.regression") return event.release.firstSeen;
   return event.name === "speed.drop" ? event.speed.to : event.issue.lastSeen;
 }
@@ -188,6 +192,12 @@ export function alertTime(event: AlertEvent): string {
 export function alertTitle(event: AlertEvent): string {
   if (event.name === "traffic.anomaly") return anomalyTitle(event.anomaly);
   if (event.name === "external") return event.alert.title;
+  if (event.name === "action.triggered") {
+    const { name, mode, matches } = event.action;
+    return mode === "daily"
+      ? `First ${name} of the day`
+      : `${name} matched ${times(matches)} in an hour`;
+  }
   if (event.name === "release.regression") {
     return `Release ${event.release.name} is worse than ${event.release.previous}`;
   }
@@ -209,6 +219,7 @@ export function alertTitle(event: AlertEvent): string {
 export function alertUrl(event: AlertEvent): Nullable<string> {
   if (event.name === "traffic.anomaly") return event.anomaly.url;
   if (event.name === "external") return event.alert.url;
+  if (event.name === "action.triggered") return event.action.url;
   if (event.name === "release.regression") return event.release.url;
   return event.name === "speed.drop" ? event.speed.url : event.issue.url;
 }
@@ -226,6 +237,10 @@ export function alertUrl(event: AlertEvent): Nullable<string> {
  */
 export function alertDetail(event: AlertEvent): string {
   if (event.name === "traffic.anomaly") return anomalyDetail(event.anomaly);
+  if (event.name === "action.triggered") {
+    const { matches, from } = event.action;
+    return `${times(matches)} since ${from.slice(0, 16).replace("T", " ")} UTC`;
+  }
   if (event.name === "external") {
     const { source, kind, detail } = event.alert;
     return [detail, `${source} · ${kind}`]

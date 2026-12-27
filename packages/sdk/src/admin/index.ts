@@ -9,6 +9,7 @@ export type {
 } from "@spoar/client";
 export { discord, mail, webhook } from "@spoar/client";
 export type {
+  ActionsAdmin,
   AlertsAdmin,
   Dimension,
   DiscordTarget,

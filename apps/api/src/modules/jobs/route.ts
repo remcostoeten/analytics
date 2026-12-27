@@ -7,6 +7,7 @@ import {
   runDailyAnomalies,
 } from "@spoar/engine";
 import type {
+  ActionStore,
   AnnotationStore,
   AnomalyOutcome,
   EngineReply,
@@ -22,6 +23,7 @@ import type {
 import { err, ok } from "@spoar/shared/result";
 import {
   runAlerts,
+  runActionAlerts,
   runAnomalyAlerts,
   runReleaseAlerts,
   runSpeedAlerts,
@@ -49,6 +51,7 @@ export type JobsOptions = {
   clock: () => Date;
   logs?: Nullable<LogStore>;
   annotations?: Nullable<AnnotationStore>;
+  actions?: Nullable<ActionStore>;
   releases?: Nullable<ReleaseStore>;
   anomalies?: Nullable<AnomaliesDeps>;
   replay?: Nullable<ReplayStore>;
@@ -375,6 +378,18 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
               engineError("UNAVAILABLE", "Alerts are off: alerts() is not in analytics.config.ts"),
             );
           }
+          if (options.actions) {
+            const fired = await runActionAlerts(
+              options.alerts.plugin,
+              {
+                actions: options.actions,
+                alerts: options.alerts.store,
+                links: options.alerts.links,
+              },
+              options.clock(),
+            );
+            if (!fired.ok) return fired;
+          }
           const result = await runAlerts(
             options.alerts.plugin,
             {
@@ -392,7 +407,7 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
         detail: {
           summary: "Queue and send alerts",
           description:
-            "Queues new issues and regressions, up to 100 per run, as one delivery per subscribed alert target, then sends every due delivery, speed drops the rollup job queued included, one mail or request per target, retrying failures by the retry policy; `rowsWritten` is the number sent. Answers 503 when `alerts()` is not in the config. Needs the cron secret.",
+            "Queues new issues and regressions, up to 100 per run, and fired action triggers, as one delivery per subscribed alert target, then sends every due delivery, speed drops the rollup job queued included, one mail or request per target, retrying failures by the retry policy; `rowsWritten` is the number sent. Answers 503 when `alerts()` is not in the config. Needs the cron secret.",
           tags,
         },
       },

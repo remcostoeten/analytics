@@ -1,6 +1,7 @@
 import type { builtInDimensions } from "@spoar/contract";
 
 import type { Dimension } from "../define";
+import { actionDimension } from "./action";
 import { botReasonDimension } from "./bot-reason";
 import { browserDimension } from "./browser";
 import { browserVersionDimension } from "./browser-version";
@@ -71,6 +72,7 @@ const builtIns = {
   visitor_type: visitorTypeDimension,
   visit_number: visitNumberDimension,
   days_since_previous_visit: daysSincePreviousVisitDimension,
+  action: actionDimension,
   event: eventDimension,
   bot_reason: botReasonDimension,
   release: releaseDimension,

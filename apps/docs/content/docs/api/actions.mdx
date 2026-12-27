@@ -1,0 +1,63 @@
+---
+title: Actions
+description: Named definitions over stored events, such as a click on the upgrade button, to filter, break down and alert on.
+icon: Zap
+---
+
+An action gives a name to events you care about: a custom event with some props, an autocaptured click, or a visit to a path. It is made after the fact and applies to events stored before and after it, because it is matched when you read.
+
+## Matchers
+
+An action has 1 to 10 matchers, and an event counts when any one of them matches it.
+
+| Matcher | Matches |
+| --- | --- |
+| `{ "event": "signup", "props": { "plan": "pro" } }` | Events named `signup` whose listed props have the same JSON type and value. `props` is optional |
+| `{ "autocapture": { "selector": "button[id=\"upgrade\"]", "text": "Upgrade*", "href": "/checkout/*" } }` | [Autocapture](/docs/plugins/autocapture) events. Give at least one field; all given fields must match. `selector` matches the whole selector or its end |
+| `{ "pageview": { "path": "/docs/*" } }` | Pageviews of a path |
+
+In `text`, `href` and `path`, `*` stands for any run of characters and everything else is literal.
+
+## Read them
+
+`action` is a dimension, by name. It works as a filter and a breakdown on every read route:
+
+```bash
+curl "https://api.example.com/v2/projects/example.com/breakdown/action?period=7d"
+curl "https://api.example.com/v2/projects/example.com/stats?filter[action]=upgrade-click"
+```
+
+An event that matches several actions counts once under each, and events that match none are left out of the breakdown.
+
+## Manage them
+
+The routes need a project admin.
+
+| Method | Path | Does |
+| --- | --- | --- |
+| `GET` | `/v2/projects/:project/actions` | Lists the actions by name |
+| `POST` | `/v2/projects/:project/actions` | Creates one. `409` when the name is taken; a project holds at most 50 |
+| `PATCH` | `/v2/projects/:project/actions/:action` | Changes `name`, `matchers` or `trigger` |
+| `DELETE` | `/v2/projects/:project/actions/:action` | Deletes one |
+| `POST` | `/v2/projects/:project/actions/preview` | Counts what `matchers` hit in the last 7 days, without saving |
+
+From a script, with [`@spoar/sdk/admin`](/docs/sdk/admin):
+
+```ts
+await admin.actions.create("example.com", {
+  name: "upgrade-click",
+  matchers: [{ autocapture: { text: "Upgrade*" } }],
+  trigger: { mode: "daily" },
+});
+```
+
+## Alerts
+
+An action with a `trigger` sends `action.triggered` to the [alert targets](/docs/api/alerts) that list it in `on`.
+
+| Trigger | Alerts |
+| --- | --- |
+| `{ "mode": "daily" }` | On the first match of a UTC day |
+| `{ "mode": "hourly", "threshold": 20 }` | When one hour holds more than 20 matches |
+
+Triggers are checked by the hourly alerts job over human, production events, so an alert arrives up to an hour after the match.

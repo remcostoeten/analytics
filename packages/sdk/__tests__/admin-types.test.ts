@@ -130,6 +130,7 @@ describe("admin types", () => {
       | "release.regression"
       | "traffic.anomaly"
       | "external"
+      | "action.triggered"
     >();
   });
 });

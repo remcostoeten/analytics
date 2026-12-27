@@ -1,0 +1,21 @@
+{
+  "data": [
+    {
+      "id": "act_6f1c2a9e4b7d8c31",
+      "name": "upgrade-click",
+      "matchers": [{ "autocapture": { "text": "Upgrade*" } }],
+      "trigger": { "mode": "daily" },
+      "createdAt": "2026-12-27T17:00:00.000Z",
+      "updatedAt": "2026-12-27T17:00:00.000Z"
+    },
+    {
+      "id": "act_0a9b8c7d6e5f4a3b",
+      "name": "signup",
+      "matchers": [{ "event": "signup", "props": { "plan": "pro" } }, { "pageview": { "path": "/welcome" } }],
+      "trigger": null,
+      "createdAt": "2026-12-27T16:00:00.000Z",
+      "updatedAt": "2026-12-27T16:00:00.000Z"
+    }
+  ],
+  "nextCursor": null
+}

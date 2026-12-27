@@ -1,4 +1,4 @@
-import type { AnnotationStore, Engine, Logger, OpsStore } from "@spoar/engine";
+import type { ActionStore, AnnotationStore, Engine, Logger, OpsStore } from "@spoar/engine";
 import type { Nullable } from "@spoar/shared/semantic";
 import { Elysia } from "elysia";
 import type { ElysiaAdapter } from "elysia";
@@ -8,6 +8,7 @@ import { isSignedInAdmin } from "./access/rules";
 import type { AccessDeps } from "./access/types";
 import { adminModule } from "./modules/admin/route";
 import { alertsModule } from "./modules/alerts/route";
+import { actionsModule } from "./modules/actions/route";
 import { annotationsModule } from "./modules/annotations/route";
 import { anomaliesModule } from "./modules/anomalies/route";
 import type { AnomaliesDeps } from "./modules/anomalies/service";
@@ -68,6 +69,7 @@ export type AppOptions = {
   reads: ReadsOptions;
   query: QueryOptions;
   annotations: AnnotationStore;
+  actions?: Nullable<ActionStore>;
   anomalies?: Nullable<AnomaliesDeps>;
   authHandler: Nullable<(request: Request) => Promise<Response>>;
   ops?: Nullable<OpsStore>;
@@ -188,6 +190,11 @@ export function createApp(options: AppOptions) {
     .use(combinedModule(options.access, options.reads, options.docsBase))
     .use(annotationsModule(options.access, options.reads, options.annotations, options.docsBase))
     .use(
+      options.actions
+        ? actionsModule(options.access, options.actions, options.clock, options.docsBase)
+        : new Elysia({ name: "actions-off" }),
+    )
+    .use(
       releasesModule(
         options.access,
         options.reads,
@@ -217,6 +224,7 @@ export function createApp(options: AppOptions) {
           clock: options.clock,
           logs: widget?.logs ?? null,
           annotations: options.annotations,
+          actions: options.actions ?? null,
           releases: options.reads.releases ?? null,
           anomalies,
           replay: options.replay ?? null,

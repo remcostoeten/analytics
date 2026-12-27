@@ -68,6 +68,10 @@
       "description": "Dated labels on a project's time series"
     },
     {
+      "name": "Actions",
+      "description": "Named definitions over stored events"
+    },
+    {
       "name": "Anomalies",
       "description": "Daily traffic jumps and drops with what explains them"
     },
@@ -30509,6 +30513,2639 @@
         "operationId": "deleteV2ProjectsByProjectAnnotationsByAnnotation"
       }
     },
+    "/v2/projects/{project}/actions": {
+      "get": {
+        "summary": "List actions",
+        "description": "By name. Admins only.",
+        "tags": [
+          "Actions"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": [
+                        {
+                          "id": "act_6f1c2a9e4b7d8c31",
+                          "name": "upgrade-click",
+                          "matchers": [
+                            {
+                              "autocapture": {
+                                "text": "Upgrade*"
+                              }
+                            }
+                          ],
+                          "trigger": {
+                            "mode": "daily"
+                          },
+                          "createdAt": "2026-12-27T17:00:00.000Z",
+                          "updatedAt": "2026-12-27T17:00:00.000Z"
+                        },
+                        {
+                          "id": "act_0a9b8c7d6e5f4a3b",
+                          "name": "signup",
+                          "matchers": [
+                            {
+                              "event": "signup",
+                              "props": {
+                                "plan": "pro"
+                              }
+                            },
+                            {
+                              "pageview": {
+                                "path": "/welcome"
+                              }
+                            }
+                          ],
+                          "trigger": null,
+                          "createdAt": "2026-12-27T16:00:00.000Z",
+                          "updatedAt": "2026-12-27T16:00:00.000Z"
+                        }
+                      ],
+                      "nextCursor": null
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "matchers",
+                          "trigger",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "minLength": 1,
+                            "maxLength": 128,
+                            "type": "string"
+                          },
+                          "name": {
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "pattern": "^[^!(].*$",
+                            "description": "Unique within the project; the value of `filter[action]`.",
+                            "type": "string"
+                          },
+                          "matchers": {
+                            "minItems": 1,
+                            "maxItems": 10,
+                            "description": "An event counts when any one of these matches it.",
+                            "type": "array",
+                            "items": {
+                              "description": "One way an event counts for an action.",
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "type": "object",
+                                  "required": [
+                                    "event"
+                                  ],
+                                  "properties": {
+                                    "event": {
+                                      "minLength": 1,
+                                      "maxLength": 64,
+                                      "type": "string"
+                                    },
+                                    "props": {
+                                      "description": "Every listed prop must be on the event with the same JSON type and value.",
+                                      "type": "object",
+                                      "patternProperties": {
+                                        "^(.*)$": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "boolean"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "type": "object",
+                                  "required": [
+                                    "autocapture"
+                                  ],
+                                  "properties": {
+                                    "autocapture": {
+                                      "additionalProperties": false,
+                                      "minProperties": 1,
+                                      "type": "object",
+                                      "properties": {
+                                        "selector": {
+                                          "minLength": 1,
+                                          "maxLength": 512,
+                                          "description": "The whole selector or its end, such as `button[id=\"upgrade\"]`.",
+                                          "type": "string"
+                                        },
+                                        "text": {
+                                          "minLength": 1,
+                                          "maxLength": 512,
+                                          "description": "Matches the whole value; `*` stands for any run of characters.",
+                                          "type": "string"
+                                        },
+                                        "href": {
+                                          "minLength": 1,
+                                          "maxLength": 512,
+                                          "description": "Matches the whole value; `*` stands for any run of characters.",
+                                          "type": "string"
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "type": "object",
+                                  "required": [
+                                    "pageview"
+                                  ],
+                                  "properties": {
+                                    "pageview": {
+                                      "additionalProperties": false,
+                                      "type": "object",
+                                      "required": [
+                                        "path"
+                                      ],
+                                      "properties": {
+                                        "path": {
+                                          "minLength": 1,
+                                          "maxLength": 512,
+                                          "description": "Matches the whole value; `*` stands for any run of characters.",
+                                          "type": "string"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "trigger": {
+                            "anyOf": [
+                              {
+                                "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "type": "object",
+                                    "required": [
+                                      "mode"
+                                    ],
+                                    "properties": {
+                                      "mode": {
+                                        "const": "daily",
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "type": "object",
+                                    "required": [
+                                      "mode",
+                                      "threshold"
+                                    ],
+                                    "properties": {
+                                      "mode": {
+                                        "const": "hourly",
+                                        "type": "string"
+                                      },
+                                      "threshold": {
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      }
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "description": "ISO 8601 timestamp in UTC.",
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "format": "date-time",
+                            "description": "ISO 8601 timestamp in UTC.",
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "nextCursor": {
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectActions"
+      },
+      "post": {
+        "summary": "Create an action",
+        "description": "A `name` and up to 10 `matchers`: an event with optional props, an autocaptured element by selector, text or href, or a pageview by path. Any one matcher counts, over events stored before and after. `trigger` alerts on it. `409` when the name is taken; a project holds at most 50.",
+        "tags": [
+          "Actions"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "examples": [
+                  {
+                    "name": "upgrade-click",
+                    "matchers": [
+                      {
+                        "autocapture": {
+                          "selector": "button[id=\"upgrade\"]"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "type": "object",
+                "required": [
+                  "name",
+                  "matchers"
+                ],
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[^!(].*$",
+                    "description": "Unique within the project; the value of `filter[action]`.",
+                    "type": "string"
+                  },
+                  "matchers": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": "An event counts when any one of these matches it.",
+                    "type": "array",
+                    "items": {
+                      "description": "One way an event counts for an action.",
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "event"
+                          ],
+                          "properties": {
+                            "event": {
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "props": {
+                              "description": "Every listed prop must be on the event with the same JSON type and value.",
+                              "type": "object",
+                              "patternProperties": {
+                                "^(.*)$": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "boolean"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "autocapture"
+                          ],
+                          "properties": {
+                            "autocapture": {
+                              "additionalProperties": false,
+                              "minProperties": 1,
+                              "type": "object",
+                              "properties": {
+                                "selector": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "The whole selector or its end, such as `button[id=\"upgrade\"]`.",
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                },
+                                "href": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "pageview"
+                          ],
+                          "properties": {
+                            "pageview": {
+                              "additionalProperties": false,
+                              "type": "object",
+                              "required": [
+                                "path"
+                              ],
+                              "properties": {
+                                "path": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "trigger": {
+                    "anyOf": [
+                      {
+                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "daily",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode",
+                              "threshold"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "hourly",
+                                "type": "string"
+                              },
+                              "threshold": {
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "examples": [
+                  {
+                    "name": "upgrade-click",
+                    "matchers": [
+                      {
+                        "autocapture": {
+                          "selector": "button[id=\"upgrade\"]"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "type": "object",
+                "required": [
+                  "name",
+                  "matchers"
+                ],
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[^!(].*$",
+                    "description": "Unique within the project; the value of `filter[action]`.",
+                    "type": "string"
+                  },
+                  "matchers": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": "An event counts when any one of these matches it.",
+                    "type": "array",
+                    "items": {
+                      "description": "One way an event counts for an action.",
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "event"
+                          ],
+                          "properties": {
+                            "event": {
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "props": {
+                              "description": "Every listed prop must be on the event with the same JSON type and value.",
+                              "type": "object",
+                              "patternProperties": {
+                                "^(.*)$": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "boolean"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "autocapture"
+                          ],
+                          "properties": {
+                            "autocapture": {
+                              "additionalProperties": false,
+                              "minProperties": 1,
+                              "type": "object",
+                              "properties": {
+                                "selector": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "The whole selector or its end, such as `button[id=\"upgrade\"]`.",
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                },
+                                "href": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "pageview"
+                          ],
+                          "properties": {
+                            "pageview": {
+                              "additionalProperties": false,
+                              "type": "object",
+                              "required": [
+                                "path"
+                              ],
+                              "properties": {
+                                "path": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "trigger": {
+                    "anyOf": [
+                      {
+                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "daily",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode",
+                              "threshold"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "hourly",
+                                "type": "string"
+                              },
+                              "threshold": {
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "examples": [
+                  {
+                    "name": "upgrade-click",
+                    "matchers": [
+                      {
+                        "autocapture": {
+                          "selector": "button[id=\"upgrade\"]"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "type": "object",
+                "required": [
+                  "name",
+                  "matchers"
+                ],
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[^!(].*$",
+                    "description": "Unique within the project; the value of `filter[action]`.",
+                    "type": "string"
+                  },
+                  "matchers": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": "An event counts when any one of these matches it.",
+                    "type": "array",
+                    "items": {
+                      "description": "One way an event counts for an action.",
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "event"
+                          ],
+                          "properties": {
+                            "event": {
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "props": {
+                              "description": "Every listed prop must be on the event with the same JSON type and value.",
+                              "type": "object",
+                              "patternProperties": {
+                                "^(.*)$": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "boolean"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "autocapture"
+                          ],
+                          "properties": {
+                            "autocapture": {
+                              "additionalProperties": false,
+                              "minProperties": 1,
+                              "type": "object",
+                              "properties": {
+                                "selector": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "The whole selector or its end, such as `button[id=\"upgrade\"]`.",
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                },
+                                "href": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "pageview"
+                          ],
+                          "properties": {
+                            "pageview": {
+                              "additionalProperties": false,
+                              "type": "object",
+                              "required": [
+                                "path"
+                              ],
+                              "properties": {
+                                "path": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "trigger": {
+                    "anyOf": [
+                      {
+                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "daily",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode",
+                              "threshold"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "hourly",
+                                "type": "string"
+                              },
+                              "threshold": {
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Response for status 201",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "matchers",
+                        "trigger",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "type": "string"
+                        },
+                        "name": {
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "pattern": "^[^!(].*$",
+                          "description": "Unique within the project; the value of `filter[action]`.",
+                          "type": "string"
+                        },
+                        "matchers": {
+                          "minItems": 1,
+                          "maxItems": 10,
+                          "description": "An event counts when any one of these matches it.",
+                          "type": "array",
+                          "items": {
+                            "description": "One way an event counts for an action.",
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                  "event"
+                                ],
+                                "properties": {
+                                  "event": {
+                                    "minLength": 1,
+                                    "maxLength": 64,
+                                    "type": "string"
+                                  },
+                                  "props": {
+                                    "description": "Every listed prop must be on the event with the same JSON type and value.",
+                                    "type": "object",
+                                    "patternProperties": {
+                                      "^(.*)$": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "boolean"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                  "autocapture"
+                                ],
+                                "properties": {
+                                  "autocapture": {
+                                    "additionalProperties": false,
+                                    "minProperties": 1,
+                                    "type": "object",
+                                    "properties": {
+                                      "selector": {
+                                        "minLength": 1,
+                                        "maxLength": 512,
+                                        "description": "The whole selector or its end, such as `button[id=\"upgrade\"]`.",
+                                        "type": "string"
+                                      },
+                                      "text": {
+                                        "minLength": 1,
+                                        "maxLength": 512,
+                                        "description": "Matches the whole value; `*` stands for any run of characters.",
+                                        "type": "string"
+                                      },
+                                      "href": {
+                                        "minLength": 1,
+                                        "maxLength": 512,
+                                        "description": "Matches the whole value; `*` stands for any run of characters.",
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                  "pageview"
+                                ],
+                                "properties": {
+                                  "pageview": {
+                                    "additionalProperties": false,
+                                    "type": "object",
+                                    "required": [
+                                      "path"
+                                    ],
+                                    "properties": {
+                                      "path": {
+                                        "minLength": 1,
+                                        "maxLength": 512,
+                                        "description": "Matches the whole value; `*` stands for any run of characters.",
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "trigger": {
+                          "anyOf": [
+                            {
+                              "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "type": "object",
+                                  "required": [
+                                    "mode"
+                                  ],
+                                  "properties": {
+                                    "mode": {
+                                      "const": "daily",
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "type": "object",
+                                  "required": [
+                                    "mode",
+                                    "threshold"
+                                  ],
+                                  "properties": {
+                                    "mode": {
+                                      "const": "hourly",
+                                      "type": "string"
+                                    },
+                                    "threshold": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postV2ProjectsByProjectActions"
+      }
+    },
+    "/v2/projects/{project}/actions/preview": {
+      "post": {
+        "summary": "Count what matchers hit",
+        "description": "How many human production events of the last 7 days the matchers hit, without saving anything.",
+        "tags": [
+          "Actions"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "matchers"
+                ],
+                "properties": {
+                  "matchers": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": "An event counts when any one of these matches it.",
+                    "type": "array",
+                    "items": {
+                      "description": "One way an event counts for an action.",
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "event"
+                          ],
+                          "properties": {
+                            "event": {
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "props": {
+                              "description": "Every listed prop must be on the event with the same JSON type and value.",
+                              "type": "object",
+                              "patternProperties": {
+                                "^(.*)$": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "boolean"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "autocapture"
+                          ],
+                          "properties": {
+                            "autocapture": {
+                              "additionalProperties": false,
+                              "minProperties": 1,
+                              "type": "object",
+                              "properties": {
+                                "selector": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "The whole selector or its end, such as `button[id=\"upgrade\"]`.",
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                },
+                                "href": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "pageview"
+                          ],
+                          "properties": {
+                            "pageview": {
+                              "additionalProperties": false,
+                              "type": "object",
+                              "required": [
+                                "path"
+                              ],
+                              "properties": {
+                                "path": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "matchers"
+                ],
+                "properties": {
+                  "matchers": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": "An event counts when any one of these matches it.",
+                    "type": "array",
+                    "items": {
+                      "description": "One way an event counts for an action.",
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "event"
+                          ],
+                          "properties": {
+                            "event": {
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "props": {
+                              "description": "Every listed prop must be on the event with the same JSON type and value.",
+                              "type": "object",
+                              "patternProperties": {
+                                "^(.*)$": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "boolean"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "autocapture"
+                          ],
+                          "properties": {
+                            "autocapture": {
+                              "additionalProperties": false,
+                              "minProperties": 1,
+                              "type": "object",
+                              "properties": {
+                                "selector": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "The whole selector or its end, such as `button[id=\"upgrade\"]`.",
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                },
+                                "href": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "pageview"
+                          ],
+                          "properties": {
+                            "pageview": {
+                              "additionalProperties": false,
+                              "type": "object",
+                              "required": [
+                                "path"
+                              ],
+                              "properties": {
+                                "path": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "matchers"
+                ],
+                "properties": {
+                  "matchers": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": "An event counts when any one of these matches it.",
+                    "type": "array",
+                    "items": {
+                      "description": "One way an event counts for an action.",
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "event"
+                          ],
+                          "properties": {
+                            "event": {
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "props": {
+                              "description": "Every listed prop must be on the event with the same JSON type and value.",
+                              "type": "object",
+                              "patternProperties": {
+                                "^(.*)$": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "boolean"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "autocapture"
+                          ],
+                          "properties": {
+                            "autocapture": {
+                              "additionalProperties": false,
+                              "minProperties": 1,
+                              "type": "object",
+                              "properties": {
+                                "selector": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "The whole selector or its end, such as `button[id=\"upgrade\"]`.",
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                },
+                                "href": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "pageview"
+                          ],
+                          "properties": {
+                            "pageview": {
+                              "additionalProperties": false,
+                              "type": "object",
+                              "required": [
+                                "path"
+                              ],
+                              "properties": {
+                                "path": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "matches",
+                        "from",
+                        "to"
+                      ],
+                      "properties": {
+                        "matches": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "from": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        },
+                        "to": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postV2ProjectsByProjectActionsPreview"
+      }
+    },
+    "/v2/projects/{project}/actions/{action}": {
+      "patch": {
+        "summary": "Change an action",
+        "description": "Changes the fields sent; `trigger: null` stops its alerts.",
+        "tags": [
+          "Actions"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "description": "The action id (`act_...`).",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "examples": [
+                  {
+                    "name": "upgrade-click",
+                    "matchers": [
+                      {
+                        "autocapture": {
+                          "selector": "button[id=\"upgrade\"]"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[^!(].*$",
+                    "description": "Unique within the project; the value of `filter[action]`.",
+                    "type": "string"
+                  },
+                  "matchers": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": "An event counts when any one of these matches it.",
+                    "type": "array",
+                    "items": {
+                      "description": "One way an event counts for an action.",
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "event"
+                          ],
+                          "properties": {
+                            "event": {
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "props": {
+                              "description": "Every listed prop must be on the event with the same JSON type and value.",
+                              "type": "object",
+                              "patternProperties": {
+                                "^(.*)$": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "boolean"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "autocapture"
+                          ],
+                          "properties": {
+                            "autocapture": {
+                              "additionalProperties": false,
+                              "minProperties": 1,
+                              "type": "object",
+                              "properties": {
+                                "selector": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "The whole selector or its end, such as `button[id=\"upgrade\"]`.",
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                },
+                                "href": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "pageview"
+                          ],
+                          "properties": {
+                            "pageview": {
+                              "additionalProperties": false,
+                              "type": "object",
+                              "required": [
+                                "path"
+                              ],
+                              "properties": {
+                                "path": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "trigger": {
+                    "anyOf": [
+                      {
+                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "daily",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode",
+                              "threshold"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "hourly",
+                                "type": "string"
+                              },
+                              "threshold": {
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "minProperties": 1
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "examples": [
+                  {
+                    "name": "upgrade-click",
+                    "matchers": [
+                      {
+                        "autocapture": {
+                          "selector": "button[id=\"upgrade\"]"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[^!(].*$",
+                    "description": "Unique within the project; the value of `filter[action]`.",
+                    "type": "string"
+                  },
+                  "matchers": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": "An event counts when any one of these matches it.",
+                    "type": "array",
+                    "items": {
+                      "description": "One way an event counts for an action.",
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "event"
+                          ],
+                          "properties": {
+                            "event": {
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "props": {
+                              "description": "Every listed prop must be on the event with the same JSON type and value.",
+                              "type": "object",
+                              "patternProperties": {
+                                "^(.*)$": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "boolean"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "autocapture"
+                          ],
+                          "properties": {
+                            "autocapture": {
+                              "additionalProperties": false,
+                              "minProperties": 1,
+                              "type": "object",
+                              "properties": {
+                                "selector": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "The whole selector or its end, such as `button[id=\"upgrade\"]`.",
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                },
+                                "href": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "pageview"
+                          ],
+                          "properties": {
+                            "pageview": {
+                              "additionalProperties": false,
+                              "type": "object",
+                              "required": [
+                                "path"
+                              ],
+                              "properties": {
+                                "path": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "trigger": {
+                    "anyOf": [
+                      {
+                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "daily",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode",
+                              "threshold"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "hourly",
+                                "type": "string"
+                              },
+                              "threshold": {
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "minProperties": 1
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "examples": [
+                  {
+                    "name": "upgrade-click",
+                    "matchers": [
+                      {
+                        "autocapture": {
+                          "selector": "button[id=\"upgrade\"]"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[^!(].*$",
+                    "description": "Unique within the project; the value of `filter[action]`.",
+                    "type": "string"
+                  },
+                  "matchers": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": "An event counts when any one of these matches it.",
+                    "type": "array",
+                    "items": {
+                      "description": "One way an event counts for an action.",
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "event"
+                          ],
+                          "properties": {
+                            "event": {
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "props": {
+                              "description": "Every listed prop must be on the event with the same JSON type and value.",
+                              "type": "object",
+                              "patternProperties": {
+                                "^(.*)$": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "boolean"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "autocapture"
+                          ],
+                          "properties": {
+                            "autocapture": {
+                              "additionalProperties": false,
+                              "minProperties": 1,
+                              "type": "object",
+                              "properties": {
+                                "selector": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "The whole selector or its end, such as `button[id=\"upgrade\"]`.",
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                },
+                                "href": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "additionalProperties": false,
+                          "type": "object",
+                          "required": [
+                            "pageview"
+                          ],
+                          "properties": {
+                            "pageview": {
+                              "additionalProperties": false,
+                              "type": "object",
+                              "required": [
+                                "path"
+                              ],
+                              "properties": {
+                                "path": {
+                                  "minLength": 1,
+                                  "maxLength": 512,
+                                  "description": "Matches the whole value; `*` stands for any run of characters.",
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "trigger": {
+                    "anyOf": [
+                      {
+                        "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "daily",
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "mode",
+                              "threshold"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "hourly",
+                                "type": "string"
+                              },
+                              "threshold": {
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "minProperties": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "matchers",
+                        "trigger",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "type": "string"
+                        },
+                        "name": {
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "pattern": "^[^!(].*$",
+                          "description": "Unique within the project; the value of `filter[action]`.",
+                          "type": "string"
+                        },
+                        "matchers": {
+                          "minItems": 1,
+                          "maxItems": 10,
+                          "description": "An event counts when any one of these matches it.",
+                          "type": "array",
+                          "items": {
+                            "description": "One way an event counts for an action.",
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                  "event"
+                                ],
+                                "properties": {
+                                  "event": {
+                                    "minLength": 1,
+                                    "maxLength": 64,
+                                    "type": "string"
+                                  },
+                                  "props": {
+                                    "description": "Every listed prop must be on the event with the same JSON type and value.",
+                                    "type": "object",
+                                    "patternProperties": {
+                                      "^(.*)$": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "boolean"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                  "autocapture"
+                                ],
+                                "properties": {
+                                  "autocapture": {
+                                    "additionalProperties": false,
+                                    "minProperties": 1,
+                                    "type": "object",
+                                    "properties": {
+                                      "selector": {
+                                        "minLength": 1,
+                                        "maxLength": 512,
+                                        "description": "The whole selector or its end, such as `button[id=\"upgrade\"]`.",
+                                        "type": "string"
+                                      },
+                                      "text": {
+                                        "minLength": 1,
+                                        "maxLength": 512,
+                                        "description": "Matches the whole value; `*` stands for any run of characters.",
+                                        "type": "string"
+                                      },
+                                      "href": {
+                                        "minLength": 1,
+                                        "maxLength": 512,
+                                        "description": "Matches the whole value; `*` stands for any run of characters.",
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "additionalProperties": false,
+                                "type": "object",
+                                "required": [
+                                  "pageview"
+                                ],
+                                "properties": {
+                                  "pageview": {
+                                    "additionalProperties": false,
+                                    "type": "object",
+                                    "required": [
+                                      "path"
+                                    ],
+                                    "properties": {
+                                      "path": {
+                                        "minLength": 1,
+                                        "maxLength": 512,
+                                        "description": "Matches the whole value; `*` stands for any run of characters.",
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "trigger": {
+                          "anyOf": [
+                            {
+                              "description": "When `action.triggered` alerts: `daily` on the first match of a UTC day, `hourly` when one hour holds more than `threshold` matches.",
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "type": "object",
+                                  "required": [
+                                    "mode"
+                                  ],
+                                  "properties": {
+                                    "mode": {
+                                      "const": "daily",
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "type": "object",
+                                  "required": [
+                                    "mode",
+                                    "threshold"
+                                  ],
+                                  "properties": {
+                                    "mode": {
+                                      "const": "hourly",
+                                      "type": "string"
+                                    },
+                                    "threshold": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "patchV2ProjectsByProjectActionsByAction"
+      },
+      "delete": {
+        "summary": "Delete an action",
+        "description": "By its `act_` id.",
+        "tags": [
+          "Actions"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "description": "The action id (`act_...`).",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response for status 204"
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "deleteV2ProjectsByProjectActionsByAction"
+      }
+    },
     "/v2/projects/{project}/releases": {
       "get": {
         "summary": "List releases",
@@ -40160,7 +42797,7 @@
     "/v2/admin/jobs/alerts": {
       "post": {
         "summary": "Queue and send alerts",
-        "description": "Queues new issues and regressions, up to 100 per run, as one delivery per subscribed alert target, then sends every due delivery, speed drops the rollup job queued included, one mail or request per target, retrying failures by the retry policy; `rowsWritten` is the number sent. Answers 503 when `alerts()` is not in the config. Needs the cron secret.",
+        "description": "Queues new issues and regressions, up to 100 per run, and fired action triggers, as one delivery per subscribed alert target, then sends every due delivery, speed drops the rollup job queued included, one mail or request per target, retrying failures by the retry policy; `rowsWritten` is the number sent. Answers 503 when `alerts()` is not in the config. Needs the cron secret.",
         "tags": [
           "Jobs"
         ],
@@ -41020,9 +43657,10 @@
                                     "speed.drop",
                                     "release.regression",
                                     "traffic.anomaly",
-                                    "external"
+                                    "external",
+                                    "action.triggered"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                                 }
                               },
                               "enabled": {
@@ -41117,9 +43755,10 @@
                                     "speed.drop",
                                     "release.regression",
                                     "traffic.anomaly",
-                                    "external"
+                                    "external",
+                                    "action.triggered"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                                 }
                               },
                               "enabled": {
@@ -41209,9 +43848,10 @@
                                     "speed.drop",
                                     "release.regression",
                                     "traffic.anomaly",
-                                    "external"
+                                    "external",
+                                    "action.triggered"
                                   ],
-                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                                  "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                                 }
                               },
                               "enabled": {
@@ -41413,9 +44053,10 @@
                                   "speed.drop",
                                   "release.regression",
                                   "traffic.anomaly",
-                                  "external"
+                                  "external",
+                                  "action.triggered"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                               }
                             },
                             "enabled": {
@@ -41467,9 +44108,10 @@
                                   "speed.drop",
                                   "release.regression",
                                   "traffic.anomaly",
-                                  "external"
+                                  "external",
+                                  "action.triggered"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                               }
                             },
                             "enabled": {
@@ -41516,9 +44158,10 @@
                                   "speed.drop",
                                   "release.regression",
                                   "traffic.anomaly",
-                                  "external"
+                                  "external",
+                                  "action.triggered"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                               }
                             },
                             "enabled": {
@@ -41584,9 +44227,10 @@
                                   "speed.drop",
                                   "release.regression",
                                   "traffic.anomaly",
-                                  "external"
+                                  "external",
+                                  "action.triggered"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                               }
                             },
                             "enabled": {
@@ -41638,9 +44282,10 @@
                                   "speed.drop",
                                   "release.regression",
                                   "traffic.anomaly",
-                                  "external"
+                                  "external",
+                                  "action.triggered"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                               }
                             },
                             "enabled": {
@@ -41687,9 +44332,10 @@
                                   "speed.drop",
                                   "release.regression",
                                   "traffic.anomaly",
-                                  "external"
+                                  "external",
+                                  "action.triggered"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                               }
                             },
                             "enabled": {
@@ -41755,9 +44401,10 @@
                                   "speed.drop",
                                   "release.regression",
                                   "traffic.anomaly",
-                                  "external"
+                                  "external",
+                                  "action.triggered"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                               }
                             },
                             "enabled": {
@@ -41809,9 +44456,10 @@
                                   "speed.drop",
                                   "release.regression",
                                   "traffic.anomaly",
-                                  "external"
+                                  "external",
+                                  "action.triggered"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                               }
                             },
                             "enabled": {
@@ -41858,9 +44506,10 @@
                                   "speed.drop",
                                   "release.regression",
                                   "traffic.anomaly",
-                                  "external"
+                                  "external",
+                                  "action.triggered"
                                 ],
-                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                                "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                               }
                             },
                             "enabled": {
@@ -42101,9 +44750,10 @@
                             "speed.drop",
                             "release.regression",
                             "traffic.anomaly",
-                            "external"
+                            "external",
+                            "action.triggered"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                         }
                       },
                       "enabled": {
@@ -42155,9 +44805,10 @@
                             "speed.drop",
                             "release.regression",
                             "traffic.anomaly",
-                            "external"
+                            "external",
+                            "action.triggered"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                         }
                       },
                       "enabled": {
@@ -42204,9 +44855,10 @@
                             "speed.drop",
                             "release.regression",
                             "traffic.anomaly",
-                            "external"
+                            "external",
+                            "action.triggered"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                         }
                       },
                       "enabled": {
@@ -42259,9 +44911,10 @@
                             "speed.drop",
                             "release.regression",
                             "traffic.anomaly",
-                            "external"
+                            "external",
+                            "action.triggered"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                         }
                       },
                       "enabled": {
@@ -42313,9 +44966,10 @@
                             "speed.drop",
                             "release.regression",
                             "traffic.anomaly",
-                            "external"
+                            "external",
+                            "action.triggered"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                         }
                       },
                       "enabled": {
@@ -42362,9 +45016,10 @@
                             "speed.drop",
                             "release.regression",
                             "traffic.anomaly",
-                            "external"
+                            "external",
+                            "action.triggered"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                         }
                       },
                       "enabled": {
@@ -42417,9 +45072,10 @@
                             "speed.drop",
                             "release.regression",
                             "traffic.anomaly",
-                            "external"
+                            "external",
+                            "action.triggered"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                         }
                       },
                       "enabled": {
@@ -42471,9 +45127,10 @@
                             "speed.drop",
                             "release.regression",
                             "traffic.anomaly",
-                            "external"
+                            "external",
+                            "action.triggered"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                         }
                       },
                       "enabled": {
@@ -42520,9 +45177,10 @@
                             "speed.drop",
                             "release.regression",
                             "traffic.anomaly",
-                            "external"
+                            "external",
+                            "action.triggered"
                           ],
-                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                          "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                         }
                       },
                       "enabled": {
@@ -43562,12 +46220,13 @@
                               "speed.drop",
                               "release.regression",
                               "traffic.anomaly",
-                              "external"
+                              "external",
+                              "action.triggered"
                             ],
-                            "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`."
+                            "description": "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says."
                           },
                           "subject": {
-                            "description": "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, `<project>@<day>` for a speed drop, or `<project>@<release>` for a release regression, or the anomaly id for a traffic anomaly.",
+                            "description": "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, `<project>@<day>` for a speed drop, or `<project>@<release>` for a release regression, the anomaly id for a traffic anomaly, or `<action>@<day or hour>` for an action.",
                             "type": "string"
                           },
                           "status": {
@@ -44094,6 +46753,71 @@
                                       "occurredAt": {
                                         "format": "date-time",
                                         "description": "ISO 8601 timestamp in UTC.",
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "project",
+                                  "action"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "const": "action.triggered",
+                                    "type": "string"
+                                  },
+                                  "project": {
+                                    "type": "string"
+                                  },
+                                  "action": {
+                                    "type": "object",
+                                    "required": [
+                                      "id",
+                                      "name",
+                                      "mode",
+                                      "matches",
+                                      "from",
+                                      "to",
+                                      "url"
+                                    ],
+                                    "properties": {
+                                      "id": {
+                                        "minLength": 1,
+                                        "description": "The action id (`act_...`).",
+                                        "type": "string"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "mode": {
+                                        "type": "string",
+                                        "enum": [
+                                          "daily",
+                                          "hourly"
+                                        ]
+                                      },
+                                      "matches": {
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "from": {
+                                        "format": "date-time",
+                                        "description": "ISO 8601 timestamp in UTC.",
+                                        "type": "string"
+                                      },
+                                      "to": {
+                                        "format": "date-time",
+                                        "description": "ISO 8601 timestamp in UTC.",
+                                        "type": "string"
+                                      },
+                                      "url": {
+                                        "format": "uri",
+                                        "description": "The matching events.",
                                         "type": "string"
                                       }
                                     }

@@ -1,0 +1,16 @@
+{
+  "expectedPath": "/data/0/matchers",
+  "value": {
+    "data": [
+      {
+        "id": "act_1",
+        "name": "empty",
+        "matchers": [],
+        "trigger": null,
+        "createdAt": "2026-12-27T16:00:00.000Z",
+        "updatedAt": "2026-12-27T16:00:00.000Z"
+      }
+    ],
+    "nextCursor": null
+  }
+}

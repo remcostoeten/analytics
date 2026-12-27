@@ -16,10 +16,11 @@ export const AlertEventName = oneOf(
     "release.regression",
     "traffic.anomaly",
     "external",
+    "action.triggered",
   ],
   {
     description:
-      "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`.",
+      "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says.",
   },
 );
 export type AlertEventName = Static<typeof AlertEventName>;
@@ -291,6 +292,21 @@ export const AnomalyAlert = Type.Object({
 });
 export type AnomalyAlert = Static<typeof AnomalyAlert>;
 
+export const ActionAlert = Type.Object({
+  name: Type.Literal("action.triggered"),
+  project: Type.String(),
+  action: Type.Object({
+    id: Type.String({ minLength: 1, description: "The action id (`act_...`)." }),
+    name: Type.String(),
+    mode: oneOf(["daily", "hourly"]),
+    matches: Count,
+    from: Timestamp,
+    to: Timestamp,
+    url: Type.String({ format: "uri", description: "The matching events." }),
+  }),
+});
+export type ActionAlert = Static<typeof ActionAlert>;
+
 export const ExternalSeverity = oneOf(["info", "warning", "critical"], {
   description: "How serious the reporting tool says the event is.",
 });
@@ -366,6 +382,7 @@ export const AlertEvent = Type.Union([
   ReleaseAlert,
   AnomalyAlert,
   ExternalAlert,
+  ActionAlert,
 ]);
 export type AlertEvent = Static<typeof AlertEvent>;
 
@@ -390,7 +407,7 @@ export const AlertDelivery = Type.Object({
   event: AlertEventName,
   subject: Type.String({
     description:
-      "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, `<project>@<day>` for a speed drop, or `<project>@<release>` for a release regression, or the anomaly id for a traffic anomaly.",
+      "What the alert is about: the issue id, `<issue>@<regressedAt>` for a regression, `<project>@<day>` for a speed drop, or `<project>@<release>` for a release regression, the anomaly id for a traffic anomaly, or `<action>@<day or hour>` for an action.",
   }),
   status: DeliveryStatus,
   attempts: Type.Integer({ minimum: 0, description: "Tries so far." }),
@@ -400,9 +417,10 @@ export const AlertDelivery = Type.Object({
   lastError: nullable(Type.String({ description: "The error of the last failed try." })),
   sentAt: nullable(Timestamp),
   createdAt: Timestamp,
-  payload: Type.Union([IssueAlert, SpeedAlert, ReleaseAlert, AnomalyAlert, ExternalAlert], {
-    description: "The alert event as sent.",
-  }),
+  payload: Type.Union(
+    [IssueAlert, SpeedAlert, ReleaseAlert, AnomalyAlert, ExternalAlert, ActionAlert],
+    { description: "The alert event as sent." },
+  ),
 });
 export type AlertDelivery = Static<typeof AlertDelivery>;
 

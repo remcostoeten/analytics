@@ -7,6 +7,7 @@ export type AlertLinks = {
   speed: (project: ProjectID) => string;
   release: (project: ProjectID, base: string, head: string) => string;
   anomalies: (project: ProjectID, day: Day) => string;
+  action: (project: ProjectID, name: string, from: Date, to: Date) => string;
 };
 
 /**
@@ -33,6 +34,14 @@ export function apiLinks(base: string): AlertLinks {
       const from = start.toISOString();
       const to = new Date(start.getTime() + dayMs).toISOString();
       return `${root}/v2/projects/${encodeURIComponent(project)}/anomalies?${new URLSearchParams({ from, to, status: "all" })}`;
+    },
+    action: (project, name, from, to) => {
+      const query = new URLSearchParams({
+        "filter[action]": name,
+        from: from.toISOString(),
+        to: to.toISOString(),
+      });
+      return `${root}/v2/projects/${encodeURIComponent(project)}/events?${query}`;
     },
   };
 }
