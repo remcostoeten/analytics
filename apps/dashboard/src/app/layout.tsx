@@ -41,7 +41,7 @@ export default function Layout({ children }: Props) {
       className={`${GeistSans.variable} ${GeistMono.variable} ${serif.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-screen">
+      <body className="atmosphere min-h-screen">
         <script
           id="shell-state"
           suppressHydrationWarning

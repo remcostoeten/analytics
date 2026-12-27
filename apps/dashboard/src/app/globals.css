@@ -1,13 +1,16 @@
 @import "tailwindcss";
 @import "@remcostoeten/notifier/styles";
+@import "./palettes.css";
 
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-raised: var(--raised);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-err: var(--err);
@@ -20,67 +23,10 @@
   :root {
     --sidebar-width: 15rem;
     --sidebar-rail: 3.5rem;
-    --bg: #fdf7f3;
-    --surface: #ffffff;
-    --fg: #1d1816;
-    --muted: #6e6460;
-    --line: #eee2da;
-    --accent: #e8540f;
-    --accent-ink: #b8410a;
-    --ok: #1fae78;
-    --warn: #b7791f;
-    --err: #e5484d;
-    --raised: #f8efe9;
-    --grid: #f3e9e2;
-    --skeleton: color-mix(in srgb, var(--fg) 6%, transparent);
-    --skeleton-shine: color-mix(in srgb, var(--fg) 6%, transparent);
-    --track: #f2e6de;
-    --map-land: #efe3db;
-    --link: #6b46c1;
-    --peach: #ffd7c4;
-    --rose: #f9c9dc;
-    --lilac: #e4d4fa;
-    --series-1: #ec6420;
-    --series-2: #1f94bd;
-    --series-3: #e2558f;
-    --series-4: #86991a;
-    --series-5: #9b7ce8;
-    --json-key: #6b46c1;
-    --json-string: #1a7f5a;
-    --json-number: #b8410a;
-    --json-literal: #1f94bd;
     --sans: var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
     --mono: var(--font-geist-mono), "Geist Mono", ui-monospace, "SFMono-Regular", monospace;
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     color-scheme: light;
-  }
-
-  :root[data-theme="dark"] {
-    --bg: #13100f;
-    --surface: #1b1716;
-    --fg: #f3ece8;
-    --muted: #a3958e;
-    --line: #2e2725;
-    --accent: #ff6a2b;
-    --accent-ink: #ff8a55;
-    --ok: #3ccf91;
-    --warn: #e3a73f;
-    --err: #ff6b70;
-    --raised: #251f1d;
-    --grid: #261f1d;
-    --skeleton: color-mix(in srgb, var(--fg) 7%, transparent);
-    --skeleton-shine: color-mix(in srgb, var(--fg) 7%, transparent);
-    --track: #2e2725;
-    --map-land: #2c2523;
-    --link: #c9adf7;
-    --peach: #4d2c22;
-    --rose: #45263a;
-    --lilac: #352a52;
-    --json-key: #c9adf7;
-    --json-string: #7fd6a9;
-    --json-number: #ff9a66;
-    --json-literal: #6cc3e6;
-    color-scheme: dark;
   }
 
   * {
@@ -104,10 +50,6 @@
   }
 
   body {
-    background:
-      radial-gradient(55% 35% at 100% 0%, color-mix(in srgb, var(--peach) 45%, transparent), transparent 70%),
-      radial-gradient(45% 30% at 35% 0%, color-mix(in srgb, var(--lilac) 35%, transparent), transparent 70%),
-      var(--bg);
     background-attachment: fixed;
     color: var(--fg);
     font-family: var(--sans);
@@ -3721,6 +3663,7 @@
     background: var(--accent);
   }
   &:checked::before {
+    background: var(--on-accent);
     transform: translateX(1rem);
   }
   &:focus-visible {

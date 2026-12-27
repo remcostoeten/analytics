@@ -14,7 +14,7 @@ export function AuthFrame({ eyebrow, title, description, children }: Props) {
   const docs = siteUrl();
 
   return (
-    <div className="auth flex min-h-screen flex-col">
+    <div className="auth flex min-h-screen flex-col" data-palette="ember">
       <nav className="flex justify-center px-4 pt-3">
         <div className="flex items-center gap-1 rounded-full border border-line bg-surface/85 p-1.5 shadow-[0_6px_24px_-12px_rgb(60_30_10/0.25)] backdrop-blur-md">
           <a
