@@ -184,6 +184,7 @@ export function buildApi(host: Host) {
       tokens: throttledTokens(stores.tokens, accessCacheSeconds * 1000),
       members,
       audit: stores.audit,
+      shares: stores.shares,
       sessions: betterAuthSessions(auth, members),
       hasher,
       clock: () => clock.now(),

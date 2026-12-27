@@ -1,0 +1,30 @@
+---
+title: Share your numbers
+description: Give someone a link to a project's totals and charts, or embed them on a page.
+---
+
+A share link shows one project's visitors, pageviews, visits, bounce rate, a visitor chart and its top pages, referrers, countries and devices to anyone who has it. No sign-in, and it works on private projects too.
+
+1. In the dashboard, open the project's settings.
+2. Under **Share links**, give the link a name and select **Create link**.
+3. Copy the link or the embed code. Both are shown once.
+
+Revoke a link in the same place to close it at once.
+
+## Embed it
+
+The embed code is an `iframe` of the same page:
+
+```html
+<iframe src="https://docs.analytics.remcostoeten.nl/dashboard/share/sl_..." width="100%" height="900"></iframe>
+```
+
+## What a link can read
+
+Aggregate numbers of its one project, rate limited like anonymous reads. It cannot read visitors, sessions, events, errors, recordings, saved insights or run SQL.
+
+Anyone who has the address can open it, so treat it like a password, and on an embedded page remember that the page's readers can see the address.
+
+## From a script
+
+`POST /v2/projects/:project/share-links` with an `admin` token creates one and answers the `sl_` token once. Send it as `Authorization: Bearer sl_...` to the read routes.

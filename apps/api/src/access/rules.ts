@@ -27,12 +27,14 @@ export function isListed(caller: Caller, project: Nullable<ProjectID>): boolean 
 /**
  * @name canRead
  * @description The `project` level: anyone may read a public project's aggregates; a private one
- * needs a member or token that lists it.
+ * needs a member or token that lists it. A share link reads its one project's aggregates and
+ * nothing else.
  *
  * @example
  * canRead({ kind: "anonymous" }, project); // true when the project is public
  */
 export function canRead(caller: Caller, project: ProjectRecord): boolean {
+  if (caller.kind === "share") return caller.projectId === project.id;
   return project.visibility === "public" || isListed(caller, project.id);
 }
 

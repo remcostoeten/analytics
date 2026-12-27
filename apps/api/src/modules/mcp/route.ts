@@ -93,7 +93,7 @@ export function mcpModule(
     .post(
       "/mcp",
       async ({ body, caller, request, set }) => {
-        if (caller.kind === "anonymous" || caller.kind === "cron") {
+        if (caller.kind === "anonymous" || caller.kind === "cron" || caller.kind === "share") {
           const failed = failure(
             engineError("UNAUTHORIZED", "Send an API token as Authorization: Bearer"),
             set.headers,
