@@ -16,6 +16,7 @@ import type { Connection } from "@spoar/engine/adapters/postgres";
 import { memoryLimiter } from "@spoar/engine/adapters/memory";
 import { jsonLogger, systemClock, webCryptoHasher } from "@spoar/engine/adapters/system";
 
+import { s3Bucket } from "@spoar/engine/adapters/s3-bucket";
 import { apiLinks } from "@spoar/engine/alerts";
 import { findPlugin } from "@spoar/engine/config";
 
@@ -57,6 +58,21 @@ function googleCredentials(text: string | undefined) {
 
 function googleClient(id: string | undefined, secret: string | undefined) {
   return id && secret ? { id, secret } : null;
+}
+
+// An S3-compatible bucket for recordings, for hosts without an R2 binding.
+function s3FromEnv() {
+  const { REPLAY_S3_ENDPOINT, REPLAY_S3_BUCKET, REPLAY_S3_REGION } = process.env;
+  const { REPLAY_S3_ACCESS_KEY_ID, REPLAY_S3_SECRET_ACCESS_KEY } = process.env;
+  if (!REPLAY_S3_ENDPOINT || !REPLAY_S3_BUCKET) return null;
+  if (!REPLAY_S3_ACCESS_KEY_ID || !REPLAY_S3_SECRET_ACCESS_KEY) return null;
+  return s3Bucket({
+    endpoint: REPLAY_S3_ENDPOINT,
+    bucket: REPLAY_S3_BUCKET,
+    region: REPLAY_S3_REGION || "auto",
+    accessKeyId: REPLAY_S3_ACCESS_KEY_ID,
+    secretAccessKey: REPLAY_S3_SECRET_ACCESS_KEY,
+  });
 }
 
 function logger(requestId: string) {
@@ -145,6 +161,8 @@ export function buildApi(host: Host) {
       windowSeconds: rateLimits.ingest.period,
     },
   };
+
+  const replayBucket = host.replayBucket ?? s3FromEnv();
 
   return createApp({
     engine: (log) =>
@@ -251,9 +269,9 @@ export function buildApi(host: Host) {
         clock: () => clock.now(),
       }),
     },
-    replay: host.replayBucket
+    replay: replayBucket
       ? {
-          bucket: host.replayBucket,
+          bucket: replayBucket,
           index: stores.replays,
           projects: ingestProjects,
           hasher,

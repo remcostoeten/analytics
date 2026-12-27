@@ -96,7 +96,18 @@ On your own install, create a private R2 bucket without a public domain, add it 
 REPLAY_BUCKET: bindings.r2({ name: "spoar-replays" }),
 ```
 
-A project can store 200 MB a day. Change that with the API variable `REPLAY_DAILY_MB`. Only the Cloudflare Worker can store recordings; an API on Bun or Vercel has no bucket adapter yet.
+A project can store 200 MB a day. Change that with the API variable `REPLAY_DAILY_MB`. ## Use an S3-compatible bucket
+
+An API on Bun or Vercel stores recordings in any S3-compatible service, such as AWS S3, MinIO or Backblaze B2. Create a private bucket and set:
+
+| Variable | Value |
+| --- | --- |
+| `REPLAY_S3_ENDPOINT` | The service's URL, such as `https://s3.eu-west-1.amazonaws.com` |
+| `REPLAY_S3_BUCKET` | The bucket's name |
+| `REPLAY_S3_REGION` | The region; `auto` by default |
+| `REPLAY_S3_ACCESS_KEY_ID`, `REPLAY_S3_SECRET_ACCESS_KEY` | A key that may read, write and delete objects in that bucket |
+
+An R2 binding wins over these when both are set.
 
 ## Tell your visitors
 

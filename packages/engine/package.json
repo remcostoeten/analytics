@@ -11,6 +11,7 @@
 		"./adapters/pglite": "./src/adapters/pglite.ts",
 		"./adapters/postgres": "./src/adapters/postgres.ts",
 		"./adapters/replay-bucket": "./src/adapters/replay-bucket.ts",
+		"./adapters/s3-bucket": "./src/adapters/s3-bucket.ts",
 		"./adapters/access": "./src/adapters/drizzle-access.ts",
 		"./adapters/anomalies": "./src/adapters/drizzle-anomalies.ts",
 		"./db/schema": "./src/db/schema.ts",
