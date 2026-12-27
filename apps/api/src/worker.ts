@@ -8,6 +8,7 @@ import { CloudflareAdapter } from "elysia/adapter/cloudflare-worker";
 import { bindingLimiter } from "./binding-limiter";
 import { buildApi } from "./build";
 import { cloudflareGeo, withCloudflareGeo } from "./cloudflare-geo";
+import { compileRoutes } from "./compile";
 import type { CloudflareLocation } from "./cloudflare-geo";
 import { rateLimits } from "./rate-limits";
 import type { LimitName } from "./rate-limits";
@@ -32,15 +33,17 @@ function connection() {
   return env.HYPERDRIVE ? tcpConnection(env.HYPERDRIVE.connectionString) : null;
 }
 
-const app = buildApi({
-  geo: cloudflareGeo(),
-  adapter: CloudflareAdapter,
-  liveSocket: false,
-  replayBucket: env.REPLAY_BUCKET ? r2Bucket(env.REPLAY_BUCKET) : null,
-  commit: process.env.WORKERS_CI_COMMIT_SHA || process.env.COMMIT_SHA || null,
-  connect: (url) => requestScoped(neonConnection(url)),
-  limiter,
-}).compile();
+const app = compileRoutes(
+  buildApi({
+    geo: cloudflareGeo(),
+    adapter: CloudflareAdapter,
+    liveSocket: false,
+    replayBucket: env.REPLAY_BUCKET ? r2Bucket(env.REPLAY_BUCKET) : null,
+    commit: process.env.WORKERS_CI_COMMIT_SHA || process.env.COMMIT_SHA || null,
+    connect: (url) => requestScoped(neonConnection(url)),
+    limiter,
+  }),
+);
 
 function jobRequest(job: JobName) {
   const base = (process.env.API_URL || "https://api.internal").replace(/\/+$/, "");
