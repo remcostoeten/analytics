@@ -8,6 +8,7 @@ The plan and technical reference for the v2 rebuild. The decisions table in `pla
 | [sdk-design.md](sdk-design.md) | The public SDK API, config, usage in every environment, internal structure |
 | [api-reference.md](api-reference.md) | Every route with full example responses |
 | [schemas-and-types.md](schemas-and-types.md) | Semantic types, contract types, draft SQL tables |
+| [roadmap.md](roadmap.md) | Checklist of the planned features still to be built |
 | [alerts.md](alerts.md) | Alert events, mail and webhook channels, the admin client, storage and how to extend them |
 | [deploy.md](deploy.md) | The one-time setup for Neon, Vercel, GitHub sign-in and the scheduled jobs |
 | [sql-reference.md](sql-reference.md) | The SQL console's views, rules and example queries |

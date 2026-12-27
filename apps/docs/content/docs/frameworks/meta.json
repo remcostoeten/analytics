@@ -8,6 +8,7 @@
     "vue",
     "svelte",
     "solid",
+    "preact",
     "effect",
     "astro",
     "server"

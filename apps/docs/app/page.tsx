@@ -159,7 +159,7 @@ const features: {
     title: "Error tracking",
     lead: "Issues grouped across deploys",
     body: [
-      "The errors plugin captures uncaught errors and rejections with their stack frames, query strings kept.",
+      "The errors plugin captures uncaught errors and rejections with their stack frames. The API removes query strings, emails and tokens before it stores them.",
       "Fingerprints stay stable across deploys, and events scored as bots never open an issue.",
     ],
     note: "The API captures its own unexpected errors with the same pipeline.",
