@@ -8,6 +8,7 @@ import type { AlertStore } from "../ports/alerts";
 import type { SavedAnomaly } from "../ports/anomalies";
 import type { IssueStore } from "../ports/issues";
 import type { ActionStore } from "../ports/actions";
+import type { ReadStore } from "../ports/reads";
 import type { ReleaseStore } from "../ports/releases";
 import type { SpeedStore } from "../ports/speed";
 import { dispatchAlerts } from "./dispatch";
@@ -15,6 +16,7 @@ import type { DispatchSummary } from "./dispatch";
 import type { AlertLinks } from "./links";
 import { queueActionAlerts } from "./queue-actions";
 import { queueAnomalyAlerts } from "./queue-anomalies";
+import { queueReports } from "./queue-reports";
 import { queueIssueAlerts } from "./queue-issues";
 import { defaultReleaseRegression, queueReleaseAlerts } from "./queue-releases";
 import type { ReleaseRegression } from "./queue-releases";
@@ -137,6 +139,27 @@ export async function runReleaseAlerts(
     rules: plugin.releaseRegression,
   });
   return worse.ok ? ok({ queued: worse.value.queued }) : worse;
+}
+
+/**
+ * @name runReportAlerts
+ * @description Queues the daily report, and on Mondays the weekly one, for each subscribed
+ * project. The rollup job runs it once the previous day is complete.
+ *
+ * @example
+ * await runReportAlerts(plugin, { reads, alerts: store, links: apiLinks(apiUrl) }, new Date());
+ */
+export async function runReportAlerts(
+  plugin: AlertsPlugin,
+  job: { reads: ReadStore; alerts: AlertStore; links: AlertLinks },
+  now: Date,
+): Promise<Result<{ queued: number }, EngineError>> {
+  const reported = await queueReports(job.reads, job.alerts, {
+    links: job.links,
+    channels: plugin.channels.map((channel) => channel.name),
+    now,
+  });
+  return reported.ok ? ok({ queued: reported.value.queued }) : reported;
 }
 
 /**

@@ -131,6 +131,8 @@ describe("admin types", () => {
       | "traffic.anomaly"
       | "external"
       | "action.triggered"
+      | "report.daily"
+      | "report.weekly"
     >();
   });
 });

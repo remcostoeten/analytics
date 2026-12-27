@@ -17,10 +17,12 @@ export const AlertEventName = oneOf(
     "traffic.anomaly",
     "external",
     "action.triggered",
+    "report.daily",
+    "report.weekly",
   ],
   {
     description:
-      "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says.",
+      "`issue.new` for a new issue, `issue.regression` when a resolved issue happens again, `speed.drop` when yesterday's Real Experience Score fell against the week before, `release.regression` when a release is worse than the release before it, `traffic.anomaly` when the daily rollup finds a day of traffic far above or below the usual, `external` when a tool outside Spoar, such as a deploy monitor, reports something through `POST /v2/projects/:project/alerts/external`, `action.triggered` when an action with a trigger matches as that trigger says, `report.daily` yesterday's numbers each morning, `report.weekly` last week's on Mondays.",
   },
 );
 export type AlertEventName = Static<typeof AlertEventName>;
@@ -349,6 +351,27 @@ export const ActionAlert = Type.Object({
 });
 export type ActionAlert = Static<typeof ActionAlert>;
 
+const TopRow = Type.Object({ value: Type.String(), visitors: Count });
+
+export const ReportAlert = Type.Object({
+  name: oneOf(["report.daily", "report.weekly"]),
+  project: Type.String(),
+  report: Type.Object({
+    from: Timestamp,
+    to: Timestamp,
+    visitors: Count,
+    pageviews: Count,
+    sessions: Count,
+    bounceRate: Type.Number({ minimum: 0, maximum: 1 }),
+    previousVisitors: Count,
+    previousPageviews: Count,
+    pages: Type.Array(TopRow, { description: "The top pages by visitors, up to 5." }),
+    referrers: Type.Array(TopRow, { description: "The top referrers by visitors, up to 5." }),
+    url: Type.String({ format: "uri", description: "The period's stats." }),
+  }),
+});
+export type ReportAlert = Static<typeof ReportAlert>;
+
 export const ExternalSeverity = oneOf(["info", "warning", "critical"], {
   description: "How serious the reporting tool says the event is.",
 });
@@ -425,6 +448,7 @@ export const AlertEvent = Type.Union([
   AnomalyAlert,
   ExternalAlert,
   ActionAlert,
+  ReportAlert,
 ]);
 export type AlertEvent = Static<typeof AlertEvent>;
 
@@ -460,7 +484,7 @@ export const AlertDelivery = Type.Object({
   sentAt: nullable(Timestamp),
   createdAt: Timestamp,
   payload: Type.Union(
-    [IssueAlert, SpeedAlert, ReleaseAlert, AnomalyAlert, ExternalAlert, ActionAlert],
+    [IssueAlert, SpeedAlert, ReleaseAlert, AnomalyAlert, ExternalAlert, ActionAlert, ReportAlert],
     { description: "The alert event as sent." },
   ),
 });

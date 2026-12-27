@@ -251,6 +251,7 @@ export function createApp(options: AppOptions) {
           logs: widget?.logs ?? null,
           annotations: options.annotations,
           actions: options.actions ?? null,
+          reads: options.reads.store,
           releases: options.reads.releases ?? null,
           anomalies,
           replay: options.replay ?? null,

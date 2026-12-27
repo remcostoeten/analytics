@@ -6,6 +6,7 @@ import type {
   ExternalAlert,
   IssueAlert,
   ReleaseAlert,
+  ReportAlert,
   SpeedAlert,
 } from "@spoar/contract";
 import type { Nullable } from "@spoar/shared/semantic";
@@ -20,6 +21,8 @@ export type AlertEvents = {
   "traffic.anomaly": AnomalyAlert;
   external: ExternalAlert;
   "action.triggered": ActionAlert;
+  "report.daily": ReportAlert;
+  "report.weekly": ReportAlert;
 };
 
 export type AlertOf<Name extends AlertEventName> = AlertEvents[Name] & { name: Name };
@@ -48,6 +51,8 @@ export const alertLabels: { [Name in AlertEventName]: { one: string; many: strin
     "traffic.anomaly": { one: "traffic change", many: "traffic changes", tag: "TRAFFIC" },
     external: { one: "external alert", many: "external alerts", tag: "EXTERNAL" },
     "action.triggered": { one: "action", many: "actions", tag: "ACTION" },
+    "report.daily": { one: "daily report", many: "daily reports", tag: "DAILY" },
+    "report.weekly": { one: "weekly report", many: "weekly reports", tag: "WEEKLY" },
   };
 
 const metricNames = { lcp: "LCP", inp: "INP", cls: "CLS", fcp: "FCP", ttfb: "TTFB" };
@@ -149,6 +154,37 @@ function anomalyDetail(anomaly: AnomalyAlert["anomaly"]) {
   return parts.filter((part) => part !== null).join(" · ");
 }
 
+function isReport(event: AlertEvent): event is ReportAlert {
+  return event.name === "report.daily" || event.name === "report.weekly";
+}
+
+function versus(now: number, before: number) {
+  if (before === 0) return "";
+  const change = Math.round(((now - before) / before) * 100);
+  return ` (${change > 0 ? "+" : ""}${change}%)`;
+}
+
+function reportTitle({ name, project, report }: ReportAlert) {
+  const period = name === "report.daily" ? dayLabel(report.from.slice(0, 10)) : "last week";
+  const change = versus(report.visitors, report.previousVisitors);
+  return `${project}, ${period}: ${amount(report.visitors)} visitors${change}`;
+}
+
+function listedRows(rows: ReportAlert["report"]["pages"]) {
+  return rows.map((row) => `${row.value} ${amount(row.visitors)}`).join(", ");
+}
+
+function reportDetail({ report }: ReportAlert) {
+  return [
+    `${amount(report.pageviews)} pageviews${versus(report.pageviews, report.previousPageviews)}`,
+    `${amount(report.sessions)} visits, ${percent(report.bounceRate)}% bounced`,
+    report.pages.length > 0 ? `pages: ${listedRows(report.pages)}` : null,
+    report.referrers.length > 0 ? `referrers: ${listedRows(report.referrers)}` : null,
+  ]
+    .filter((part) => part !== null)
+    .join(" · ");
+}
+
 /**
  * @name alertTag
  * @description The short tag in front of an alert event: `UP` or `DOWN` for a traffic anomaly,
@@ -173,6 +209,7 @@ export function alertTag(event: AlertEvent): string {
  * alertTime(event); // "2026-09-30T00:00:00.000Z"
  */
 export function alertTime(event: AlertEvent): string {
+  if (isReport(event)) return event.report.to;
   if (event.name === "traffic.anomaly") return nextDay(event.anomaly.day);
   if (event.name === "external") return event.alert.occurredAt;
   if (event.name === "action.triggered") return event.action.to;
@@ -190,6 +227,7 @@ export function alertTime(event: AlertEvent): string {
  * alertTitle(event); // "Real Experience Score 92 to 74"
  */
 export function alertTitle(event: AlertEvent): string {
+  if (isReport(event)) return reportTitle(event);
   if (event.name === "traffic.anomaly") return anomalyTitle(event.anomaly);
   if (event.name === "external") return event.alert.title;
   if (event.name === "action.triggered") {
@@ -218,6 +256,7 @@ export function alertTitle(event: AlertEvent): string {
  * alertUrl(event); // "https://api.analytics.remcostoeten.nl/v2/projects/remcostoeten.nl/speed"
  */
 export function alertUrl(event: AlertEvent): Nullable<string> {
+  if (isReport(event)) return event.report.url;
   if (event.name === "traffic.anomaly") return event.anomaly.url;
   if (event.name === "external") return event.alert.url;
   if (event.name === "action.triggered") return event.action.url;
@@ -237,6 +276,7 @@ export function alertUrl(event: AlertEvent): Nullable<string> {
  * alertDetail(event); // "needs improvement · LCP fell most · 1,240 samples"
  */
 export function alertDetail(event: AlertEvent): string {
+  if (isReport(event)) return reportDetail(event);
   if (event.name === "traffic.anomaly") return anomalyDetail(event.anomaly);
   if (event.name === "action.triggered") {
     const { matches, from, event: match } = event.action;

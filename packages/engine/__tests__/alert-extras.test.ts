@@ -5,7 +5,15 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzleActions } from "../src/adapters/drizzle-actions";
 import { fixedClock, memoryAlerts } from "../src/adapters/memory";
 import { pgliteAccess } from "../src/adapters/pglite";
-import { alerts, apiLinks, dispatchAlerts, queueActionAlerts, slack, webhook } from "../src/alerts";
+import {
+  alerts,
+  apiLinks,
+  dispatchAlerts,
+  queueActionAlerts,
+  queueReports,
+  slack,
+  webhook,
+} from "../src/alerts";
 import { runMigrations } from "../src/db/migrate";
 import { migrationsDirectory, readMigrations } from "../src/db/migration-files";
 import type { AlertStore, TargetSpec } from "../src/ports";
@@ -119,5 +127,39 @@ describe("webhook receivers", () => {
       ok: true,
       value: { failed: 0, retrying: 0 },
     });
+  });
+});
+
+describe("reports", () => {
+  test("sends yesterday each day and last week on Mondays, once", async () => {
+    const store = memoryAlerts(fixedClock(morning));
+    await store.syncTargets(project, [
+      { ...target, quiet: null, on: ["report.daily", "report.weekly"] },
+    ]);
+    const options = { links, channels: ["slack" as const] };
+    // 28 December 2026 is a Monday.
+    const monday = await queueReports(access.reads, store, { ...options, now: morning });
+    const again = await queueReports(access.reads, store, { ...options, now: morning });
+    const sent: string[] = [];
+    await dispatchAlerts(
+      store,
+      alerts({
+        channels: [
+          slack({
+            fetch: async (_url, init) => {
+              sent.push(await new Response(init.body).text());
+              return new Response("ok");
+            },
+          }),
+        ],
+      }),
+      morning,
+    );
+
+    expect(monday).toMatchObject({ ok: true, value: { queued: 2 } });
+    expect(again).toMatchObject({ ok: true, value: { queued: 0 } });
+    expect(sent.join()).toContain("shop, 27 Dec: 1 visitors");
+    expect(sent.join()).toContain("shop, last week: 1 visitors");
+    expect(sent.join()).toContain("pages: /join 1");
   });
 });
