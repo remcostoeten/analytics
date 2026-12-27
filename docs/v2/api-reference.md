@@ -59,6 +59,8 @@ A private project answers 404, not 403, to callers without access, so its name d
 | DELETE | `/v2/projects/:project/share-links/:link` | admin | Revoke one |
 | GET | `/v2/share` | share token | The project an `sl_` token reads |
 | POST | `/v2/projects/:project/alerts/deliveries/:delivery/resend` | admin | Queue a failed delivery again |
+| PUT | `/v2/projects/:project/releases/:release/sourcemaps/:file` | deploy | Upload a script's source map |
+| GET | `/v2/projects/:project/sourcemaps` | admin | Uploaded maps |
 | GET | `/v2/projects/:project/annotations` | project | Annotations that overlap the range, by date, paged |
 | POST | `/v2/projects/:project/annotations` | admin | Add an annotation |
 | PATCH, DELETE | `/v2/projects/:project/annotations/:annotation` | admin | Change or delete one annotation |

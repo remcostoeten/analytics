@@ -193,6 +193,9 @@
 				"types": "./dist/effect-platform.d.mts",
 				"default": "./dist/effect-platform.mjs"
 			}
+		},
+		"bin": {
+			"spoar": "./dist/cli.mjs"
 		}
 	},
 	"scripts": {

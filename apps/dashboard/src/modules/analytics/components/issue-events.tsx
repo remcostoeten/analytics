@@ -31,8 +31,15 @@ function Stack({ event }: { event: IssueEvent }) {
           className={frame.inApp ? "text-fg" : "text-muted"}
         >
           <span className="text-muted">at </span>
-          {frame.function ?? "<anonymous>"}
-          <span className="text-muted"> ({frameLocation(frame)})</span>
+          {frame.original?.function ?? frame.function ?? "<anonymous>"}
+          <span className="text-muted">
+            {" "}
+            (
+            {frame.original
+              ? `${frame.original.file}:${frame.original.line}:${frame.original.column}`
+              : frameLocation(frame)}
+            )
+          </span>
         </li>
       ))}
     </ol>

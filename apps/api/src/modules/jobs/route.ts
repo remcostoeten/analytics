@@ -37,6 +37,8 @@ import type { AccessDeps } from "../../access/types";
 import { access } from "../../plugins/access";
 import { rejectWith } from "../../plugins/error-handler";
 import type { ReplySet } from "../../plugins/error-handler";
+import { sweepSourceMaps } from "../source-maps/service";
+import type { SourceMapDeps } from "../source-maps/service";
 import { errorResponses } from "../../plugins/error-responses";
 import type { AlertsDeps } from "../alerts/service";
 import type { AnomaliesDeps } from "../anomalies/service";
@@ -58,6 +60,7 @@ export type JobsOptions = {
   releases?: Nullable<ReleaseStore>;
   anomalies?: Nullable<AnomaliesDeps>;
   replay?: Nullable<ReplayStore>;
+  sourceMaps?: Nullable<SourceMapDeps>;
 };
 
 type Outcome = Omit<JobResult["data"], "job" | "status" | "durationMs">;
@@ -368,17 +371,24 @@ export function jobsModule(deps: AccessDeps, options: JobsOptions, docsBase: str
           if (!options.ops) return unset("The operations store");
           const now = options.clock();
           const cleaned = await options.ops.cleanup(now, cleanupBatch);
-          if (!cleaned.ok || !options.replay) return cleaned;
-          const swept = await sweepReplays(options.replay, now, replayBatch);
-          if (!swept.ok) return swept;
-          return ok({ ...cleaned.value, rowsDeleted: cleaned.value.rowsDeleted + swept.value });
+          if (!cleaned.ok) return cleaned;
+          const replays = options.replay
+            ? await sweepReplays(options.replay, now, replayBatch)
+            : ok(0);
+          if (!replays.ok) return replays;
+          const maps = options.sourceMaps
+            ? await sweepSourceMaps(options.sourceMaps, now, replayBatch)
+            : ok(0);
+          if (!maps.ok) return maps;
+          const rowsDeleted = cleaned.value.rowsDeleted + replays.value + maps.value;
+          return ok({ ...cleaned.value, rowsDeleted });
         }),
       {
         ...route,
         detail: {
           summary: "Delete expired rows",
           description:
-            "For projects with `retentionEnabled` on, deletes events, sessions, raw speed rows, log lines, traffic anomalies and finished alert deliveries older than `retentionDays`, up to 50,000 of each per run. Other projects keep them. Also deletes expired widget tokens, ingest and sign-in rate limit rows older than a day and the rows of deleted projects. With a replay bucket it deletes the recordings of the same projects too, up to 5,000 chunks per run. `rowsDeleted` is the total. Needs the cron secret.",
+            "For projects with `retentionEnabled` on, deletes events, sessions, raw speed rows, log lines, traffic anomalies and finished alert deliveries older than `retentionDays`, up to 50,000 of each per run. Other projects keep them. Also deletes expired widget tokens, ingest and sign-in rate limit rows older than a day and the rows of deleted projects. With a bucket it deletes the recordings and source maps of the same projects too, up to 5,000 chunks and maps per run. `rowsDeleted` is the total. Needs the cron secret.",
           tags,
         },
       },

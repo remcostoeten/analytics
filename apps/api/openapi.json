@@ -84,6 +84,10 @@
       "description": "Read links without sign-in"
     },
     {
+      "name": "Source maps",
+      "description": "Readable stacks for minified builds"
+    },
+    {
       "name": "Anomalies",
       "description": "Daily traffic jumps and drops with what explains them"
     },
@@ -16101,6 +16105,35 @@
                                     "inApp": {
                                       "description": "False for frames from `node_modules`, browser extensions and native code.",
                                       "type": "boolean"
+                                    },
+                                    "original": {
+                                      "description": "Where the frame is in the source, when the release has a source map.",
+                                      "type": "object",
+                                      "required": [
+                                        "file",
+                                        "line",
+                                        "column",
+                                        "function"
+                                      ],
+                                      "properties": {
+                                        "file": {
+                                          "type": "string"
+                                        },
+                                        "line": {
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "column": {
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "function": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        }
+                                      }
                                     }
                                   }
                                 }
@@ -17126,6 +17159,354 @@
           }
         },
         "operationId": "deleteV2ProjectsByProjectError-rulesByRule"
+      }
+    },
+    "/v2/projects/{project}/releases/{release}/sourcemaps/{file}": {
+      "put": {
+        "summary": "Upload a source map",
+        "description": "The body is one script's version 3 source map as JSON, up to 16 MB. Needs a project admin, a `write` token or the project's secret key. `503` when the install has no bucket.",
+        "tags": [
+          "Source maps"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "release",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "description": "The release the app reports.",
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "description": "The script's file name, such as `app-9f8a.js`.",
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Response for status 201",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "release",
+                        "file",
+                        "bytes",
+                        "createdAt"
+                      ],
+                      "properties": {
+                        "release": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "file": {
+                          "minLength": 1,
+                          "description": "The script's file name.",
+                          "type": "string"
+                        },
+                        "bytes": {
+                          "minimum": 0,
+                          "description": "The stored, compressed size.",
+                          "type": "integer"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp in UTC.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "putV2ProjectsByProjectReleasesByReleaseSourcemapsByFile"
+      }
+    },
+    "/v2/projects/{project}/sourcemaps": {
+      "get": {
+        "summary": "List source maps",
+        "description": "Newest first, up to 500; `release` narrows it.",
+        "tags": [
+          "Source maps"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "description": "The project id, as listed by `GET /v2/projects`.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": [
+                    {
+                      "data": [
+                        {
+                          "release": "1.4.0",
+                          "file": "app-9f8a.js",
+                          "bytes": 20480,
+                          "createdAt": "2026-12-27T17:00:00.000Z"
+                        }
+                      ],
+                      "nextCursor": null
+                    }
+                  ],
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "release",
+                          "file",
+                          "bytes",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "release": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "file": {
+                            "minLength": 1,
+                            "description": "The script's file name.",
+                            "type": "string"
+                          },
+                          "bytes": {
+                            "minimum": 0,
+                            "description": "The stored, compressed size.",
+                            "type": "integer"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "description": "ISO 8601 timestamp in UTC.",
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "nextCursor": {
+                      "description": "Pass as `cursor` for the next page; null on the last page.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The error envelope every failed request answers with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getV2ProjectsByProjectSourcemaps"
       }
     },
     "/v2/projects/{project}/events": {
@@ -46711,7 +47092,7 @@
     "/v2/admin/jobs/cleanup": {
       "post": {
         "summary": "Delete expired rows",
-        "description": "For projects with `retentionEnabled` on, deletes events, sessions, raw speed rows, log lines, traffic anomalies and finished alert deliveries older than `retentionDays`, up to 50,000 of each per run. Other projects keep them. Also deletes expired widget tokens, ingest and sign-in rate limit rows older than a day and the rows of deleted projects. With a replay bucket it deletes the recordings of the same projects too, up to 5,000 chunks per run. `rowsDeleted` is the total. Needs the cron secret.",
+        "description": "For projects with `retentionEnabled` on, deletes events, sessions, raw speed rows, log lines, traffic anomalies and finished alert deliveries older than `retentionDays`, up to 50,000 of each per run. Other projects keep them. Also deletes expired widget tokens, ingest and sign-in rate limit rows older than a day and the rows of deleted projects. With a bucket it deletes the recordings and source maps of the same projects too, up to 5,000 chunks and maps per run. `rowsDeleted` is the total. Needs the cron secret.",
         "tags": [
           "Jobs"
         ],

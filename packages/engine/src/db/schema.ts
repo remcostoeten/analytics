@@ -733,3 +733,15 @@ export const shareLinks = pgTable(
   },
   (table) => [index("share_links_project_idx").on(table.projectId)],
 );
+
+export const sourceMaps = pgTable(
+  "source_maps",
+  {
+    projectId: text("project_id").notNull(),
+    release: text("release").notNull(),
+    file: text("file").notNull(),
+    bytes: integer("bytes").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.projectId, table.release, table.file] })],
+);

@@ -15,6 +15,7 @@ import type {
   ActionStore,
   SegmentStore,
   ShareLinkStore,
+  SourceMapIndex,
   InsightStore,
   AnnotationStore,
   AuditStore,
@@ -57,6 +58,7 @@ import { drizzleAudit } from "./drizzle-audit";
 import { drizzleActions } from "./drizzle-actions";
 import { drizzleSegments } from "./drizzle-segments";
 import { drizzleShareLinks } from "./drizzle-share-links";
+import { drizzleSourceMaps } from "./drizzle-source-maps";
 import { drizzleInsights } from "./drizzle-insights";
 import { drizzleAnomalies } from "./drizzle-anomalies";
 import { drizzleAnomalyStore } from "./drizzle-anomaly-store";
@@ -518,6 +520,7 @@ export type Access = {
   actions: ActionStore;
   segments: SegmentStore;
   shares: ShareLinkStore;
+  sourceMaps: SourceMapIndex;
   insights: InsightStore;
   anomalies: AnomalyStore;
   anomalySource: AnomalySource;
@@ -563,6 +566,7 @@ export function accessOn(db: Database, transact: Transact, now?: () => Date): Ac
     actions: drizzleActions(db),
     segments: drizzleSegments(db),
     shares: drizzleShareLinks(db),
+    sourceMaps: drizzleSourceMaps(db),
     insights: drizzleInsights(db),
     anomalies: drizzleAnomalyStore(db),
     anomalySource: drizzleAnomalies(db),

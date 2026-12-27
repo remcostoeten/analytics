@@ -85,6 +85,7 @@ export const apiTags = [
   { name: "Segments", description: "Saved filter sets" },
   { name: "Insights", description: "Saved reads and boards" },
   { name: "Sharing", description: "Read links without sign-in" },
+  { name: "Source maps", description: "Readable stacks for minified builds" },
   { name: "Anomalies", description: "Daily traffic jumps and drops with what explains them" },
   { name: "MCP", description: "The Model Context Protocol server for AI clients" },
   {
