@@ -5,5 +5,6 @@ declare module "cloudflare:workers" {
     INGEST_LIMIT?: import("./binding-limiter").LimitBinding;
     READ_LIMIT?: import("./binding-limiter").LimitBinding;
     REPLAY_LIMIT?: import("./binding-limiter").LimitBinding;
+    SCHEDULER?: { getByName: (name: string) => { fetch: (url: string) => Promise<Response> } };
   };
 }
