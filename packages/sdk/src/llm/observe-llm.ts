@@ -1,8 +1,8 @@
-import type { LlmGenerationProps } from "@spoar/contract";
 import type { LanguageModelMiddleware } from "ai";
 
-import type { Props } from "../core/types";
-import type { RequestContext, ServerAnalytics } from "../server/types";
+import type { ServerAnalytics } from "../server/types";
+import { startCall } from "./record";
+import type { CallOptions } from "./record";
 
 type WrapStream = NonNullable<LanguageModelMiddleware["wrapStream"]>;
 type Model = Parameters<WrapStream>[0]["model"];
@@ -10,12 +10,7 @@ type StreamResult = Awaited<ReturnType<WrapStream>>;
 type Part = StreamResult["stream"] extends ReadableStream<infer Item> ? Item : never;
 type Finish = Pick<Extract<Part, { type: "finish" }>, "usage" | "finishReason">;
 
-export type LlmObserverOptions = {
-  feature?: string;
-  trace?: string;
-  context?: RequestContext;
-  now?: () => number;
-};
+export type LlmObserverOptions = CallOptions;
 
 const firstOutput = new Set<Part["type"]>([
   "text-delta",
@@ -33,10 +28,6 @@ function usageProps({ usage, finishReason }: Finish) {
     outputTokens: usage.outputTokens.total,
     reasoningTokens: usage.outputTokens.reasoning,
   };
-}
-
-function errorType(error: unknown) {
-  return error instanceof Error ? error.name : "Error";
 }
 
 /**
@@ -58,47 +49,8 @@ export function observeLlm(
   analytics: Pick<ServerAnalytics, "track">,
   options: LlmObserverOptions = {},
 ): LanguageModelMiddleware {
-  const { feature, trace, context } = options;
-  const now = options.now ?? (() => performance.now());
-
   function observe(model: Model) {
-    const startedAt = now();
-    const tools = new Set<string>();
-    let modelId = model.modelId;
-    let firstTokenAt: number | null = null;
-    let sent = false;
-
-    function finish(result: Partial<LlmGenerationProps> & { errorType?: string }) {
-      if (sent) return;
-      sent = true;
-      const props = {
-        provider: model.provider,
-        model: modelId,
-        status: "ok",
-        durationMs: Math.round(now() - startedAt),
-        firstTokenMs: firstTokenAt === null ? undefined : Math.round(firstTokenAt - startedAt),
-        tools: tools.size > 0 ? [...tools].join(",") : undefined,
-        feature,
-        trace,
-        ...result,
-      };
-      const known: Props = {};
-      for (const [key, value] of Object.entries(props)) if (value !== undefined) known[key] = value;
-      void analytics.track("llm_generation", known, context);
-    }
-
-    return {
-      finish,
-      fail: (error: unknown) => finish({ status: "error", errorType: errorType(error) }),
-      // A gateway id such as anthropic/claude-haiku-5-5 names its provider, which the answer drops.
-      answeredBy: (id: string | undefined) => {
-        if (id && !model.modelId.includes("/")) modelId = id;
-      },
-      called: (tool: string) => tools.add(tool),
-      output: () => {
-        firstTokenAt ??= now();
-      },
-    };
+    return startCall(analytics, model.provider, model.modelId, options);
   }
 
   return {

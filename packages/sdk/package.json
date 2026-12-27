@@ -35,6 +35,14 @@
 			"types": "./src/llm/index.ts",
 			"default": "./src/llm/index.ts"
 		},
+		"./llm/anthropic": {
+			"types": "./src/llm/anthropic.ts",
+			"default": "./src/llm/anthropic.ts"
+		},
+		"./llm/openai": {
+			"types": "./src/llm/openai.ts",
+			"default": "./src/llm/openai.ts"
+		},
 		"./replay": {
 			"types": "./src/replay/index.ts",
 			"default": "./src/replay/index.ts"
@@ -120,6 +128,14 @@
 			"./llm": {
 				"types": "./dist/llm.d.mts",
 				"default": "./dist/llm.mjs"
+			},
+			"./llm/anthropic": {
+				"types": "./dist/llm-anthropic.d.mts",
+				"default": "./dist/llm-anthropic.mjs"
+			},
+			"./llm/openai": {
+				"types": "./dist/llm-openai.d.mts",
+				"default": "./dist/llm-openai.mjs"
 			},
 			"./replay": {
 				"types": "./dist/replay.d.mts",
