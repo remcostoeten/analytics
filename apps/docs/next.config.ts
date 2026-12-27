@@ -27,7 +27,6 @@ const config: NextConfig = {
   reactCompiler: true,
   partialPrefetching: true,
   experimental: {
-    inlineCss: true,
     cachedNavigations: true,
   },
   async rewrites() {
