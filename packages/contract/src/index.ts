@@ -12,6 +12,7 @@ export * from "./limits";
 export * from "./live";
 export * from "./audit";
 export * from "./members";
+export * from "./segments";
 export * from "./projects";
 export * from "./privacy";
 export * from "./query";

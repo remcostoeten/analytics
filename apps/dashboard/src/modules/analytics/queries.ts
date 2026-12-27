@@ -167,3 +167,10 @@ export function actionPreviewQuery(project: ProjectID, matchers: ActionMatcher[]
     queryFn: () => browserClient().actions.preview(project, matchers),
   };
 }
+
+export function segmentsQuery(project: ProjectID) {
+  return {
+    queryKey: ["admin", project, "segments"],
+    queryFn: () => browserClient().segments.list(project),
+  };
+}

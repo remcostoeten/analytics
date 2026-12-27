@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 
 import { PGlite } from "@electric-sql/pglite";
-import { ActionList, ActionPreview } from "@spoar/contract";
+import { ActionList, ActionPreview, SegmentList } from "@spoar/contract";
 import { fixedClock } from "@spoar/engine/adapters/memory";
 import { pgliteAccess } from "@spoar/engine/adapters/pglite";
 import { webCryptoHasher } from "@spoar/engine/adapters/system";
@@ -154,5 +154,28 @@ describe("actions", () => {
     expect((await call("PATCH", `/actions/${id}`, admin, { name: "reader" })).status).toBe(200);
     expect((await call("DELETE", `/actions/${id}`)).status).toBe(204);
     expect((await call("DELETE", `/actions/${id}`)).status).toBe(404);
+  });
+});
+
+describe("segments", () => {
+  test("are saved by admins, read by name, and refuse unknown dimensions", async () => {
+    const paidOnly = { name: "pricing", filters: { page: "/pricing" } };
+    expect((await call("POST", "/segments", reader, paidOnly)).status).toBe(403);
+    expect((await call("POST", "/segments", admin, paidOnly)).status).toBe(201);
+    expect((await call("POST", "/segments", admin, paidOnly)).status).toBe(409);
+    const unknown = { name: "bad", filters: { colour: "red" } };
+    expect((await call("POST", "/segments", admin, unknown)).status).toBe(400);
+
+    const listed = await json(await call("GET", "/segments", reader));
+    expect(Value.Check(SegmentList, listed)).toBe(true);
+
+    const read = await json(await call("GET", "/breakdown/page?period=7d&segment=pricing"));
+    expect(read).toMatchObject({ data: [{ value: "/pricing" }] });
+    expect((read.data as Json[]).length).toBe(1);
+    const narrowed = await json(
+      await call("GET", "/breakdown/page?period=7d&segment=pricing&filter[page]=/join"),
+    );
+    expect(narrowed).toMatchObject({ data: [{ value: "/join" }] });
+    expect((await call("GET", "/stats?period=7d&segment=nope")).status).toBe(404);
   });
 });

@@ -11,15 +11,18 @@ import type {
   ReadStore,
   RealtimeFeed,
   ReleaseStore,
+  SegmentStore,
   SpeedStore,
   WidgetStore,
 } from "@spoar/engine";
+import { ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 
 import type { Caller } from "../../access/types";
 import { remember } from "../../cache/remember";
 import type { Remembered } from "../../cache/remember";
 import { rejectWith } from "../../plugins/error-handler";
+import { expandSegment } from "../segments/service";
 import type { ReplySet } from "../../plugins/error-handler";
 import { exportFormat, exportList } from "./export";
 import type { Listing } from "./export";
@@ -41,13 +44,14 @@ export type ReadsOptions = {
   releases?: ReleaseStore;
   llm?: LlmStore;
   memo?: ReadMemo;
+  segments?: SegmentStore;
 };
 
 export type ReadMemo = { aggregateMs: number; liveMs: number };
 
 type GateOptions = Pick<
   ReadsOptions,
-  "limiter" | "hasher" | "ipSecret" | "publicLimit" | "clock" | "memo"
+  "limiter" | "hasher" | "ipSecret" | "publicLimit" | "clock" | "memo" | "segments"
 >;
 
 export type Route = {
@@ -166,12 +170,16 @@ export function readGate(options: GateOptions, docsBase: string) {
     set.headers["cache-control"] = cacheControl(cache, project.visibility === "public");
     const refused = await limited(request, caller);
     if (refused) return reject(refused, set);
-    const params = new URL(request.url).searchParams;
+    const asked = new URL(request.url).searchParams;
+    async function load() {
+      const params = options.segments
+        ? await expandSegment(options.segments, project.id, asked)
+        : ok(asked);
+      return params.ok ? run(params.value, project.id) : params;
+    }
     const result = exportFormat(request)
-      ? await run(params, project.id)
-      : await recall(cache, `${project.id}\u0000${requestKey(request)}`, () =>
-          run(params, project.id),
-        );
+      ? await load()
+      : await recall(cache, `${project.id}\u0000${requestKey(request)}`, load);
     return result.ok ? result.value : reject(result.error, set);
   }
 

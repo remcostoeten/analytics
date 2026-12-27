@@ -95,6 +95,7 @@ export function localApp({
       feed: stores.feed,
       speed: stores.speed,
       issues: stores.issues,
+      segments: stores.segments,
       live: { waitMs: 50, streamMs: 200 },
       limiter: adapters.limiter,
       hasher,

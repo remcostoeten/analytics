@@ -26,6 +26,7 @@ The v2 API on Elysia. Production runs it as the Cloudflare Worker `spoar-api`, a
 | `GET, DELETE /v2/search-console`, `POST /v2/search-console/connect` | For the owner: the Google account Search Console is read with |
 | `GET, POST /v2/projects/:project/error-rules`, `DELETE error-rules/:rule` | Admin error rules: ignore patterns on the message or stack, and mutes until a date or a count, listed as `mute_iss_<id>` |
 | `GET, POST /v2/projects/:project/actions`, `PATCH, DELETE actions/:action`, `POST actions/preview` | Named definitions over stored events for project admins, read back with the `action` dimension and alerting through `action.triggered` |
+| `GET, POST /v2/projects/:project/segments`, `PATCH, DELETE segments/:segment` | Saved filter sets; a project read takes one as `segment=<name>` |
 | `GET, POST /v2/projects/:project/annotations`, `PATCH, DELETE annotations/:annotation` | Dated labels on the time series (release, post, content, incident, other): listed by overlap with the read range for anyone who may read the project, written by its admins. See `docs/v2/api-reference.md#annotations` |
 | `POST /v2/admin/jobs/rollup?days=` | Cron-secret job: rolls `web_vitals` into `rollup_vitals` and drops raw speed rows past `retentionDays` for projects with `retentionEnabled` on |
 | `POST /v2/admin/jobs/alerts` | Cron-secret job: queues new issues and regressions for each project's alert targets and sends the due ones by mail, webhook or Discord, retrying failures by the retry policy |

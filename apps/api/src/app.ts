@@ -9,6 +9,7 @@ import type { AccessDeps } from "./access/types";
 import { adminModule } from "./modules/admin/route";
 import { alertsModule } from "./modules/alerts/route";
 import { actionsModule } from "./modules/actions/route";
+import { segmentsModule } from "./modules/segments/route";
 import { annotationsModule } from "./modules/annotations/route";
 import { anomaliesModule } from "./modules/anomalies/route";
 import type { AnomaliesDeps } from "./modules/anomalies/service";
@@ -193,6 +194,11 @@ export function createApp(options: AppOptions) {
       options.actions
         ? actionsModule(options.access, options.actions, options.clock, options.docsBase)
         : new Elysia({ name: "actions-off" }),
+    )
+    .use(
+      options.reads.segments
+        ? segmentsModule(options.access, options.reads.segments, options.docsBase)
+        : new Elysia({ name: "segments-off" }),
     )
     .use(
       releasesModule(

@@ -82,6 +82,7 @@ export const apiTags = [
   { name: "Issues", description: "Error tracking, issues and error rules" },
   { name: "Annotations", description: "Dated labels on a project's time series" },
   { name: "Actions", description: "Named definitions over stored events" },
+  { name: "Segments", description: "Saved filter sets" },
   { name: "Anomalies", description: "Daily traffic jumps and drops with what explains them" },
   { name: "MCP", description: "The Model Context Protocol server for AI clients" },
   {
