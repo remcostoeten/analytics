@@ -356,9 +356,60 @@ await api.tokens.create({ name: "ci", scope: "read" });
 - `test(project, name)`
 - `rotate(project, name)`
 - `deliveries(project, query?)`
+- `resend(project, delivery)`
 - `status()`
 
 `mail`, `webhook` and `discord` build the targets for `sync` and `set`. [Admin](/docs/sdk/admin) shows them in use.
+
+### actions
+
+- `list(project)`
+- `create(project, action)`
+- `update(project, id, changes)`
+- `remove(project, id)`
+- `preview(project, matchers)`
+
+### segments
+
+- `list(project)`
+- `create(project, segment)`
+- `update(project, id, changes)`
+- `remove(project, id)`
+
+### insights
+
+- `list(project)`
+- `create(project, insight)`
+- `update(project, id, changes)`
+- `remove(project, id)`
+
+### boards
+
+- `list(project)`
+- `create(project, board)`
+- `update(project, id, changes)`
+- `remove(project, id)`
+- `published(project)`, the public board
+
+### shares
+
+- `list(project)`
+- `create(project, link)`
+- `remove(project, id)`
+- `current()`, which names the project an `sl_` token reads
+
+### members
+
+- `list()`
+- `lookup(login)`
+- `add(member)`
+- `update(login, changes)`
+- `remove(login)`
+- `transferOwnership(login)`, which only the owner may call
+
+### audit
+
+- `list(query?)`
 
 ### anomalies
 
