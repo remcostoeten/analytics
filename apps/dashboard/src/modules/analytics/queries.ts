@@ -1,5 +1,8 @@
 import type { ProjectScope } from "@spoar/client";
-import type { IssueStatus } from "@spoar/contract";
+import type { ActionMatcher, IssueStatus } from "@spoar/contract";
+import type { ProjectID } from "@spoar/shared/semantic";
+
+import { browserClient } from "@/shared/api/browser-client";
 
 import { logPageSize, readOutcomes } from "./logs";
 import type { MetricView } from "./metrics";
@@ -149,4 +152,18 @@ export function eventsQuery(scope: ProjectScope, cursor: string | undefined) {
 export function visitorsQuery(scope: ProjectScope, cursor: string | undefined) {
   const options = { limit: visitorPageSize, cursor };
   return { queryKey: scope.key("visitors", options), queryFn: () => scope.visitors(options) };
+}
+
+export function actionsQuery(project: ProjectID) {
+  return {
+    queryKey: ["admin", project, "actions"],
+    queryFn: () => browserClient().actions.list(project),
+  };
+}
+
+export function actionPreviewQuery(project: ProjectID, matchers: ActionMatcher[]) {
+  return {
+    queryKey: ["admin", project, "actions", "preview", matchers],
+    queryFn: () => browserClient().actions.preview(project, matchers),
+  };
 }

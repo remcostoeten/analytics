@@ -31,6 +31,7 @@ import {
   SearchIcon,
   TagIcon,
   UsersIcon,
+  ZapIcon,
 } from "@/shared/ui/icons";
 import { Logo } from "@/shared/ui/logo";
 import { Select } from "@/shared/ui/select";
@@ -63,6 +64,7 @@ const projectSections = [
   "overview",
   "speed",
   "releases",
+  "actions",
   "llm",
   "seo",
   "issues",
@@ -273,6 +275,12 @@ export function Sidebar({ projects, projectsKnown, isAdmin, isOwner, signedIn }:
       });
     }
     if (isAdmin) {
+      workspace.push({
+        label: "Actions",
+        href: `${projectPath}/actions`,
+        icon: ZapIcon,
+        active: section === "actions",
+      });
       workspace.push({
         label: "SEO",
         href: seoPath(projectPath, "check"),

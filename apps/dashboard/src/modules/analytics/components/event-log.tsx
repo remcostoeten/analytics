@@ -17,6 +17,7 @@ import { describeEvent } from "../story";
 import { clearFiltersHref, hasFilters, viewQuery } from "../view-state";
 import type { ViewProps, ViewState } from "../view-state";
 import { ActivityIllustration, EmptyState, SearchIllustration } from "@/shared/ui/empty-state";
+import { CreateActionLink } from "./create-action-link";
 import { NextPage } from "./next-page";
 
 type Props = ViewProps & { base: string; cursor: string | undefined };
@@ -91,6 +92,11 @@ function Detail({ row, base, state }: { row: EventRow; base: string; state: View
         >
           Open visitor
         </Link>
+        <CreateActionLink
+          base={base}
+          source={{ name: row.name, path: row.page.path, props: row.props }}
+          className="underline"
+        />
       </div>
     </div>
   );

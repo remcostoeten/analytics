@@ -21,6 +21,7 @@ export const dimensions = [
   { value: "utm_campaign", label: "UTM campaign" },
   { value: "entry_page", label: "Entry page" },
   { value: "exit_page", label: "Exit page" },
+  { value: "action", label: "Action" },
   { value: "prop:kind", label: "Interaction kind" },
   { value: "prop:selector", label: "Element selector" },
   { value: "prop:text", label: "Element text" },
