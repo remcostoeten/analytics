@@ -2,10 +2,10 @@
 
 Self-hosted, privacy-first web analytics: a browser and server SDK, an API for ingest and reads, and a dashboard, on your own Postgres.
 
-The API runs on [api.analytics.remcostoeten.nl](https://api.analytics.remcostoeten.nl) and its docs on [docs.analytics.remcostoeten.nl](https://docs.analytics.remcostoeten.nl). The v2 dashboard is not built yet; v1, which still serves production, lives in [`v1/`](v1/README.md).
+The API runs on [api.analytics.remcostoeten.nl](https://api.analytics.remcostoeten.nl), its docs on [docs.analytics.remcostoeten.nl](https://docs.analytics.remcostoeten.nl) and the dashboard under [/dashboard](https://docs.analytics.remcostoeten.nl/dashboard) on the docs domain. The frozen 1.x code, which still serves 1.x clients, lives in [`v1/`](v1/README.md).
 
 - [`@spoar/sdk`](https://www.npmjs.com/package/@spoar/sdk) tracks pageviews, events, errors and speed from the browser and the server, with React and Next entries and a first-party proxy.
-- [`@spoar/debugtools`](packages/debugtools) is a debug console for admins on their own site, with a query editor and a dataset library. It runs on sample data for now.
+- [`@spoar/debugtools`](packages/debugtools) is a debug console for admins on their own site, with the numbers for the page in front of you, the events your tab sent and an opt-in SQL editor. Visitors never download it.
 
 ## Install
 

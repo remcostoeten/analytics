@@ -1,0 +1,44 @@
+# Build-out of the unbuilt features
+
+On 27 December 2026 Remco asked for every promised or planned feature that had not shipped to be built in one run. This file is the checklist for that run. Tick a line in the pull request that finishes it.
+
+Rules for the run: one pull request per line or small group, squash-merged with green checks. Additive Neon migrations (dry run first) and Cloudflare changes are cleared. Nothing deletes existing data. An item without a decision row in [plan.md](plan.md) gets one in the pull request that builds it, starting at 55.
+
+Still not planned: goals, funnels, experiment statistics, feature flags, click heatmaps, surveys, data pipelines and capture of LLM prompts or responses.
+
+## Claims and production
+
+- [x] Error tracking copy on the landing page, README status, framework table in the docs index, Preact guide
+- [ ] Session replay on the hosted API: private R2 bucket, `REPLAY_BUCKET` binding, migration 0049 applied
+- [ ] The hosted API records its own errors: `INTERNAL_PROJECT_SECRET`
+- [ ] Mail alerts on the hosted API: `MAIL_URL` and `MAIL_FROM` (needs a mail credential from Remco)
+- [ ] Alert job cadence (#78): confirm the Cron Triggers run, then close
+
+## Issues
+
+- [ ] Autocapture: dead clicks (#218), autocapture in the dashboard (#219), close the epic (#215)
+- [ ] Projects and API tokens in `@spoar/sdk/admin` (#88)
+- [ ] Owner transfer and audit log (#86)
+- [ ] Actions: table, routes and admin SDK (#221)
+- [ ] Actions: matchers compiled to SQL, `action` dimension and filter (#222)
+- [ ] Actions: dashboard (#223)
+- [ ] Actions: alert trigger (#224)
+- [ ] Insights and boards: tables and routes (#229)
+- [ ] Insight builder (#230)
+- [ ] Boards and the public board (#231)
+
+## Planned in the docs
+
+- [ ] Saved segments: named filter sets per project, usable in reads, insights and the public board
+- [ ] Share links: a revocable read link to one project's aggregate dashboard
+- [ ] Embeds: a shared view that renders inside an iframe
+- [ ] Alerts: Slack channel, quiet hours per target, resend of a failed delivery
+- [ ] Event webhooks: deliver chosen events to a project's targets
+- [ ] Email reports and daily digests per target
+- [ ] React hooks over the admin client's reads
+- [ ] Source maps: upload route, upload CLI in `@spoar/sdk`, original file and line in issues
+- [ ] Replay: list filters, a link from an issue to its recording
+- [ ] Replay storage on S3-compatible services for hosts other than Cloudflare
+- [ ] LLM wrappers for the OpenAI and Anthropic clients
+- [ ] Debug console: a pipeline query language compiled to SQL behind a toggle
+- [ ] Realtime hub on a Durable Object

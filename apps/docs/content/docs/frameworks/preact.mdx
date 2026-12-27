@@ -1,0 +1,102 @@
+---
+title: Preact
+description: Preact with Vite and any router, using the @spoar/sdk core and plugins.
+---
+
+Preact has no entry of its own. Create the client with `createAnalytics` in one module and call it from your components. To record errors that a component boundary catches, report them with `captureError`.
+
+## Install
+
+```bash
+npm install @spoar/sdk
+```
+
+## Keys and environment
+
+The public and secret key come from [creating a project](/docs/getting-started/quick-start#1-create-a-project).
+
+`.env`:
+
+```bash
+VITE_SPOAR_CONFIG='{"project":"example.com","key":"pk_...","endpoint":"/_ra"}'
+```
+
+Only the public key (`pk_...`) goes in browser code. Use `/_ra` when a server on the same origin runs `createProxy`, or `https://api.example.com/v2/events` for a static site. The secret key belongs on a server; see [Server](/docs/frameworks/server).
+
+## Create the client
+
+`src/events.ts`:
+
+```ts
+import type { NoProps } from "@spoar/sdk";
+
+export type Events = {
+  signup: { plan: "free" | "pro" };
+  newsletter_subscribed: NoProps;
+};
+```
+
+`src/analytics.ts`:
+
+```ts
+import { createAnalytics } from "@spoar/sdk";
+import { clicks, errors, speedInsights } from "@spoar/sdk/plugins";
+import type { Events } from "./events";
+
+export const analytics = createAnalytics<Events>({
+  release: import.meta.env.VITE_RELEASE,
+  plugins: [clicks(), errors(), speedInsights()],
+});
+```
+
+Import it once in `src/main.tsx`, before you render:
+
+```tsx
+import { render } from "preact";
+import { App } from "./app";
+import "./analytics";
+
+render(<App />, document.getElementById("app")!);
+```
+
+## Pageviews
+
+A pageview is sent on load and on every client-side navigation through `pushState`, `replaceState` to a new path, back, forward and hash routes, so routers such as `preact-iso` need no code. To group paths with parameters, set the route template and send the pageview yourself: create the client with `pageviews: false`, then call `analytics.route("/blog/[slug]")` and `analytics.page()` on each navigation.
+
+## Custom events
+
+```tsx
+import { analytics } from "./analytics";
+
+export function Upgrade() {
+  return <button onClick={() => analytics.track("signup", { plan: "pro" })}>Upgrade</button>;
+}
+```
+
+The `clicks()` plugin also sends `click` events from `data-spoar-click` attributes without code; see [Plugins](/docs/plugins).
+
+## Errors
+
+The `errors()` plugin records uncaught errors and unhandled rejections. Errors that a component catches with `useErrorBoundary` never reach it, so report them there:
+
+```tsx
+import { useErrorBoundary } from "preact/hooks";
+import type { ComponentChildren } from "preact";
+import { analytics } from "./analytics";
+
+export function DashboardArea({ children }: { children: ComponentChildren }) {
+  const [error, reset] = useErrorBoundary((caught) => analytics.captureError(caught));
+  if (error) return <button onClick={reset}>Try again</button>;
+  return <>{children}</>;
+}
+```
+
+## Consent and identity
+
+```ts
+analytics.consent.grant();
+analytics.identify("user_123", { plan: "pro" });
+analytics.reset();
+```
+
+With `consent: "required"`, events are held until `consent.grant()`. Call `identify` after sign-in and `reset` on logout. See [Consent and opt-out](/docs/getting-started/concepts#consent-and-opt-out).
