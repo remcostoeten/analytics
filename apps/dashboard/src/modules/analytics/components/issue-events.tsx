@@ -7,11 +7,13 @@ import type { IssueID } from "@spoar/shared/semantic";
 import { ReadSection } from "@/modules/session/components/read-section";
 import { ghostSizes } from "@/modules/shell/components/ghost-sizes";
 import { GhostSection } from "@/modules/shell/components/ghost";
-import { useRead } from "@/shared/query/read";
+import { readyValue, useRead } from "@/shared/query/read";
+import { Link } from "@/shared/ui/link";
 import { ActivityIllustration, EmptyState } from "@/shared/ui/empty-state";
 
 import { formatDateTime, formatDevice, formatTime } from "../format";
 import { frameLocation } from "../issues";
+import { useProjectView } from "../use-view";
 
 type Props = { scope: ProjectScope; issue: IssueID };
 
@@ -53,9 +55,19 @@ function Breadcrumbs({ event }: { event: IssueEvent }) {
 }
 
 export function IssueEvents({ scope, issue }: Props) {
+  const { base } = useProjectView();
   const events = useRead(scope.key("issueEvents", issue, { limit: eventLimit }), () =>
     scope.issueEvents(issue, { limit: eventLimit }),
   );
+  const sessions = (readyValue(events)?.data ?? []).flatMap((event) =>
+    event.session ? [event.session] : [],
+  );
+  const options = { sessions, limit: eventLimit };
+  // Without replay access the read fails and no links are shown.
+  const replays = useRead(scope.key("replays", options), () => scope.replays(options), {
+    enabled: sessions.length > 0,
+  });
+  const recorded = new Set(readyValue(replays)?.data.map((replay) => replay.session));
   return (
     <ReadSection
       read={events}
@@ -104,6 +116,14 @@ export function IssueEvents({ scope, issue }: Props) {
                       {event.error.message ? `: ${event.error.message}` : ""}
                     </p>
                     <Stack event={event} />
+                    {event.session && recorded.has(event.session) ? (
+                      <Link
+                        href={`${base}/sessions/${encodeURIComponent(event.session)}`}
+                        className="text-link justify-self-start text-xs underline"
+                      >
+                        Watch the recording
+                      </Link>
+                    ) : null}
                     <Breadcrumbs event={event} />
                   </li>
                 ))}

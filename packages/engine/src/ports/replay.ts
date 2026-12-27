@@ -18,7 +18,16 @@ export type ReplayRecord = {
   bytes: number;
 };
 
-export type ReplayPage = Offset & { visitor: Nullable<VisitorID> };
+export type ReplayFilters = {
+  visitor: Nullable<VisitorID>;
+  sessions?: SessionID[];
+  page?: Nullable<string>;
+  country?: Nullable<string>;
+  errors?: boolean;
+  minSeconds?: Nullable<number>;
+};
+
+export type ReplayPage = Offset & ReplayFilters;
 
 export type ReplayBucket = {
   put: (key: string, body: Uint8Array<ArrayBuffer>) => EngineReply<null>;

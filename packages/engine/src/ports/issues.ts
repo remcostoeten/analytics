@@ -43,6 +43,7 @@ export type IssueEventRecord = {
   id: string;
   ts: Date;
   visitorId: string | null;
+  sessionId?: string | null;
   path: string;
   props: { [key: string]: unknown };
   release: string | null;

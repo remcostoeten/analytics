@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
-import type { ReplayChunk, ReplayIndex, ReplayRecord } from "../ports/replay";
+import type { ReplayChunk, ReplayFilters, ReplayIndex, ReplayRecord } from "../ports/replay";
 import { startOfDay } from "../utilities/days";
 import type { Database } from "./drizzle";
 import { attempt, dated, numeric, selectRows, textual } from "./drizzle-rows";
@@ -27,6 +27,33 @@ function chunkOf(row: Row): ReplayChunk {
     session: textual(row.session_id),
     seq: numeric(row.seq),
   };
+}
+
+// Whether any stored event of the recording's session matches.
+function sessionHas(condition: SQL) {
+  return sql`AND EXISTS (SELECT 1 FROM events e
+    WHERE e.project_id = c.project_id AND e.session_id = c.session_id AND ${condition})`;
+}
+
+function conditions({ visitor, sessions, page, country, errors }: ReplayFilters) {
+  const parts: SQL[] = [];
+  if (visitor !== null) parts.push(sql`AND c.visitor_id = ${visitor}`);
+  if (sessions?.length) {
+    const listed = sql.join(
+      sessions.map((session) => sql`${session}`),
+      sql`, `,
+    );
+    parts.push(sql`AND c.session_id IN (${listed})`);
+  }
+  if (page) parts.push(sessionHas(sql`e.path = ${page}`));
+  if (country) parts.push(sessionHas(sql`e.country = ${country}`));
+  if (errors) parts.push(sessionHas(sql`e.name = 'error'`));
+  return sql.join(parts, sql` `);
+}
+
+function longerThan({ minSeconds }: ReplayFilters) {
+  if (!minSeconds) return sql``;
+  return sql`HAVING max(c.created_at) - min(c.created_at) >= make_interval(secs => ${minSeconds})`;
 }
 
 function tuples(chunks: ReplayChunk[]): SQL {
@@ -68,14 +95,13 @@ export function drizzleReplays(db: Database): ReplayIndex {
         );
         return "added" as const;
       }),
-    list: (project, { visitor, limit, offset }) =>
+    list: (project, { limit, offset, ...filters }) =>
       attempt("Could not list the replays", async () => {
-        const only = visitor === null ? sql`` : sql`AND c.visitor_id = ${visitor}`;
         const rows = await selectRows(
           db,
           sql`SELECT ${recording}, count(*) OVER () AS total FROM replay_chunks c
-            WHERE c.project_id = ${project} ${only}
-            GROUP BY c.session_id ORDER BY started_at DESC, c.session_id
+            WHERE c.project_id = ${project} ${conditions(filters)}
+            GROUP BY c.session_id ${longerThan(filters)} ORDER BY started_at DESC, c.session_id
             LIMIT ${limit} OFFSET ${offset}`,
         );
         return { rows: rows.map(recordOf), total: numeric(rows[0]?.total) };

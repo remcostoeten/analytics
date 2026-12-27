@@ -1,5 +1,5 @@
 import type { Replay, ReplayList, ReplaySummary, ReplayUploadParams } from "@spoar/contract";
-import { deleteReplay, engineError, replayKey, storeReplayChunk } from "@spoar/engine";
+import { deleteReplay, engineError, replayKey, storeReplayChunk, invalid } from "@spoar/engine";
 import type {
   EngineReply,
   ReplayBucket,
@@ -55,7 +55,8 @@ export async function uploadChunk(
 
 /**
  * @name listReplays
- * @description A page of a project's recordings, newest first, for one visitor with `visitor`.
+ * @description A page of a project's recordings, newest first. `visitor`, `session` (comma
+ * separated), `page` and `country` seen in the session, `errors=true` and `minSeconds` narrow it.
  *
  * @example
  * await listReplays(index, "docs", new URLSearchParams({ limit: "20" }));
@@ -68,7 +69,21 @@ export async function listReplays(
   const page = readPage(params);
   if (!page.ok) return page;
   const { limit, offset } = page.value;
-  const found = await index.list(project, { visitor: params.get("visitor"), limit, offset });
+  const minSeconds = Number(params.get("minSeconds") ?? 0);
+  if (!Number.isInteger(minSeconds) || minSeconds < 0) {
+    return invalid("minSeconds must be a whole number of seconds");
+  }
+  const sessions = params.get("session")?.split(",").slice(0, 100);
+  const found = await index.list(project, {
+    visitor: params.get("visitor"),
+    ...(sessions ? { sessions } : {}),
+    page: params.get("page"),
+    country: params.get("country"),
+    errors: params.get("errors") === "true",
+    minSeconds,
+    limit,
+    offset,
+  });
   if (!found.ok) return found;
   return ok(pageOut(page.value, found.value, summaryOf));
 }

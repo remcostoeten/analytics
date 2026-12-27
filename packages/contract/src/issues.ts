@@ -105,6 +105,7 @@ export const IssueEvent = Type.Object(
       maxLength: 128,
       description: "The visitor's anonymous id.",
     }),
+    session: nullable(Type.String({ description: "The session it happened in." })),
     release: nullable(Type.String({ description: "The release the app reported." })),
     environment: nullable(Type.String({ description: "The environment the app reported." })),
     page: Type.Object({ path: Type.String({ minLength: 1, description: "The page path." }) }),
