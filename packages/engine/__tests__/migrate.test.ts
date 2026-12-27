@@ -14,7 +14,7 @@ describe("readMigrations", () => {
   test("reads 0000 to 0052 in order", () => {
     expect(names[0]).toBe("0000_create_events");
     expect(names.at(-1)).toBe("0052_add_audit_log");
-    expect(names).toHaveLength(52);
+    expect(names).toHaveLength(53);
     expect(names).toEqual([...names].sort());
   });
 });
