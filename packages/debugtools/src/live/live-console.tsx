@@ -14,6 +14,7 @@ import type { ConsoleSections } from "../sections";
 import type { ConsoleSource } from "../source";
 import type { ConsoleTheme } from "../types";
 import { LiveToolbar } from "./live-toolbar";
+import { compilePipeline } from "./pipeline";
 import { RejectsView } from "./rejects-view";
 import { Results } from "./results";
 import { quickQueries, quickQuerySql, sqlKeywords } from "./schema";
@@ -30,6 +31,11 @@ type Props = {
 };
 
 type View = "results" | "library" | "rejects";
+
+type Language = "SQL" | "Pipeline";
+
+const languages: Language[] = ["SQL", "Pipeline"];
+const pipelineExample = "events | summarize count() by name | order by count desc";
 
 const keywords: ReadonlySet<string> = new Set(sqlKeywords);
 const tabs = ["Query"];
@@ -60,6 +66,8 @@ export function LiveConsole({
   const live = useLiveConsole(source);
   const input = useRef<HTMLTextAreaElement>(null);
   const [view, setView] = useState<View>("library");
+  const [language, setLanguage] = useState<Language>("SQL");
+  const [refused, setRefused] = useState("");
   const running = live.state.status === "running";
   const summary = useMemo(() => {
     if (live.state.status !== "done") return null;
@@ -70,7 +78,14 @@ export function LiveConsole({
 
   function run(statement?: string) {
     setView("results");
-    void live.run(statement);
+    setRefused("");
+    if (statement !== undefined || language === "SQL") {
+      void live.run(statement);
+      return;
+    }
+    const compiled = compilePipeline(live.sql);
+    if (compiled.ok) void live.run(compiled.value);
+    else setRefused(compiled.error);
   }
 
   const showResults = show.results && view === "results";
@@ -100,6 +115,7 @@ export function LiveConsole({
         <SqlEditor
           value={live.sql}
           keywords={keywords}
+          placeholder={language === "Pipeline" ? pipelineExample : undefined}
           fill={!showResults && !showRejects && !panes}
           inputRef={input}
           onChange={live.setSql}
@@ -141,9 +157,33 @@ export function LiveConsole({
               Library
             </button>
           ) : null}
+          <div className="ml-auto flex" role="group" aria-label="Query language">
+            {languages.map((name) => (
+              <button
+                key={name}
+                type="button"
+                className={barButtonClass}
+                aria-pressed={language === name}
+                onClick={() => {
+                  setLanguage(name);
+                  setRefused("");
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
-      {showResults ? <Results state={live.state} /> : null}
+      {showResults && refused ? (
+        <p
+          className="grid place-items-center px-6 py-4 text-center text-console-accent"
+          role="alert"
+        >
+          {refused}
+        </p>
+      ) : null}
+      {showResults && !refused ? <Results state={live.state} /> : null}
       {showRejects ? <RejectsView source={source} /> : null}
       {panes ? (
         <div

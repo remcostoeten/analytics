@@ -40,5 +40,5 @@ Still not planned: goals, funnels, experiment statistics, feature flags, click h
 - [x] Replay: list filters, a link from an issue to its recording
 - [x] Replay storage on S3-compatible services for hosts other than Cloudflare
 - [x] LLM wrappers for the OpenAI and Anthropic clients
-- [ ] Debug console: a pipeline query language compiled to SQL behind a toggle
+- [x] Debug console: a pipeline query language compiled to SQL behind a toggle
 - [ ] Realtime hub on a Durable Object
