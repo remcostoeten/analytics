@@ -1,24 +1,61 @@
 import type { JobName } from "@spoar/engine";
 
-export type Schedule = { cron: string; jobs: JobName[] };
-
 export type JobRun = { job: JobName; status: number; body: string };
 
 export type ScheduleRun = { ok: boolean; runs: JobRun[] };
 
+const hourMs = 3_600_000;
+const minuteOfTick = 7;
+
+const nightlyHour = 2;
+const weeklyHour = 4;
+const monday = 1;
+
 /**
- * @name schedules
- * @description The Worker's Cron Triggers and the jobs each one runs, in order. `rollup` runs
- * before `cleanup`, so a failed rollup never leaves raw rows deleted before they were rolled up.
+ * @name jobsAt
+ * @description The jobs due at the hourly tick `time`, in order: `alerts`
+ * every hour, then `rollup` and `cleanup` at 02:00 UTC and `crux` on Mondays at 04:00 UTC.
+ * `rollup` runs before `cleanup`, so a failed rollup never leaves raw rows deleted before they
+ * were rolled up.
  *
  * @example
- * schedules.map((schedule) => schedule.cron); // ["7 * * * *", "17 2 * * *", "43 4 * * 1"]
+ * jobsAt(new Date("2026-12-28T02:07:00Z")); // ["alerts", "rollup", "cleanup"]
  */
-export const schedules: Schedule[] = [
-  { cron: "7 * * * *", jobs: ["alerts"] },
-  { cron: "17 2 * * *", jobs: ["rollup", "cleanup"] },
-  { cron: "43 4 * * 1", jobs: ["crux"] },
-];
+export function jobsAt(time: Date): JobName[] {
+  const hour = time.getUTCHours();
+  const jobs: JobName[] = ["alerts"];
+  if (hour === nightlyHour) jobs.push("rollup", "cleanup");
+  if (hour === weeklyHour && time.getUTCDay() === monday) jobs.push("crux");
+  return jobs;
+}
+
+/**
+ * @name nextTick
+ * @description The first minute 7 of an hour after `time`, when the scheduler wakes next.
+ *
+ * @example
+ * nextTick(new Date("2026-12-28T01:30:00Z")); // 2026-12-28T02:07:00.000Z
+ */
+export function nextTick(time: Date): Date {
+  const offset = minuteOfTick * 60_000;
+  return new Date(Math.floor((time.getTime() - offset) / hourMs + 1) * hourMs + offset);
+}
+
+export type AlarmStorage = {
+  getAlarm: () => Promise<number | null>;
+  setAlarm: (time: number) => Promise<void>;
+};
+
+/**
+ * @name armAlarm
+ * @description Sets the first alarm when none is pending, so calling it again changes nothing.
+ *
+ * @example
+ * await armAlarm(context.storage, new Date());
+ */
+export async function armAlarm(storage: AlarmStorage, now: Date): Promise<void> {
+  if ((await storage.getAlarm()) === null) await storage.setAlarm(nextTick(now).getTime());
+}
 
 function unconfigured(run: JobRun) {
   // The error messages of a job whose secret or plugin is missing.
@@ -27,18 +64,17 @@ function unconfigured(run: JobRun) {
 
 /**
  * @name runSchedule
- * @description Runs the jobs of the schedule that fired through `send`, one after another. A job
- * the API answers 503 for because it is not configured counts as done; any other answer but 200
- * fails the run, and a failed `rollup` skips the jobs after it.
+ * @description Runs the jobs due at `time` through `send`, one after another. A job the API
+ * answers 503 for because it is not configured counts as done; any other answer but 200 fails
+ * the run, and a failed `rollup` skips the jobs after it.
  *
  * @example
- * const run = await runSchedule("17 2 * * *", (job) => app.fetch(jobRequest(job)));
+ * const run = await runSchedule(new Date(), (job) => app.fetch(jobRequest(job)));
  */
 export async function runSchedule(
-  cron: string,
+  time: Date,
   send: (job: JobName) => Response | Promise<Response>,
 ): Promise<ScheduleRun> {
-  const jobs = schedules.find((schedule) => schedule.cron === cron)?.jobs ?? [];
   async function each(rest: JobName[], runs: JobRun[]): Promise<ScheduleRun> {
     const [job, ...remaining] = rest;
     if (!job) return { ok: runs.every((run) => run.status === 200 || unconfigured(run)), runs };
@@ -48,6 +84,5 @@ export async function runSchedule(
     if (job === "rollup" && run.status !== 200) return { ok: false, runs: done };
     return each(remaining, done);
   }
-  if (jobs.length === 0) return { ok: false, runs: [] };
-  return each(jobs, []);
+  return each(jobsAt(time), []);
 }

@@ -1,9 +1,8 @@
 import { execFileSync } from "node:child_process";
 
-import { bindings, defineConfig, triggers } from "cf/config";
+import { bindings, defineConfig, exports } from "cf/config";
 
 import { rateLimits } from "./src/rate-limits.ts";
-import { schedules } from "./src/schedules.ts";
 
 const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 const hyperdrive = process.env.SPOAR_HYPERDRIVE_ID;
@@ -16,8 +15,9 @@ export default defineConfig({
     entrypoint: "src/worker.ts",
     observability: { enabled: true },
     domains: ["api.analytics.remcostoeten.nl"],
-    triggers: schedules.map((schedule) => triggers.scheduled({ schedule: schedule.cron })),
+    exports: { JobScheduler: exports.durableObject({ storage: "sqlite" }) },
     env: {
+      SCHEDULER: bindings.durableObject({ worker: "spoar-api", exportName: "JobScheduler" }),
       NODE_ENV: bindings.text("production"),
       COMMIT_SHA: bindings.text(commit),
       API_URL: bindings.secret(),

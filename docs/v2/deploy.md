@@ -123,19 +123,19 @@ Until the project exists the landing page renders with empty numbers and the sit
 
 ## 7. Scheduled jobs
 
-The Worker runs the jobs on Cron Triggers from `schedules` in `apps/api/src/schedules.ts`, through its own `POST /v2/admin/jobs/<job>` routes with `CRON_SECRET`, so the Worker needs `CRON_SECRET` and `API_URL` set:
+The Worker runs the jobs from the hourly alarm of its `JobScheduler` Durable Object, with the times in `apps/api/src/schedules.ts`, through its own `POST /v2/admin/jobs/<job>` routes with `CRON_SECRET`, so the Worker needs `CRON_SECRET` and `API_URL` set:
 
 | When (UTC) | Job |
 | --- | --- |
-| Hourly at minute 7 | `alerts` |
-| Daily 02:17 | `rollup`, then `cleanup` |
-| Mondays 04:43 | `crux` |
+| Every hour at minute 7 | `alerts` |
+| 02:07 | `rollup`, then `cleanup` |
+| Mondays 04:07 | `crux` |
 
 Both jobs delete analytics data only for projects with automatic deletion switched on, past that project's `retentionDays`. `cleanup` also removes day-old rate limit rows, expired widget tokens and the rows and recordings of projects an admin deleted. A failed `rollup` skips `cleanup` that night.
 
-A job that is not configured on the API, such as `crux` without `CRUX_API_KEY` or `alerts` without `alerts()` in `apps/api/analytics.config.ts`, counts as done. Any other failure fails the invocation, which shows as an error under the Worker's Cron Events in the Cloudflare dashboard, and each job's answer is in the Worker logs as a `[jobs]` line. The free plan allows five Cron Triggers per account; these use three.
+A job that is not configured on the API, such as `crux` without `CRUX_API_KEY` or `alerts` without `alerts()` in `apps/api/analytics.config.ts`, counts as done. Each job's answer is in the Worker logs as a `[jobs]` line, and a failed run logs an error. The alarm is set by the first request after a deploy. An alarm is used instead of Cron Triggers because the free plan allows five of those per account.
 
-To run a job by hand, use Actions, `jobs`, Run workflow. It needs the variable `API_URL` (`https://api.analytics.remcostoeten.nl`) and the secret `CRON_SECRET` on the GitHub `production` environment, and only prints a notice without them. A self-hosted API outside Workers has no Cron Triggers: call the same routes from any scheduler, such as cron with `curl -X POST -H "authorization: Bearer $CRON_SECRET" "$API_URL/v2/admin/jobs/alerts"`.
+To run a job by hand, use Actions, `jobs`, Run workflow. It needs the variable `API_URL` (`https://api.analytics.remcostoeten.nl`) and the secret `CRON_SECRET` on the GitHub `production` environment, and only prints a notice without them. A self-hosted API outside Workers has no scheduler of its own: call the same routes from any scheduler, such as cron with `curl -X POST -H "authorization: Bearer $CRON_SECRET" "$API_URL/v2/admin/jobs/alerts"`.
 
 Alerts are on in `apps/api/analytics.config.ts` with the mail, webhook and Discord channels. Each project sets its own targets with `PUT /v2/projects/:project/alerts/targets` or `admin.alerts.sync` from `@spoar/sdk/admin`; `POST .../targets/:name/test` checks one at once, and `GET /v2/admin/alerts/status` shows whether mail is ready. To send mail through Resend instead of SMTP, change the transport in the config to `resend(process.env.RESEND_API_KEY)` and set `RESEND_API_KEY`. Run any job by hand from Actions, `jobs`, Run workflow.
 

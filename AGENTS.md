@@ -99,7 +99,7 @@ The SDK may only use contract types plus the `@spoar/contract/limits` and `@spoa
 - Access: routes declare `access: "<level>"` through the macro in `src/plugins/access.ts`; routes under `/projects/:project` use `projectAccess: "<level>"` instead, which resolves the project (missing answers `NOT_FOUND`) and hands handlers a non-null project record. `resolveCaller` (`src/access/caller.ts`) checks a bearer `at_` API token or `wt_` widget token (sha256 lookup; an unknown token is `UNAUTHORIZED`, never anonymous), then the Better Auth session cookie, then anonymous. Levels and rules are in `src/access/decide.ts` and `rules.ts`. A private project the caller cannot read answers `NOT_FOUND`. Some routes are `public` at the macro and authorize in the service (SQL, combined reads, MCP).
 - Sign-in is GitHub OAuth through Better Auth (`src/auth/better-auth.ts`) with the `dashboard_users` allowlist, one organization, roles owner, admin, analyst, viewer, and the cookie `__Secure-ra.session_token`. Members are managed by the owner only (decision 36).
 - Ingest (`POST /v2/events`) is authorized by the engine: `pk_live_` public key from an allowed origin, or `Bearer sk_live_` from a server or the proxy. Body up to 60 KB and 50 events.
-- Jobs: `POST /v2/admin/jobs/{rollup,cleanup,alerts,crux,anomalies}` behind `CRON_SECRET`. On the Worker, Cron Triggers from `src/schedules.ts` call them through `scheduled()` in `src/worker.ts`; `.github/workflows/jobs.yml` only runs one by hand. Deletion happens only for projects with `retention_enabled` (decision 46).
+- Jobs: `POST /v2/admin/jobs/{rollup,cleanup,alerts,crux,anomalies}` behind `CRON_SECRET`. On the Worker, the hourly alarm of the `JobScheduler` Durable Object in `src/worker.ts` calls them on the times in `src/schedules.ts`; `.github/workflows/jobs.yml` only runs one by hand. Deletion happens only for projects with `retention_enabled` (decision 46).
 - The `live` WebSocket is off on the Worker; long-poll and SSE routes cover realtime. Geo comes from `request.cf` on the Worker and from MaxMind files elsewhere.
 
 ### Engine
@@ -127,7 +127,7 @@ The SDK may only use contract types plus the `@spoar/contract/limits` and `@spoa
 
 Load the `generic-program-rules` skill before writing code, prose, commits or summaries. This repo's rules, and the ones broken most often:
 
-- TypeScript everywhere. `type`, never `interface`. No classes, except React error boundaries.
+- TypeScript everywhere. `type`, never `interface`. No classes, except React error boundaries and Durable Objects.
 - Standalone functions are `function` declarations; callbacks are arrows.
 - No comments except a one-line workaround reason, a one-line regex explanation, or a `TODO`. Exported shared and business-logic functions get a JSDoc block with `@name`, `@description` and `@example`.
 - Semantic types come from `packages/shared/src/semantic.ts` (not `src/types/semantics.ts`); finite sets are literal unions; `Nullable<T>` for present-but-empty.

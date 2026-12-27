@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 
 import type { JobName } from "@spoar/engine";
 
-import { runSchedule, schedules } from "../src/schedules";
+import { armAlarm, jobsAt, nextTick, runSchedule } from "../src/schedules";
+
+// 28 December 2026 is a Monday.
+const afternoon = new Date("2026-12-28T15:07:00Z");
+const night = new Date("2026-12-28T02:07:00Z");
+const weekly = new Date("2026-12-28T04:07:00Z");
 
 function answers(statuses: Partial<{ [Job in JobName]: [number, string] }>) {
   const sent: JobName[] = [];
@@ -14,49 +19,66 @@ function answers(statuses: Partial<{ [Job in JobName]: [number, string] }>) {
   return { sent, send };
 }
 
-describe("schedules", () => {
-  test("keep the crons of the former jobs workflow", () => {
-    expect(schedules.map((schedule) => schedule.cron)).toEqual([
-      "7 * * * *",
-      "17 2 * * *",
-      "43 4 * * 1",
-    ]);
+describe("jobsAt", () => {
+  test("runs alerts every hour, the rollup at night and crux on Monday", () => {
+    expect(jobsAt(afternoon)).toEqual(["alerts"]);
+    expect(jobsAt(night)).toEqual(["alerts", "rollup", "cleanup"]);
+    expect(jobsAt(weekly)).toEqual(["alerts", "crux"]);
+    expect(jobsAt(new Date("2026-12-29T04:07:00Z"))).toEqual(["alerts"]);
   });
 });
 
 describe("runSchedule", () => {
-  test("runs rollup and then cleanup at night", async () => {
-    const { sent, send } = answers({});
-
-    const run = await runSchedule("17 2 * * *", send);
-
-    expect(sent).toEqual(["rollup", "cleanup"]);
-    expect(run.ok).toBe(true);
-  });
-
   test("skips cleanup when rollup fails", async () => {
     const { sent, send } = answers({ rollup: [500, "{}"] });
 
-    const run = await runSchedule("17 2 * * *", send);
+    const run = await runSchedule(night, send);
 
-    expect(sent).toEqual(["rollup"]);
+    expect(sent).toEqual(["alerts", "rollup"]);
+    expect(run.ok).toBe(false);
+  });
+
+  test("still rolls up when alerts fail, and fails the run", async () => {
+    const { sent, send } = answers({ alerts: [500, "{}"] });
+
+    const run = await runSchedule(night, send);
+
+    expect(sent).toEqual(["alerts", "rollup", "cleanup"]);
     expect(run.ok).toBe(false);
   });
 
   test("counts a job that is not configured as done", async () => {
     const { send } = answers({ crux: [503, '{"message":"CRUX_API_KEY is not set"}'] });
 
-    const run = await runSchedule("43 4 * * 1", send);
+    const run = await runSchedule(weekly, send);
 
     expect(run.ok).toBe(true);
   });
+});
 
-  test("fails a cron it does not know", async () => {
-    const { sent, send } = answers({});
+describe("the alarm", () => {
+  test("ticks at minute 7 of the next hour", () => {
+    expect(nextTick(new Date("2026-12-28T01:30:00Z")).toISOString()).toBe(night.toISOString());
+    expect(nextTick(new Date("2026-12-28T02:07:00Z")).toISOString()).toBe(
+      "2026-12-28T03:07:00.000Z",
+    );
+    expect(nextTick(new Date("2026-12-28T02:01:00Z")).toISOString()).toBe(night.toISOString());
+  });
 
-    const run = await runSchedule("0 0 * * *", send);
+  test("is set only when none is pending", async () => {
+    const set: number[] = [];
+    let pending: number | null = null;
+    const storage = {
+      getAlarm: async () => pending,
+      setAlarm: async (time: number) => {
+        pending = time;
+        set.push(time);
+      },
+    };
 
-    expect(sent).toEqual([]);
-    expect(run.ok).toBe(false);
+    await armAlarm(storage, new Date("2026-12-28T01:30:00Z"));
+    await armAlarm(storage, new Date("2026-12-28T01:40:00Z"));
+
+    expect(set).toEqual([night.getTime()]);
   });
 });
