@@ -84,6 +84,10 @@ Owners, admins and analysts of the project, and API tokens that list it. Viewers
 
 An admin deletes one recording with **Delete** on the visit. Deleting a project deletes its recordings in the next nightly cleanup. Other recordings stay until you turn on **Automatic deletion** in the project's settings; then they go after the same number of days as the events.
 
+## Find a recording
+
+`GET /v2/projects/:project/replays` takes `visitor`, `session` (comma separated), `page` (a path the session saw), `country`, `errors=true` and `minSeconds`. In the dashboard, an issue's events link to their recording when one exists.
+
 ## Set up the bucket
 
 On your own install, create a private R2 bucket without a public domain, add it to `env` in `apps/api/cloudflare.config.ts` and deploy the API:

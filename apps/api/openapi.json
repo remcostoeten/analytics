@@ -15964,7 +15964,8 @@
                             "viewport": null,
                             "language": null,
                             "connection": null
-                          }
+                          },
+                          "session": "f1a2b3c4-d5e6-4f70-8a91-b2c3d4e5f607"
                         }
                       ],
                       "nextCursor": "eyJvIjoxfQ"
@@ -15985,6 +15986,7 @@
                           "id",
                           "ts",
                           "visitor",
+                          "session",
                           "release",
                           "environment",
                           "page",
@@ -16008,6 +16010,13 @@
                             "maxLength": 128,
                             "description": "The visitor's anonymous id.",
                             "type": "string"
+                          },
+                          "session": {
+                            "description": "The session it happened in.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "release": {
                             "description": "The release the app reported.",
@@ -39991,6 +40000,51 @@
             "required": false,
             "schema": {
               "description": "Only this visitor's recordings.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "session",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Only these sessions, comma separated.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Only recordings of sessions that saw this path.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Only sessions from this country code.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "errors",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "`true` for sessions that hit an error.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "minSeconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Only recordings at least this long.",
               "type": "string"
             }
           }

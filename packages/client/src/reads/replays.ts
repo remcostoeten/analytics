@@ -6,7 +6,14 @@ import type { SessionID, VisitorID } from "@spoar/shared/semantic";
 import { basePath } from "../scope";
 import type { ClientResult, Page, ScopeState, Send } from "../types";
 
-export type ReplaysOptions = Page & { visitor?: VisitorID };
+export type ReplaysOptions = Page & {
+  visitor?: VisitorID;
+  sessions?: SessionID[];
+  page?: string;
+  country?: string;
+  errors?: boolean;
+  minSeconds?: number;
+};
 
 export type ReplayEvent = { type: number; timestamp: number; data: object };
 
@@ -59,7 +66,16 @@ export function replayReads(send: Send, state: ScopeState): ReplayReads {
       send.json<ReplayList>({
         method: "GET",
         path: base,
-        query: { visitor: options.visitor, limit: options.limit, cursor: options.cursor },
+        query: {
+          visitor: options.visitor,
+          session: options.sessions?.join(","),
+          page: options.page,
+          country: options.country,
+          errors: options.errors,
+          minSeconds: options.minSeconds,
+          limit: options.limit,
+          cursor: options.cursor,
+        },
       }),
     replay: (session) =>
       send.json<Replay>({ method: "GET", path: `${base}/${encodeURIComponent(session)}` }),

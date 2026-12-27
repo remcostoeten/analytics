@@ -72,6 +72,7 @@ function shapeEvent(event: IssueEventRecord) {
     id: event.id,
     ts: event.ts.toISOString(),
     visitor: event.visitorId ?? "unknown",
+    session: event.sessionId ?? null,
     release: event.release,
     environment: text(event.props.environment) || null,
     page: { path: event.path || "/" },

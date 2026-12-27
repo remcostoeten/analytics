@@ -111,6 +111,13 @@ export function replayModule(
         query: t.Object({
           ...PageQuery.properties,
           visitor: t.Optional(t.String({ description: "Only this visitor's recordings." })),
+          session: t.Optional(t.String({ description: "Only these sessions, comma separated." })),
+          page: t.Optional(
+            t.String({ description: "Only recordings of sessions that saw this path." }),
+          ),
+          country: t.Optional(t.String({ description: "Only sessions from this country code." })),
+          errors: t.Optional(t.String({ description: "`true` for sessions that hit an error." })),
+          minSeconds: t.Optional(t.String({ description: "Only recordings at least this long." })),
         }),
         projectAccess: "project",
         response: { 200: ReplayList, ...readResponses },

@@ -101,7 +101,7 @@ export function drizzleIssues(db: Database): IssueStore {
         return countedRows(
           db,
           sql`SELECT count(*) AS total FROM events e WHERE e.issue_id = ${key}::bigint`,
-          sql`SELECT e.fingerprint, e.ts, e.visitor_id, e.path, e.meta, e.device_type, e.lang
+          sql`SELECT e.fingerprint, e.ts, e.visitor_id, e.session_id, e.path, e.meta, e.device_type, e.lang
             FROM events e WHERE e.issue_id = ${key}::bigint AND e.project_id = ${issue.projectId}
             ORDER BY e.ts DESC, e.id DESC`,
           page,
@@ -115,6 +115,7 @@ export function drizzleIssues(db: Database): IssueStore {
               id: textual(row.fingerprint),
               ts: dated(row.ts),
               visitorId: nullableText(row.visitor_id),
+              sessionId: nullableText(row.session_id),
               path: nullableText(row.path) ?? "/",
               props: meta,
               release: field("release"),
