@@ -391,3 +391,30 @@ await api.tokens.create({ name: "ci", scope: "read" });
 - `runJob(job, { days })`
 
 The [API reference](/docs/api/overview) lists every route's parameters and response shape. The client's option types match the query parameters there.
+
+## React
+
+`@spoar/client/react` has `useClientRead`, which turns any read, admin reads such as alert deliveries included, into React state. It needs React 19.
+
+```tsx
+import { createClient } from "@spoar/client";
+import { useClientRead } from "@spoar/client/react";
+
+const api = createClient({ endpoint: "https://api.example.com", credentials: "include" });
+
+export function FailedAlerts({ project }: { project: string }) {
+  const read = useClientRead(
+    () => api.alerts.deliveries(project, { status: "failed" }),
+    ["failed", project],
+  );
+  if (read.status === "failed") return <p>{read.error?.message}</p>;
+  if (!read.value) return <p>Loading</p>;
+  return (
+    <button type="button" onClick={read.refresh}>
+      {read.value.data.length} failed alerts
+    </button>
+  );
+}
+```
+
+The second argument says when the read changed. In a browser, sign in through the dashboard and use `credentials: "include"`; never put an API token in client code.

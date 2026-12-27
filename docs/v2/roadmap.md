@@ -35,7 +35,7 @@ Still not planned: goals, funnels, experiment statistics, feature flags, click h
 - [x] Alerts: Slack channel, quiet hours per target, resend of a failed delivery
 - [x] Event webhooks: deliver chosen events to a project's targets
 - [x] Email reports and daily digests per target
-- [ ] React hooks over the admin client's reads
+- [x] React hooks over the admin client's reads
 - [ ] Source maps: upload route, upload CLI in `@spoar/sdk`, original file and line in issues
 - [ ] Replay: list filters, a link from an issue to its recording
 - [ ] Replay storage on S3-compatible services for hosts other than Cloudflare
