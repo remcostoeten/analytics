@@ -26,6 +26,7 @@ function checkRoute(
     const metric = needs(params, "metric", kind);
     return metric.ok ? readMetric(metric.value) : metric;
   }
+  if (kind === "paths") return needs(params, "page", kind);
   if (kind !== "breakdown") return ok(null);
   const dimension = needs(params, "dimension", kind);
   if (!dimension.ok) return dimension;
@@ -38,7 +39,7 @@ function checkRoute(
  * @name checkQuery
  * @description Whether an insight's stored parameters are accepted by the route its kind runs,
  * read with the same parsers as the route: the range and filters of every read, the `metric` of a
- * trend and the `dimension` of a breakdown. A `sql` insight needs a saved query that exists.
+ * trend, the `dimension` of a breakdown and the `page` of paths. A `sql` insight needs a saved query that exists.
  *
  * @example
  * await checkQuery(saved, { kind: "trend", query: { metric: "visitors" }, savedQueryId: null }, now);
