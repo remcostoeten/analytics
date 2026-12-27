@@ -17,7 +17,7 @@ Still not planned: goals, funnels, experiment statistics, feature flags, click h
 ## Issues
 
 - [x] Autocapture: dead clicks (#218), autocapture in the dashboard (#219), close the epic (#215)
-- [ ] Projects and API tokens in `@spoar/sdk/admin` (#88)
+- [x] Projects and API tokens in `@spoar/sdk/admin` (#88)
 - [ ] Owner transfer and audit log (#86)
 - [ ] Actions: table, routes and admin SDK (#221)
 - [ ] Actions: matchers compiled to SQL, `action` dimension and filter (#222)

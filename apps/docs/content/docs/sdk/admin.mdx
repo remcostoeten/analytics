@@ -1,6 +1,6 @@
 ---
 title: Admin
-description: A token client for alert targets, annotations and stats in server code and scripts.
+description: A token client for projects, API tokens, alert targets, annotations and stats in server code and scripts.
 icon: Users
 ---
 
@@ -47,6 +47,55 @@ const result = await admin.stats("example.com");
 if (!result.ok) console.error(result.error.code, result.error.message);
 else console.log(result.value);
 ```
+
+## Projects
+
+`projects` manages projects without the dashboard. `create`, `update`, `rotateKey`, `keyStatus` and `checkKeys` need an `admin` token; `create` needs one that is not limited to a project list. Deleting a project needs the owner's session, so it is not here.
+
+```ts
+const created = await admin.projects.create({
+  id: "example.com",
+  name: "Example",
+  domain: "example.com",
+});
+
+if (created.ok) console.log(created.value);
+
+await admin.projects.update("example.com", { visibility: "private" });
+const rotated = await admin.projects.rotateKey("example.com", "secret");
+```
+
+| Method | Route |
+| --- | --- |
+| `projects.list(query?)` | `GET /v2/projects` |
+| `projects.get(project)` | `GET /v2/projects/:project` |
+| `projects.create(input)` | `POST /v2/projects` |
+| `projects.update(project, changes)` | `PATCH /v2/projects/:project` |
+| `projects.rotateKey(project, "public" \| "secret")` | `POST /v2/projects/:project/keys` |
+| `projects.keyStatus(project)` | `GET /v2/projects/:project/keys` |
+| `projects.checkKeys(project, input?)` | `POST /v2/projects/:project/keys/check` |
+
+A new secret key is in the answer to `create` and `rotateKey` once. Store it in the same step.
+
+## API tokens
+
+`tokens` needs an `admin` token that is not limited to a project list.
+
+```ts
+const token = await admin.tokens.create({
+  name: "CI report",
+  scope: "read",
+  projectIds: ["example.com"],
+});
+```
+
+| Method | Route |
+| --- | --- |
+| `tokens.list()` | `GET /v2/tokens` |
+| `tokens.create(input)` | `POST /v2/tokens` |
+| `tokens.revoke(id)` | `DELETE /v2/tokens/:token` |
+
+The token value is in the answer to `create` once.
 
 ## Alert targets
 
