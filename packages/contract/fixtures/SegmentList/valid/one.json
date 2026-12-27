@@ -1,0 +1,12 @@
+{
+  "data": [
+    {
+      "id": "seg_6f1c2a9e4b7d8c31",
+      "name": "dutch-mobile",
+      "filters": { "country": "NL", "device": "mobile" },
+      "createdAt": "2026-12-27T17:00:00.000Z",
+      "updatedAt": "2026-12-27T17:00:00.000Z"
+    }
+  ],
+  "nextCursor": null
+}

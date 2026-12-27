@@ -49,6 +49,9 @@ A private project answers 404, not 403, to callers without access, so its name d
 | GET, POST | `/v2/projects/:project/actions` | admin | Named definitions over stored events; `action` is a dimension on every read |
 | PATCH, DELETE | `/v2/projects/:project/actions/:action` | admin | Change or delete one action |
 | POST | `/v2/projects/:project/actions/preview` | admin | Count what matchers hit in the last 7 days |
+| GET | `/v2/projects/:project/segments` | project | Saved filter sets; pass one to a read as `segment=<name>` |
+| POST | `/v2/projects/:project/segments` | admin | Save one |
+| PATCH, DELETE | `/v2/projects/:project/segments/:segment` | admin | Change or delete one |
 | GET | `/v2/projects/:project/annotations` | project | Annotations that overlap the range, by date, paged |
 | POST | `/v2/projects/:project/annotations` | admin | Add an annotation |
 | PATCH, DELETE | `/v2/projects/:project/annotations/:annotation` | admin | Change or delete one annotation |

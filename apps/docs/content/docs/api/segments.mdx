@@ -1,0 +1,41 @@
+---
+title: Segments
+description: Saved filter sets for a project, read back with one query parameter.
+icon: FileCode
+---
+
+A segment is a named set of filters, such as `country` `NL` and `device` `mobile`, saved once and used by name.
+
+```bash
+curl "https://api.example.com/v2/projects/example.com/stats?period=7d&segment=dutch-mobile"
+```
+
+`segment` adds the saved filters to any read of one project. A `filter[<dimension>]` in the same query replaces the saved value for that dimension. An unknown name is `404`. Reads across all projects take no segment.
+
+## Filters
+
+Each dimension takes one value, as `filter[<dimension>]` does, and a leading `!` excludes it. A segment holds up to 20 filters and a project up to 50 segments.
+
+## Routes
+
+| Method | Path | Access | Does |
+| --- | --- | --- | --- |
+| `GET` | `/v2/projects/:project/segments` | Anyone who may read the project | Lists them by name |
+| `POST` | `/v2/projects/:project/segments` | Project admin | Saves one |
+| `PATCH` | `/v2/projects/:project/segments/:segment` | Project admin | Changes `name` or `filters` |
+| `DELETE` | `/v2/projects/:project/segments/:segment` | Project admin | Deletes one |
+
+In the dashboard, admins save the current filters with **Save segment** and apply one from **Segments**. From a script:
+
+```ts
+await admin.segments.create("example.com", {
+  name: "dutch-mobile",
+  filters: { country: "NL", device: "mobile" },
+});
+```
+
+With [`@spoar/client`](/docs/sdk/read-client), read with one through `segment`:
+
+```ts
+await client.project("example.com").segment("dutch-mobile").period("7d").stats();
+```

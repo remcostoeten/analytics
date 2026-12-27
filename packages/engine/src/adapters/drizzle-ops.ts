@@ -29,7 +29,7 @@ function hourOf(at: Date) {
 }
 
 const batchedTables = ["events", "visitors", "sessions", "rollup_daily", "web_vitals", "issues"];
-const wholeTables = ["rollup_vitals", "error_rules", "speed_checks", "actions"];
+const wholeTables = ["rollup_vitals", "error_rules", "speed_checks", "actions", "segments"];
 
 async function purgeDeletedProjects(db: Database, batch: number) {
   const gone = sql`SELECT id FROM deleted_projects`;

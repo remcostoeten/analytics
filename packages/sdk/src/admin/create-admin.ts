@@ -11,6 +11,7 @@ import type {
   ProjectsAdmin,
   ReadOptions,
   ReleasesAdmin,
+  SegmentsAdmin,
   StickinessOptions,
   TimeseriesOptions,
   TokensAdmin,
@@ -59,6 +60,7 @@ export type Admin<Projects extends string> = ReadsAdmin<Projects> & {
   alerts: AlertsAdmin<Projects>;
   annotations: AnnotationsAdmin<Projects>;
   actions: ActionsAdmin<Projects>;
+  segments: SegmentsAdmin<Projects>;
   releases: ReleasesAdmin<Projects>;
   projects: Omit<ProjectsAdmin<Projects>, "remove">;
   tokens: TokensAdmin;
@@ -101,6 +103,7 @@ export function createAdmin<Projects extends string = string>(
     alerts: client.alerts,
     annotations: client.annotations,
     actions: client.actions,
+    segments: client.segments,
     releases: client.releases,
     projects: client.projects,
     tokens: client.tokens,

@@ -1,0 +1,15 @@
+{
+  "expectedPath": "/data/0/filters",
+  "value": {
+    "data": [
+      {
+        "id": "seg_1",
+        "name": "empty",
+        "filters": {},
+        "createdAt": "2026-12-27T17:00:00.000Z",
+        "updatedAt": "2026-12-27T17:00:00.000Z"
+      }
+    ],
+    "nextCursor": null
+  }
+}

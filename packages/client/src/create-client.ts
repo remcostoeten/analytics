@@ -15,6 +15,8 @@ import type { MembersAdmin } from "./admin/members";
 import { projectsAdmin } from "./admin/projects";
 import type { ProjectsAdmin } from "./admin/projects";
 import { releasesAdmin } from "./admin/releases";
+import { segmentsAdmin } from "./admin/segments";
+import type { SegmentsAdmin } from "./admin/segments";
 import type { ReleasesAdmin } from "./admin/releases";
 import { sqlAdmin } from "./admin/sql";
 import type { SqlAdmin } from "./admin/sql";
@@ -39,6 +41,7 @@ export type ClientBase<Projects extends ProjectID> = AllScope & {
   alerts: AlertsAdmin<Projects>;
   annotations: AnnotationsAdmin<Projects>;
   actions: ActionsAdmin<Projects>;
+  segments: SegmentsAdmin<Projects>;
   releases: ReleasesAdmin<Projects>;
   anomalies: AnomaliesAdmin<Projects>;
   sql: SqlAdmin;
@@ -57,7 +60,7 @@ export type Client<Projects extends ProjectID> = ClientBase<Projects> & ProjectP
  * every project the caller may read, `project(id)` is the scope over one project, and each
  * project named in `projects` is also a property, so `client.skriuw.stats()` works. Scopes chain
  * (`period`, `between`, `traffic`, `human`, `environment`, `where`, `exclude`) and end in one
- * read route. `projects`, `tokens`, `members`, `audit`, `google`, `alerts`, `annotations`, `actions`, `releases`, `anomalies`, `sql` and `system` hold
+ * read route. `projects`, `tokens`, `members`, `audit`, `google`, `alerts`, `annotations`, `actions`, `segments`, `releases`, `anomalies`, `sql` and `system` hold
  * the admin routes. Every call resolves to `{ ok: true, value }` or `{ ok: false, error }` and never throws;
  * `error.code` is a code from the contract's error catalog or `NETWORK`, `TIMEOUT`, `ABORTED`,
  * `BAD_URL` or `BAD_RESPONSE`. Pass `token` for an `at_` API token, or `credentials: "include"`
@@ -88,6 +91,7 @@ export function createClient<const Projects extends ProjectID = ProjectID>(
     alerts: alertsAdmin<Projects>(send),
     annotations: annotationsAdmin<Projects>(send),
     actions: actionsAdmin<Projects>(send),
+    segments: segmentsAdmin<Projects>(send),
     releases: releasesAdmin<Projects>(send),
     anomalies: anomaliesAdmin<Projects>(send),
     sql: sqlAdmin(send),

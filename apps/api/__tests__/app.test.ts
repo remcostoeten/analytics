@@ -375,6 +375,8 @@ describe("GET /v2/openapi/json", () => {
       "/v2/projects/{project}/retention",
       "/v2/projects/{project}/search-console",
       "/v2/projects/{project}/search-console/index",
+      "/v2/projects/{project}/segments",
+      "/v2/projects/{project}/segments/{segment}",
       "/v2/projects/{project}/seo",
       "/v2/projects/{project}/sessions",
       "/v2/projects/{project}/sessions/{session}/events",

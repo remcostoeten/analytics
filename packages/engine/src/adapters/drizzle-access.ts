@@ -13,6 +13,7 @@ import {
 import type {
   AlertStore,
   ActionStore,
+  SegmentStore,
   AnnotationStore,
   AuditStore,
   AnomalySource,
@@ -52,6 +53,7 @@ import { drizzleAlerts } from "./drizzle-alerts";
 import { drizzleAnnotations } from "./drizzle-annotations";
 import { drizzleAudit } from "./drizzle-audit";
 import { drizzleActions } from "./drizzle-actions";
+import { drizzleSegments } from "./drizzle-segments";
 import { drizzleAnomalies } from "./drizzle-anomalies";
 import { drizzleAnomalyStore } from "./drizzle-anomaly-store";
 import { drizzleDetails } from "./drizzle-details";
@@ -510,6 +512,7 @@ export type Access = {
   savedQueries: SavedQueryStore;
   annotations: AnnotationStore;
   actions: ActionStore;
+  segments: SegmentStore;
   anomalies: AnomalyStore;
   anomalySource: AnomalySource;
   speed: SpeedStore;
@@ -552,6 +555,7 @@ export function accessOn(db: Database, transact: Transact, now?: () => Date): Ac
     savedQueries: drizzleSavedQueries(db),
     annotations: drizzleAnnotations(db),
     actions: drizzleActions(db),
+    segments: drizzleSegments(db),
     anomalies: drizzleAnomalyStore(db),
     anomalySource: drizzleAnomalies(db),
     speed: drizzleSpeed(db),

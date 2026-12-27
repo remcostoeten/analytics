@@ -27,6 +27,7 @@ import type {
   AuditAction,
   AuditDetail,
   BotReason,
+  SegmentFilters,
 } from "@spoar/contract";
 import {
   bigint,
@@ -676,4 +677,15 @@ export const actions = pgTable(
     trigger: jsonb("trigger").$type<ActionTrigger>(),
   },
   (table) => [uniqueIndex("actions_project_name_idx").on(table.projectId, table.name)],
+);
+
+export const segments = pgTable(
+  "segments",
+  {
+    ...baseEntity(),
+    projectId: text("project_id").notNull(),
+    name: text("name").notNull(),
+    filters: jsonb("filters").$type<SegmentFilters>().notNull(),
+  },
+  (table) => [uniqueIndex("segments_project_name_idx").on(table.projectId, table.name)],
 );

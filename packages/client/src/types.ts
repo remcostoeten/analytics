@@ -28,7 +28,8 @@ export type Filters = { [Name in Dimension]?: string };
 
 export type DateInput = Date | Timestamp;
 
-export type ReadOptions = RangeQuery & Omit<FilterQuery, "filter"> & { filter?: Filters };
+export type ReadOptions = RangeQuery &
+  Omit<FilterQuery, "filter"> & { filter?: Filters; segment?: string };
 
 export type ScopeState = Omit<ReadOptions, "filter"> & {
   project: Nullable<ProjectID>;

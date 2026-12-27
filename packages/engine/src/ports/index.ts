@@ -33,6 +33,7 @@ export type {
 } from "./access";
 export type { AuditRecord, AuditStore, NewAuditRecord } from "./audit";
 export type { ActionRecord, ActionStore, NewAction } from "./actions";
+export type { NewSegment, SegmentRecord, SegmentStore } from "./segments";
 export type {
   AlertStore,
   DeliveryBatch,

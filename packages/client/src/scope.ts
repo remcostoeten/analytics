@@ -33,6 +33,7 @@ export type Scope<Extra> = Extra & {
   environment: (environment: Environment) => Scope<Extra>;
   where: (filters: Filters) => Scope<Extra>;
   exclude: (filters: Filters) => Scope<Extra>;
+  segment: (name: string) => Scope<Extra>;
   apply: (options: ReadOptions) => Scope<Extra>;
   toQuery: () => Query;
   key: <Route extends RouteName<Extra>>(
@@ -90,6 +91,7 @@ export function toQuery(state: ScopeState): Query {
   if (state.period !== undefined) query.period = state.period;
   if (state.traffic !== undefined) query.traffic = state.traffic;
   if (state.environment !== undefined) query.environment = state.environment;
+  if (state.segment !== undefined) query.segment = state.segment;
   for (const [dimension, value] of Object.entries(state.filter)) {
     if (value !== undefined) query[`filter[${dimension}]`] = value;
   }
@@ -141,6 +143,7 @@ export function scope<Extra>(state: ScopeState, build: (state: ScopeState) => Ex
     environment: (environment) => next({ environment }),
     where: (filters) => next({ filter: { ...state.filter, ...filters } }),
     exclude: (filters) => next({ filter: { ...state.filter, ...negated(filters) } }),
+    segment: (name) => next({ segment: name }),
     apply: (options) => {
       const { filter, ...rest } = options;
       return next({ ...rest, filter: { ...state.filter, ...filter } });
