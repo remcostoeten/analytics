@@ -14,6 +14,12 @@ export type S3Options = S3Credentials & {
 
 const empty = new Uint8Array(new ArrayBuffer(0));
 
+function withoutTrailingSlashes(url: string) {
+  let end = url.length;
+  while (url[end - 1] === "/") end -= 1;
+  return url.slice(0, end);
+}
+
 /**
  * @name s3Bucket
  * @description The `ReplayBucket` on any S3-compatible service, such as AWS S3, MinIO, Backblaze
@@ -25,7 +31,7 @@ const empty = new Uint8Array(new ArrayBuffer(0));
 export function s3Bucket(options: S3Options): ReplayBucket {
   const send = options.fetch ?? fetch;
   const now = options.now ?? (() => new Date());
-  const root = `${options.endpoint.replace(/\/+$/, "")}/${options.bucket}`;
+  const root = `${withoutTrailingSlashes(options.endpoint)}/${options.bucket}`;
 
   async function call(method: Signable["method"], key: string, body = empty) {
     const url = new URL(`${root}/${key.split("/").map(encodeURIComponent).join("/")}`);
