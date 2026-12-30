@@ -1,5 +1,11 @@
 # @spoar/client
 
+## 2.5.1
+
+### Patch Changes
+
+- f8d34dc: `projects.update` accepts `domain`, so a project can follow a site that moved.
+
 ## 2.5.0
 
 ### Minor Changes

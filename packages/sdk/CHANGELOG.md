@@ -1,5 +1,11 @@
 # @spoar/sdk
 
+## 2.8.1
+
+### Patch Changes
+
+- f8d34dc: `projects.update` accepts `domain`, so a project can follow a site that moved.
+
 ## 2.8.0
 
 ### Minor Changes
