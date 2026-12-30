@@ -110,7 +110,7 @@ describe("session replay", () => {
     expect(chunk.headers.get("cache-control")).toBe("private, no-store");
     expect(await text(await chunk.arrayBuffer())).toBe(events);
     const list = await (
-      await call("/projects/alpha/replays?visitor=v1", { headers: reader })
+      await call("/projects/alpha/replays?visitor=v1&limit=50", { headers: reader })
     ).json();
     expect(Value.Check(ReplayList, list)).toBe(true);
     expect(list).toMatchObject({ data: [{ session: "s1" }], nextCursor: null });
