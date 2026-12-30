@@ -40384,9 +40384,21 @@
             "required": false,
             "schema": {
               "minimum": 1,
-              "maximum": 100,
-              "description": "Rows per page.",
-              "type": "integer"
+              "maximum": 1000,
+              "description": "Rows per page, 1 to 100 (default 20), or up to 1000 with `format`.",
+              "anyOf": [
+                {
+                  "format": "integer",
+                  "default": 0,
+                  "type": "string"
+                },
+                {
+                  "minimum": 1,
+                  "maximum": 1000,
+                  "description": "Rows per page, 1 to 100 (default 20), or up to 1000 with `format`.",
+                  "type": "integer"
+                }
+              ]
             }
           },
           {
@@ -40395,7 +40407,7 @@
             "required": false,
             "schema": {
               "minLength": 1,
-              "description": "The `nextCursor` from the previous page; leave it out for the first page.",
+              "description": "The opaque `nextCursor` of the previous page.",
               "type": "string"
             }
           },

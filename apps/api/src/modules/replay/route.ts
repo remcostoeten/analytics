@@ -1,7 +1,6 @@
 import {
   maxReplayChunkBytes,
   maxReplaySeq,
-  PageQuery,
   ProjectParams,
   Replay,
   ReplayList,
@@ -22,6 +21,7 @@ import { rejectWith } from "../../plugins/error-handler";
 import { errorResponses, readResponses } from "../../plugins/error-responses";
 import { readGate } from "../reads/guard";
 import type { ReadsOptions } from "../reads/guard";
+import { pagingQuery } from "../reads/query";
 import { listReplays, readChunk, readReplay, removeReplay, uploadChunk } from "./service";
 
 export type ReplayDeps = ReplayPorts & { limits: ReplayLimits };
@@ -109,7 +109,7 @@ export function replayModule(
       {
         params: ProjectParams,
         query: t.Object({
-          ...PageQuery.properties,
+          ...pagingQuery.properties,
           visitor: t.Optional(t.String({ description: "Only this visitor's recordings." })),
           session: t.Optional(t.String({ description: "Only these sessions, comma separated." })),
           page: t.Optional(
