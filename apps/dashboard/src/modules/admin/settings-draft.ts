@@ -1,7 +1,10 @@
 import type { Project, UpdateProject } from "@spoar/contract";
 
+import { hostOf } from "./form";
+
 type Draft = {
   name: string;
+  domain: string;
   visibility: Project["visibility"];
   allowedOrigins: string[];
   retentionEnabled: boolean;
@@ -25,6 +28,7 @@ type Draft = {
 export function draftOf(project: Project): Draft {
   return {
     name: project.name,
+    domain: project.domain,
     visibility: project.visibility,
     allowedOrigins: project.allowedOrigins,
     retentionEnabled: project.retentionEnabled,
@@ -51,6 +55,7 @@ export function changesOf(project: Project, draft: Draft): UpdateProject {
   const changes: UpdateProject = {};
   const name = draft.name.trim();
   if (name !== project.name) changes.name = name;
+  if (draft.domain !== project.domain) changes.domain = hostOf(draft.domain);
   if (draft.visibility !== project.visibility) changes.visibility = draft.visibility;
   if (draft.allowedOrigins.join("\n") !== project.allowedOrigins.join("\n"))
     changes.allowedOrigins = draft.allowedOrigins;

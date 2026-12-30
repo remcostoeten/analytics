@@ -52,7 +52,7 @@ Which tools a client sees follows the token's scope. A `read` token gets the rea
 | `key_status` | read | When the keys were generated and the last key check |
 | `sql` | sql | One read-only statement against the [documented views](/docs/api/sql) |
 | `create_project` | admin | A project with new keys; the secret key is in the answer once |
-| `update_project` | admin | Name, visibility, allowed origins, retention and the switches |
+| `update_project` | admin | Name, domain, visibility, allowed origins, retention and the switches |
 | `add_origins` | admin | Adds origins to `allowedOrigins`, keeping the ones already there |
 | `rotate_key` | admin | A new public or secret key; the old one stops at once |
 | `check_keys` | admin | Verifies a secret key by hash and reports whether pageviews arrive |

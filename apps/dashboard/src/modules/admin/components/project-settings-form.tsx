@@ -64,6 +64,25 @@ export function ProjectSettingsForm({ project, canReplay }: Props) {
             onChange={(event) => setDraft({ ...draft, name: event.target.value })}
           />
         </Field>
+        <Field
+          label="Domain"
+          htmlFor="domain"
+          tip="The site this project measures. The SEO check, Search Console and speed data from Chrome look up this address."
+          error={errors.domain}
+          hint="The site's host, such as example.com. If the site moved, add its new address to the allowed origins too."
+        >
+          <input
+            id="domain"
+            className="control"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={253}
+            required
+            value={draft.domain}
+            aria-invalid={errors.domain ? "true" : undefined}
+            onChange={(event) => setDraft({ ...draft, domain: event.target.value })}
+          />
+        </Field>
         <ChoiceCards
           name="visibility"
           label="Visibility"

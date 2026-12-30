@@ -67,6 +67,7 @@ export type ProjectPatch = Partial<
   Pick<
     ProjectRecord,
     | "name"
+    | "domain"
     | "visibility"
     | "publicVisitorData"
     | "sqlEnabled"

@@ -184,6 +184,7 @@ export async function updateProject(
   return ok({
     id,
     ...(patch.name === undefined ? {} : { name: shaped.name }),
+    ...(patch.domain === undefined ? {} : { domain: shaped.domain }),
     ...(patch.visibility === undefined ? {} : { visibility: shaped.visibility }),
     ...(patch.publicVisitorData === undefined
       ? {}

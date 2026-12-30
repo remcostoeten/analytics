@@ -198,6 +198,7 @@ export type CreatedProject = Static<typeof CreatedProject>;
 export const UpdateProject = Type.Object(
   {
     name: Type.Optional(ProjectName),
+    domain: Type.Optional(Domain),
     visibility: Type.Optional(Visibility),
     publicVisitorData: Type.Optional(PublicVisitorData),
     sqlEnabled: Type.Optional(SqlEnabled),
@@ -225,6 +226,7 @@ export const UpdatedProject = Type.Object(
       Type.Partial(
         Type.Pick(Project, [
           "name",
+          "domain",
           "visibility",
           "publicVisitorData",
           "sqlEnabled",

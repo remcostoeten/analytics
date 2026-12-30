@@ -341,6 +341,19 @@ describe("admin", () => {
     expect(body.data).toEqual({ id: "open", sqlEnabled: false, updatedAt: expect.any(String) });
   });
 
+  test("PATCH changes the domain and keeps the project id", async () => {
+    const changed = await json(
+      await call(api, "PATCH", "/v2/projects/open", owner, { domain: "moved.example.com" }),
+    );
+    expect(changed.data).toEqual({
+      id: "open",
+      domain: "moved.example.com",
+      updatedAt: expect.any(String),
+    });
+    const read = await json(await call(api, "GET", "/v2/projects/open", owner));
+    expect(read.data).toMatchObject({ id: "open", domain: "moved.example.com" });
+  });
+
   test("PATCH turns replay and LLM observability on and off, both off by default", async () => {
     async function stored() {
       const rows = await database.query<{ replay_enabled: boolean; llm_enabled: boolean }>(

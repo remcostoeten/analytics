@@ -28,7 +28,7 @@ A private project answers 404, not 403, to callers without access, so its name d
 | GET | `/v2/projects` | public | Public projects for anyone; all projects for admins, filterable with `visibility=public\|private` |
 | POST | `/v2/projects` | admin | Create a project |
 | GET | `/v2/projects/:project` | project | Name, domain, visibility, created date |
-| PATCH | `/v2/projects/:project` | admin | Change name, `visibility`, `publicVisitorData`, `sqlEnabled`, `widgetReports`, `debugConsole`, `replayEnabled`, `llmEnabled`, `privacyPage`, `allowedOrigins`, `retentionDays`, `retentionEnabled` |
+| PATCH | `/v2/projects/:project` | admin | Change name, `domain`, `visibility`, `publicVisitorData`, `sqlEnabled`, `widgetReports`, `debugConsole`, `replayEnabled`, `llmEnabled`, `privacyPage`, `allowedOrigins`, `retentionDays`, `retentionEnabled` |
 | POST | `/v2/projects/:project/keys` | admin | Rotate the public or secret key; the secret is returned once |
 | GET | `/v2/projects/:project/keys` | admin | When the current keys were generated and the last key check |
 | POST | `/v2/projects/:project/keys/check` | admin | Check the keys and store the result; an optional `secretKey` is compared by hash |

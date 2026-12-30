@@ -363,7 +363,7 @@ const updateProject: Tool = {
   name: "update_project",
   title: "Change project settings",
   description:
-    "Changes name, visibility, allowed origins, retention or the SQL and widget switches. Only the fields sent change.",
+    "Changes name, domain, visibility, allowed origins, retention or the SQL and widget switches. Only the fields sent change.",
   level: "admin",
   readOnly: false,
   inputSchema: withProject(UpdateProject),

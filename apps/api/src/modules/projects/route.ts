@@ -124,7 +124,7 @@ export function projectsModule(deps: AccessDeps, docsBase: string, logs: Nullabl
         detail: {
           summary: "Change project settings",
           description:
-            "Name, visibility, `publicVisitorData`, `sqlEnabled`, `widgetReports`, `debugConsole`, `replayEnabled`, `llmEnabled`, `privacyPage`, allowed origins and retention.",
+            "Name, domain, visibility, `publicVisitorData`, `sqlEnabled`, `widgetReports`, `debugConsole`, `replayEnabled`, `llmEnabled`, `privacyPage`, allowed origins and retention.",
           tags,
         },
       },

@@ -2840,7 +2840,7 @@
       },
       "patch": {
         "summary": "Change project settings",
-        "description": "Name, visibility, `publicVisitorData`, `sqlEnabled`, `widgetReports`, `debugConsole`, `replayEnabled`, `llmEnabled`, `privacyPage`, allowed origins and retention.",
+        "description": "Name, domain, visibility, `publicVisitorData`, `sqlEnabled`, `widgetReports`, `debugConsole`, `replayEnabled`, `llmEnabled`, `privacyPage`, allowed origins and retention.",
         "tags": [
           "Projects"
         ],
@@ -2884,6 +2884,12 @@
                     "minLength": 1,
                     "maxLength": 128,
                     "description": "Display name.",
+                    "type": "string"
+                  },
+                  "domain": {
+                    "minLength": 1,
+                    "maxLength": 253,
+                    "description": "The site's host, such as `remcostoeten.nl`. The Chrome UX Report job looks it up.",
                     "type": "string"
                   },
                   "visibility": {
@@ -2961,6 +2967,12 @@
                     "description": "Display name.",
                     "type": "string"
                   },
+                  "domain": {
+                    "minLength": 1,
+                    "maxLength": 253,
+                    "description": "The site's host, such as `remcostoeten.nl`. The Chrome UX Report job looks it up.",
+                    "type": "string"
+                  },
                   "visibility": {
                     "type": "string",
                     "enum": [
@@ -3034,6 +3046,12 @@
                     "minLength": 1,
                     "maxLength": 128,
                     "description": "Display name.",
+                    "type": "string"
+                  },
+                  "domain": {
+                    "minLength": 1,
+                    "maxLength": 253,
+                    "description": "The site's host, such as `remcostoeten.nl`. The Chrome UX Report job looks it up.",
                     "type": "string"
                   },
                   "visibility": {
@@ -3150,6 +3168,12 @@
                               "minLength": 1,
                               "maxLength": 128,
                               "description": "Display name.",
+                              "type": "string"
+                            },
+                            "domain": {
+                              "minLength": 1,
+                              "maxLength": 253,
+                              "description": "The site's host, such as `remcostoeten.nl`. The Chrome UX Report job looks it up.",
                               "type": "string"
                             },
                             "visibility": {

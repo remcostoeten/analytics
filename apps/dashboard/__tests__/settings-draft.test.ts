@@ -31,6 +31,12 @@ describe("changesOf", () => {
     expect(changesOf(project, draftOf(project))).toEqual({});
   });
 
+  test("saves a changed domain as a bare host", () => {
+    expect(changesOf(project, { ...draftOf(project), domain: "https://Example.org/" })).toEqual({
+      domain: "example.org",
+    });
+  });
+
   test("saves the privacy page switch", () => {
     expect(changesOf(project, { ...draftOf(project), privacyPage: true })).toEqual({
       privacyPage: true,
