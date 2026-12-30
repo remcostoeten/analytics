@@ -93,6 +93,7 @@ export function SessionView() {
     }
     notify.success("Deleted the recording");
     await invalidateRoute(queryClient, "replay");
+    await invalidateRoute(queryClient, "replays");
   }
 
   return (

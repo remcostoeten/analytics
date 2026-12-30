@@ -154,6 +154,11 @@ export function visitorsQuery(scope: ProjectScope, cursor: string | undefined) {
   return { queryKey: scope.key("visitors", options), queryFn: () => scope.visitors(options) };
 }
 
+export function recordingsQuery(scope: ProjectScope, cursor: string | undefined) {
+  const options = { limit: 50, cursor };
+  return { queryKey: scope.key("replays", options), queryFn: () => scope.replays(options) };
+}
+
 export function actionsQuery(project: ProjectID) {
   return {
     queryKey: ["admin", project, "actions"],
