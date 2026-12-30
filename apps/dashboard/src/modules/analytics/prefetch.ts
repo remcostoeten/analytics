@@ -21,6 +21,7 @@ import {
   issuesQuery,
   outcomesQuery,
   parseTarget,
+  recordingsQuery,
   speedSummaryQuery,
   visitorsQuery,
 } from "./queries";
@@ -91,6 +92,10 @@ export function prefetchHref(client: QueryClient, api: Client<ProjectID>, href: 
       ...visitorMapReads(scope),
       visitorsQuery(scope, target.cursor),
     ]);
+    return;
+  }
+  if (rest === "/recordings") {
+    prefetchReads(client, [recordingsQuery(scope, target.cursor)]);
     return;
   }
   const logs = tail(rest, "/logs");

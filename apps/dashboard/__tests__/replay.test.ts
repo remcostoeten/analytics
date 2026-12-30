@@ -5,6 +5,7 @@ import {
   formatClock,
   loadRecording,
   offsetOf,
+  recordingLength,
   recordingSpan,
 } from "../src/modules/analytics/replay";
 
@@ -43,4 +44,12 @@ test("a moment is kept inside the recording", () => {
     first: 13,
   });
   expect([0, 71_000, 3_600_000].map(formatClock)).toEqual(["0:00", "1:11", "60:00"]);
+});
+
+test("a single chunk has no length to measure", () => {
+  const startedAt = "2026-12-12T10:00:00.000Z";
+  expect(recordingLength({ startedAt, endedAt: startedAt, chunks: 1 })).toBe("< 0:10");
+  expect(recordingLength({ startedAt, endedAt: "2026-12-12T10:01:11.000Z", chunks: 8 })).toBe(
+    "1:11",
+  );
 });

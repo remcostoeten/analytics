@@ -27,6 +27,7 @@ import {
   HomeIcon,
   KeyIcon,
   ListIcon,
+  PlayIcon,
   PulseIcon,
   SearchIcon,
   TagIcon,
@@ -74,6 +75,7 @@ const projectSections = [
   "logs",
   "visitors",
   "sessions",
+  "recordings",
 ];
 
 export function currentProject(pathname: string) {
@@ -84,6 +86,12 @@ export function currentProject(pathname: string) {
 
 function recordsLlm(projects: Props["projects"], id: Nullable<ProjectID>) {
   return projects.some((entry) => entry.id === id && "llmEnabled" in entry && entry.llmEnabled);
+}
+
+function replayOff(projects: Props["projects"], id: Nullable<ProjectID>) {
+  return projects.some(
+    (entry) => entry.id === id && "replayEnabled" in entry && !entry.replayEnabled,
+  );
 }
 
 const listSections = ["issues", "visitors"];
@@ -267,6 +275,14 @@ export function Sidebar({ projects, projectsKnown, isAdmin, isOwner, signedIn }:
           active: section === "visitors" || section === "sessions",
         },
       );
+    }
+    if (signedIn && !replayOff(projects, project)) {
+      workspace.push({
+        label: "Recordings",
+        href: `${projectPath}/recordings`,
+        icon: PlayIcon,
+        active: section === "recordings",
+      });
     }
     if (signedIn) {
       workspace.push(

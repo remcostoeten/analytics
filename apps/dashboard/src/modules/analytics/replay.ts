@@ -1,5 +1,5 @@
 import type { ClientError, ProjectScope, ReplayEvent } from "@spoar/client";
-import type { Replay } from "@spoar/contract";
+import type { Replay, ReplaySummary } from "@spoar/contract";
 import { err, ok } from "@spoar/shared/result";
 import type { Result } from "@spoar/shared/result";
 import type { Nullable } from "@spoar/shared/semantic";
@@ -93,4 +93,21 @@ export function formatClock(ms: number) {
  */
 export function offsetOf(ts: string, { start, total, first }: ReturnType<typeof recordingSpan>) {
   return Math.min(Math.max(Date.parse(ts) - start, first), total);
+}
+
+/**
+ * @name recordingLength
+ * @description How long a recording lasts, from its first to its last chunk. A single chunk has no
+ * span to measure, and the recorder sends one every ten seconds, so it reads as under ten seconds.
+ *
+ * @example
+ * recordingLength({ startedAt: "2026-12-12T10:00:00.000Z", endedAt: "2026-12-12T10:01:11.000Z", chunks: 8 }); // "1:11"
+ */
+export function recordingLength({
+  startedAt,
+  endedAt,
+  chunks,
+}: Pick<ReplaySummary, "startedAt" | "endedAt" | "chunks">) {
+  if (chunks === 1) return "< 0:10";
+  return formatClock(Date.parse(endedAt) - Date.parse(startedAt));
 }
